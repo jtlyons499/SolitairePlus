@@ -384,11 +384,15 @@ def settle_score_four_session_result():
 
 
 def score_four_namespace():
-    """game_globals.game_namespace() (the old main.py globals) with this module added last: score_four_ui looks
-    up the Score Four engine, rects and helpers by name, and they live here now. Writes still go to
-    state, and every name the old namespace had is still found first."""
+    """Overlay Score-Four screen locals onto the shared game namespace.
+
+    Score-Four UI writes the live button rectangles to this mapping each frame.
+    They must update this screen's variables, which its event handler reads,
+    rather than being written into shared state while the handler sees stale rects.
+    Unrelated shared game values are still read from the underlying namespace.
+    """
     namespace = game_globals.game_namespace()
-    namespace.maps.append(vars(sys.modules[__name__]))
+    namespace.maps.insert(0, vars(sys.modules[__name__]))
     return namespace
 
 
@@ -686,7 +690,7 @@ def loop_event_score_four(event):
         # Number tiles
         # ------------------------------------------
 
-        reset_rect = game_globals.game_namespace().get("score_four_reset_rect")
+        reset_rect = score_four_namespace().get("score_four_reset_rect")
         if reset_rect is not None and state.menu_mouse_pos is not None and reset_rect.collidepoint(state.menu_mouse_pos):
             if score_four_game.reset_current_puzzle(): play_control_sound(sounds.audio, "reset")
             return

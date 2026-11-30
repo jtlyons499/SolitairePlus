@@ -34,6 +34,7 @@ How to use this file (maintainers and AI agents):
 - You can no longer delete the profile you're playing; the screen asks you to load another profile first.
 - The game no longer switches the music to Ambient after the splash screen when you chose another mode (or Off) in Options.
 - The Customize screen no longer shows a leftover "DEBUG +100 XP" button.
+- - Fixed Score-Four's Undo, Hint, Reset, Return, and Continue buttons not responding correctly to clicks.
 - Solitaire's Auto-solve no longer stops halfway when it has to turn the waste pile over, and it no longer spins through the stock for a minute when the ending can't be finished.
 - Restart after a Head-to-Head race deal now restores the race deal, not a different one.
 - In Head-to-Head, the 3-2-1 countdown no longer counts against your time, and the opponent no longer keeps racing while you're in Options (both clocks pick up where they left off).

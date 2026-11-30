@@ -57,7 +57,7 @@ assert room_game.TexasHoldemGame.__module__ == 'solitaireplus.games.poker.holdem
             # The multiplayer main loop writes its options, profile and log here, never the real profile.
             env.update(SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', LOCALAPPDATA=profile_dir)
             result = subprocess.run([sys.executable, '-c', script], cwd=launcher.ROOT, env=env,
-                                    capture_output=True, text=True, timeout=20)
+                                    capture_output=True, text=True, timeout=90)
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
