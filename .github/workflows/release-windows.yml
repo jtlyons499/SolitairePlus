@@ -213,11 +213,13 @@ jobs:
       - name: Write manifest and delta
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force -Path release | Out-Null
           $previous = @()
           if (Test-Path prev\manifest.json) { $previous = @("--previous-manifest", "prev\manifest.json") }
           python tools/make_manifest.py manifest --dist dist\SolitairePlus --out dist\SolitairePlus\manifest.json --delta-dir release @previous
           if ($LASTEXITCODE -ne 0) { throw "Writing the manifest failed" }
           Copy-Item dist\SolitairePlus\manifest.json release\manifest.json
+      
 
       - name: Sign manifest
         if: startsWith(github.ref, 'refs/tags/v')
