@@ -64,7 +64,7 @@ class RealSignatureTests(unittest.TestCase):
         shutil.copy2(sys.executable, cls.dir / "Unsigned.exe")
         script = cls.dir / "make.ps1"
         script.write_text(MAKE_TEST_SIGNATURES, encoding="utf-8")
-        shell = shutil.which("pwsh") or "powershell.exe"
+        shell = "powershell.exe"  # Match updater.signing._run_powershell exactly.
         done = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Dir", str(cls.dir)],
                               capture_output=True, text=True, timeout=120)
         lines = done.stdout.strip().splitlines()
@@ -85,7 +85,15 @@ class RealSignatureTests(unittest.TestCase):
 
     def test_genuine_signatures_are_verified(self):
         result = self.verify()
-        self.assertTrue(result.verified, result.details())
+        if not result.verified:
+            report = signing._run_powershell(
+                self.dir / "manifest.json",
+                self.dir / "manifest.json.p7s",
+                [self.dir / "Signed.exe"],
+            )
+            self.fail(
+                result.details() + "\nRaw Windows PowerShell report: " + repr(report)
+            )
 
     def test_a_changed_file_list_is_rejected(self):
         (self.dir / "edited.json").write_text('{"schema": 1, "extra": true}\n')
