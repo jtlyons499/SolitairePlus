@@ -18,6 +18,9 @@ from updater import signing
 MAKE_TEST_SIGNATURES = r"""
 param([string]$Dir)
 $ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    Add-Type -AssemblyName System.Security
+}
 $rsa = [System.Security.Cryptography.RSA]::Create(2048)
 $req = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new('CN="Solitaire+ Test Signing"', $rsa,
   [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
@@ -27,7 +30,25 @@ $cert = $req.CreateSelfSigned([DateTimeOffset]::Now.AddDays(-1), [DateTimeOffset
 $cms = [System.Security.Cryptography.Pkcs.SignedCms]::new([System.Security.Cryptography.Pkcs.ContentInfo]::new([IO.File]::ReadAllBytes("$Dir\manifest.json")), $true)
 $cms.ComputeSignature([System.Security.Cryptography.Pkcs.CmsSigner]::new($cert))
 [IO.File]::WriteAllBytes("$Dir\manifest.json.p7s", $cms.Encode())
-$null = Set-AuthenticodeSignature -FilePath "$Dir\Signed.exe" -Certificate $cert -HashAlgorithm SHA256
+# Embed a REAL PE Authenticode signature using the disposable test certificate.
+# Set-AuthenticodeSignature with a .NET-only, in-memory cert can return Error on
+# GitHub's Windows runner without embedding anything. SignTool accepts a PFX.
+$signTool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+  Sort-Object FullName -Descending | Select-Object -First 1
+if (-not $signTool) { Write-Output 'SIGNTOOL_MISSING'; exit 3 }
+$pfx = Join-Path $Dir 'ephemeral-test-only.pfx'
+$password = [guid]::NewGuid().ToString('N')
+try {
+  [IO.File]::WriteAllBytes($pfx, $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $password))
+  & $signTool.FullName sign /fd SHA256 /f $pfx /p $password "$Dir\Signed.exe" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "SignTool could not sign the test executable (exit $LASTEXITCODE)" }
+  $signed = Get-AuthenticodeSignature -LiteralPath "$Dir\Signed.exe"
+  if (-not $signed.SignerCertificate -or $signed.SignerCertificate.Thumbprint -ne $cert.Thumbprint) {
+    throw 'The temporary test certificate was not embedded in Signed.exe'
+  }
+} finally {
+  Remove-Item -LiteralPath $pfx -Force -ErrorAction SilentlyContinue
+}
 $cert.Thumbprint
 """
 
@@ -47,8 +68,10 @@ class RealSignatureTests(unittest.TestCase):
         done = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Dir", str(cls.dir)],
                               capture_output=True, text=True, timeout=120)
         lines = done.stdout.strip().splitlines()
+        if done.returncode == 3 and "SIGNTOOL_MISSING" in done.stdout:
+            raise unittest.SkipTest("Windows SDK SignTool.exe is unavailable on this machine")
         if done.returncode != 0 or not lines:
-            raise unittest.SkipTest("could not create a test certificate here: " + done.stderr[-300:])
+            raise RuntimeError("Could not create signed test fixture: " + done.stderr[-1000:] + done.stdout[-300:])
         cls.thumbprint = lines[-1].strip()
 
     @classmethod

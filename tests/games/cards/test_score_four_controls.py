@@ -6,6 +6,7 @@ mouse handling still read the screen module's old hard-coded positions.
 """
 import time
 import unittest
+from collections import ChainMap
 from unittest.mock import patch
 
 import pygame
@@ -16,6 +17,14 @@ from solitaireplus.games.cards import score_four_ui as ui
 
 class ScoreFourControlsTests(unittest.TestCase):
     def setUp(self):
+        # The real game namespace imports and converts images. The headless CI
+        # worker has no display surface; test only the namespace layering.
+        self._namespace_patch = patch.object(
+            screen.game_globals, 'game_namespace',
+            side_effect=lambda: ChainMap(vars(state)),
+        )
+        self._namespace_patch.start()
+        self.addCleanup(self._namespace_patch.stop)
         self.game = screen.ScoreFourGame()
         self.old_game = screen.score_four_game
         self.old_mouse = getattr(state, 'menu_mouse_pos', None)
