@@ -8,12 +8,10 @@ from pathlib import Path
 import uuid
 import tempfile
 
-from multiplayer_paths import ROOT
-
 
 def catalogs():
-    from settings import MENU_BACKGROUNDS, FELTS, CARD_BACKS, TITLES
-    from achievements import register_optional_cosmetics
+    from solitaireplus.app.settings import MENU_BACKGROUNDS, FELTS, CARD_BACKS, TITLES
+    from solitaireplus.profile.achievements import register_optional_cosmetics
     result = {'background': copy.deepcopy(MENU_BACKGROUNDS), 'felt': copy.deepcopy(FELTS),
               'back': copy.deepcopy(CARD_BACKS)}
     register_optional_cosmetics(result['background'], result['felt'], copy.deepcopy(TITLES))
@@ -119,7 +117,7 @@ class MultiplayerProfile:
         # so the profile preview does not hit disk and decode PNGs every frame.
         if self._avatar_catalog_cache is not None:
             return self._avatar_catalog_cache
-        from profile_avatar_assets import load_avatar_bank, avatar_options
+        from solitaireplus.profile.avatar import load_avatar_bank, avatar_options
         banks={}
         choices={}
         for key,folder in AVATAR_FOLDERS.items():
@@ -212,10 +210,14 @@ def clean_public(value):
 
 
 def winning_xp(game, humans, participants):
-    """20 XP for an outright pot win; 10 for split-only wins, once per hand."""
+    """20 XP for an outright pot win; 10 for split-only wins, once per hand.
+
+    A pot that holds only its winners' own chips (every contributor is a winner) is
+    not a win. Pot records without 'contributors' (an older host) count as before."""
     result={}
     for identity,seat in humans.items():
         if identity not in participants:continue
-        pots=[p for p in game.last_pot_awards if seat in p.get('winners',[]) and p.get('amount',0)>0]
+        pots=[p for p in game.last_pot_awards if seat in p.get('winners',[]) and p.get('amount',0)>0
+              and not ((c:=p.get('contributors')) and set(c)<=set(p['winners']))]
         if pots:result[identity]=20 if any(len(p['winners'])==1 for p in pots) else 10
     return result

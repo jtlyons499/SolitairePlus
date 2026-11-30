@@ -1,0 +1,22 @@
+# Known-broken tests ("quarantine list")
+#
+# Every test below was ALREADY failing (always or sometimes) on main on
+# 2026-11-14, before tools/run_tests.py existed. The runner still runs them and
+# reports whether each one still fails, but never stops a release because of them.
+#
+# Rules:
+#   * Never add a test here just to make a release pass. A NEW failure means
+#     something broke and must be fixed.
+#   * When you fix one of these, delete its line. The runner prints
+#     "NOW PASSES" when a listed test starts passing.
+#   * Format:  suite:module.Class.test_name   # short reason
+#     suite is "game" (tests/) or "multiplayer" (multiplayer/tests/).
+#     A reason starting with HANGS = run alone with a short time limit.
+#     A reason starting with FLAKY = fails only sometimes; a single pass is not a fix.
+#
+# The three left wait for the designer (see docs/TESTING.md).
+
+# --- Expected numbers predate the NPC aging/rating rebalance (designer to confirm intended values)
+game:test_npc_development.DevelopmentTests.test_decline_is_gentle_capped_and_does_not_retroactively_reset_veterans   # rebalance changed decline numbers
+game:test_npc_development.ProspectTests.test_majority_are_club_strength_and_prodigies_are_rare   # rebalance changed prospect bands
+game:test_npc_development.ProspectTests.test_rare_prodigy_reaches_2500_then_continues_towards_top_five   # rebalance changed prodigy curve

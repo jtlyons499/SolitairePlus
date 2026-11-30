@@ -1,6 +1,7 @@
 """Base-game-styled multiplayer front page."""
 import pygame
 from mp_widgets import wooden_button
+from solitaireplus.ui import text as ui_text
 
 MODES = (
     ("holdem", "Texas Hold'em", "Up to six seats • room-code poker"),
@@ -32,7 +33,7 @@ class MultiplayerHub:
         shade=pygame.Surface(surface.get_size(),pygame.SRCALPHA);shade.fill((0,0,0,38));surface.blit(shade,(0,0))
         logo=self.appearance.image('assets/ui/menu_ui/floating_logo.png',(560,158))
         if logo:surface.blit(logo,logo.get_rect(center=(683,92)))
-        else:self.text(surface,'SOLITAIRE+',(683,76),pygame.font.Font(None,64),(255,220,110),True)
+        else:self.text(surface,'SOLITAIRE+',(683,76),ui_text.get_font(None,64),(255,220,110),True)  # cached (N74)
         self.text(surface,'MULTIPLAYER',(683,152),self.large,(255,220,110),True)
 
         # Player card.
@@ -68,12 +69,12 @@ class MultiplayerHub:
         else:
             self.text(surface,'JOIN WITH CODE',(1146,309),self.small,(196,209,201),True)
             pygame.draw.rect(surface,(18,52,38),self.code_rect,border_radius=8);pygame.draw.rect(surface,(255,215,85) if code_active else (215,226,219),self.code_rect,3 if code_active else 2,border_radius=8)
-            display=(room_code or '5-digit code')+('|' if code_active else '')
+            display=(room_code or 'Room code')+('|' if code_active else '')
             color=(250,243,216) if room_code else (139,160,150)
             label=self.font.render(display,True,color);surface.blit(label,label.get_rect(center=self.code_rect.center))
             self.buttons.append((self.code_rect,'code'))
             self.button(surface,'CREATE ROOM',(1028,415,238,52),'create',mouse)
-            self.button(surface,'JOIN ROOM',(1028,481,238,52),'join',mouse,enabled=len(room_code)==5)
+            self.button(surface,'JOIN ROOM',(1028,481,238,52),'join',mouse,enabled=len(room_code) in (5,6))
             self.text(surface,'The host chooses game settings and', (1146,568),self.small,(196,209,201),True)
             self.text(surface,'optional NPC seats inside the room.', (1146,593),self.small,(196,209,201),True)
         self.text(surface,'Uses the saved online relay automatically.',(1146,637),self.small,(173,193,183),True)

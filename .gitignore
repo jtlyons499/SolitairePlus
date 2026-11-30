@@ -9,7 +9,7 @@ dist/
 release/
 dist.zip
 *.zip
-build_version_info.txt
+build_version_info*.txt
 # Personal data and generated files
 saves/
 *.psd
@@ -17,3 +17,6 @@ saves/
 *.log
 *.tmp
 release_preflight.json
+
+# Screen harness / replay output (renders, diffs, baseline worktrees)
+.harness_out/

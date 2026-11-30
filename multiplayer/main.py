@@ -3,7 +3,8 @@ import os
 import pygame
 
 from multiplayer_paths import ROOT
-from runtime_support import bootstrap
+from solitaireplus.app import paths, state, window
+from solitaireplus.app.runtime_support import bootstrap
 bootstrap()
 
 from mp_widgets import TextInput, wooden_button
@@ -16,19 +17,35 @@ from mp_profile import MultiplayerProfile
 from mp_appearance import Appearance
 from mp_profile_ui import ProfileScreen
 from mp_options import Options
-from standalone_view import TableView
-from dead_mans_hand_pvp import DeadMansHandPvPMode
-from texas_holdem_ui import draw_holdem_glossy_button
+from mp_assets import TableView
+from mp_toast import LeaveToast
+from net_client import open_peer
+from solitaireplus.games.dead_mans_hand.pvp import DeadMansHandPvPMode
+from solitaireplus.games.poker.holdem_ui import draw_holdem_glossy_button
+
+
+def make_duel(name, relay_address, sound):
+    """A Dead Man's Hand PvP lobby plus its leave toast.
+
+    The PvP mode lives in solitaireplus/ and has no network code of its own:
+    it gets net_client.open_peer from here, and main() draws the toast over it."""
+    return DeadMansHandPvPMode(name, relay_address, sound=sound, open_peer=open_peer), LeaveToast()
 
 
 def main():
     os.chdir(ROOT)
+    # The single-player window code (W1): real screen pixels, a size that fits the screen,
+    # centred, letterboxed desktop fullscreen. Everything draws on the 1366x768 game surface.
+    window.enable_dpi_awareness()          # before pygame opens the display
     pygame.init()
     options = Options()
-    screen = options.display()
-    pygame.display.set_caption("Solitaire+ Multiplayer")
-    canvas = pygame.Surface((1366, 768))
+    options.open_window()
+    canvas = window.game_surface
     clock = pygame.time.Clock()
+    # Fonts for the top buttons, made once instead of every frame (B84).
+    button_font = pygame.font.Font(None, 24)
+    profile_font = pygame.font.Font(None, 22)
+    status_font = pygame.font.Font(None, 38)
 
     profile = MultiplayerProfile()
     # Multiplayer now uses the same layered avatar builder as single-player.
@@ -43,22 +60,25 @@ def main():
     hub = MultiplayerHub(appearance, profile)
 
     saved = connection_settings.load()
-    relay_address = saved.get("relay_address") or "tcp://yamanote.proxy.rlwy.net:40274"
+    # None = the default server, chosen by SolitaireNet.exe (see connection_settings.py).
+    relay_address = saved.get("relay_address") or None
     room_code = ""
     code_active = False
     text_input = TextInput()
     table = None
     pvp_mode = None
+    duel_toast = None
     running = True
 
+    # Sounds are keyed by file name. rglob also finds the dead_mans_hand/ subfolder.
+    # This deliberately uses neither solitaireplus.app.sounds nor solitaireplus.app.audio.
     sounds = {}
     if pygame.mixer.get_init():
-        for folder in ("assets/sounds", "assets/sfx"):
-            for path in (ROOT / folder).rglob("*"):
-                if path.suffix.lower() not in (".wav", ".ogg", ".mp3"):
-                    continue
-                try: sounds[path.stem] = pygame.mixer.Sound(path)
-                except pygame.error: continue
+        for path in paths.asset("sounds").rglob("*"):
+            if path.suffix.lower() not in (".wav", ".ogg", ".mp3"):
+                continue
+            try: sounds[path.stem] = pygame.mixer.Sound(path)
+            except pygame.error: continue
 
     def sound(key):
         aliases = {"chip_move": "chips_1", "win": "hand_win"}
@@ -86,13 +106,9 @@ def main():
         pygame.key.start_text_input()
 
     while running:
-        sx, sy = screen.get_size()
-        scale = min(sx / 1366, sy / 768)
-        offset = ((sx - 1366 * scale) / 2, (sy - 768 * scale) / 2)
-        raw = pygame.mouse.get_pos()
-        mouse = ((raw[0] - offset[0]) / scale, (raw[1] - offset[1]) / scale)
+        mouse = window.window_to_game_coords(pygame.mouse.get_pos())
 
-        for event in pygame.event.get():
+        for event in window.get_events():   # mouse positions in game coordinates
             if event.type == pygame.QUIT:
                 if pvp_mode is not None: pvp_mode.close()
                 running = False
@@ -100,20 +116,19 @@ def main():
 
             if pvp_mode is not None:
                 if event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
-                    options.values["fullscreen"] = not options.values["fullscreen"]
-                    options.save(); screen = options.display(); continue
+                    options.set_fullscreen(not state.fullscreen_enabled); continue
                 pvp_mode.handle_event(event, mouse)
                 if pvp_mode.closed:
                     pvp_mode = None
+                    duel_toast = None
                     pygame.key.start_text_input()
                 continue
 
             if event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
-                options.values["fullscreen"] = not options.values["fullscreen"]
-                options.save(); screen = options.display(); continue
+                options.set_fullscreen(not state.fullscreen_enabled); continue
 
             if options.open:
-                if options.event(event, mouse, table): screen = options.display()
+                options.event(event, mouse, table)
                 if not options.open: pygame.key.start_text_input()
                 continue
 
@@ -141,9 +156,10 @@ def main():
             # ----------------------------------------------------------
             if table is None:
                 if code_active and event.type in (pygame.TEXTINPUT, pygame.KEYDOWN):
-                    room_code = text_input.event(event, room_code, 5, uppercase=True)
-                    room_code = "".join(c for c in room_code if c.isdigit())[:5]
-                    if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and len(room_code) == 5:
+                    # Room codes are 6 letters/digits (or 5 digits from an older relay server).
+                    room_code = text_input.event(event, room_code, 6, uppercase=True)
+                    room_code = "".join(c for c in room_code if c.isascii() and c.isalnum())[:6]
+                    if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and len(room_code) in (5, 6):
                         table = RoomTable(profile.data["name"], False, relay_address, code=room_code, profile=profile, mode=None)
                         code_active = False; pygame.key.stop_text_input()
                         connection_settings.save(profile.data["name"], relay_address)
@@ -162,7 +178,7 @@ def main():
                         profile.save(); connection_settings.save(profile.data["name"], relay_address)
                         table = RoomTable(profile.data["name"], True, relay_address, profile=profile, mode=hub.selected_mode)
                         code_active = False; pygame.key.stop_text_input()
-                    elif clicked == "join" and len(room_code) == 5:
+                    elif clicked == "join" and len(room_code) in (5, 6):
                         profile.save(); connection_settings.save(profile.data["name"], relay_address)
                         table = RoomTable(profile.data["name"], False, relay_address, code=room_code, profile=profile, mode=None)
                         code_active = False; pygame.key.stop_text_input()
@@ -172,7 +188,7 @@ def main():
                         running = False
                     elif clicked == "dmh":
                         profile.save(); connection_settings.save(profile.data["name"], relay_address)
-                        pvp_mode = DeadMansHandPvPMode(profile.data["name"], relay_address, sound=sound)
+                        pvp_mode, duel_toast = make_duel(profile.data["name"], relay_address, sound)
                         pygame.key.stop_text_input()
                 continue
 
@@ -211,10 +227,13 @@ def main():
         if pvp_mode is not None:
             pvp_mode.update(min(0.05, max(0.0, clock.get_time() / 1000.0)))
             pvp_mode.draw(canvas, mouse)
+            # Same font the duel used for its own toast before the toast moved here.
+            duel_toast.sync(pvp_mode)
+            duel_toast.draw(canvas, pvp_mode.small)
         elif table is None:
             hub.draw(canvas, mouse, room_code, code_active)
-            wooden_button(canvas, appearance, options_rect, "Options", pygame.font.Font(None, 24), hover=options_rect.collidepoint(mouse))
-            wooden_button(canvas, appearance, quit_rect, "Quit Game", pygame.font.Font(None, 24), hover=quit_rect.collidepoint(mouse))
+            wooden_button(canvas, appearance, options_rect, "Options", button_font, hover=options_rect.collidepoint(mouse))
+            wooden_button(canvas, appearance, quit_rect, "Quit Game", button_font, hover=quit_rect.collidepoint(mouse))
             if pygame.mouse.get_pressed()[0] and quit_rect.collidepoint(mouse):
                 # Actual close remains event-driven below; this branch only preserves hover feedback.
                 pass
@@ -228,10 +247,10 @@ def main():
                 party_view.draw(table, mouse)
             else:
                 appearance.background(canvas)
-                label = pygame.font.Font(None, 38).render(table.status, True, (245,233,201)); canvas.blit(label,label.get_rect(center=(683,330)))
-            draw_holdem_glossy_button(canvas, leave_rect, "Leave Room", mouse, pygame.font.Font(None, 24))
-            draw_holdem_glossy_button(canvas, profile_rect, f"Edit Profile • Lv {profile.level}", mouse, pygame.font.Font(None, 22))
-            draw_holdem_glossy_button(canvas, options_rect, "Options", mouse, pygame.font.Font(None, 24))
+                label = status_font.render(table.status, True, (245,233,201)); canvas.blit(label,label.get_rect(center=(683,330)))
+            draw_holdem_glossy_button(canvas, leave_rect, "Leave Room", mouse, button_font)
+            draw_holdem_glossy_button(canvas, profile_rect, f"Edit Profile • Lv {profile.level}", mouse, profile_font)
+            draw_holdem_glossy_button(canvas, options_rect, "Options", mouse, button_font)
 
         # Hub-only top buttons need event handling after the hub has drawn them.
         if table is None and pvp_mode is None and not options.open and not profile_screen.open:
@@ -246,9 +265,8 @@ def main():
         # Handle hub utility clicks using current mouse button transition.
         # (The main hub's own action list is rebuilt every draw.)
         # F11 remains available everywhere.
-        screen.fill((0,0,0))
-        screen.blit(pygame.transform.smoothscale(canvas,(round(1366*scale),round(768*scale))),offset)
-        pygame.display.flip(); clock.tick(60)
+        # SDL scales the 1366x768 canvas into the window (letterboxed in fullscreen).
+        window.present(); clock.tick(window.FPS)
 
         # Direct utility click handling is intentionally after display so it does
         # not compete with profile/code fields.  Detect only the edge event state.
