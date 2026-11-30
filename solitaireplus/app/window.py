@@ -34,7 +34,7 @@ import warnings
 
 import pygame
 
-from solitaireplus.app import state
+from solitaireplus.app import state, paths
 from solitaireplus.app.lazy import lazy
 from solitaireplus.games.solitaire.rules import BASE_HEIGHT, BASE_WIDTH
 
@@ -248,17 +248,18 @@ def _finish_pending_resize():
 
 
 def open_window(caption="Solitaire", size=None):
-    """Create the game window (once per process, at start-up): resizable and centred.
+    # Set the custom Solitaire+ window icon.
+    pygame.display.set_icon(
+        pygame.image.load(str(paths.asset("app_icon.png")))
+    )
 
-    ``size`` is a starting window size (for example the one handed over from single-player); it is
-    used only if it fits this screen, otherwise (and when it is None) the default size is used.
-    The window opens first, so the work area is measured on the monitor it opens on."""
     state.screen = pygame.display.set_mode((BASE_WIDTH, BASE_HEIGHT), pygame.RESIZABLE)
     pygame.display.set_caption(caption)
     size = clamp_window_size(size, usable_area())
     state.WINDOW_WIDTH, state.WINDOW_HEIGHT = size
     state.WINDOWED_WIDTH, state.WINDOWED_HEIGHT = size
     _request_window_size(size)
+
 
 
 def set_window_size(width, height):
