@@ -14,4 +14,4 @@ See docs/RELEASING.md and AGENTS.md for how releases feed this.
 
 # Version of the updater component only (not the game version). Bump it when
 # you change anything in updater/, so SolitaireUpdater.exe is rebuilt.
-__version__ = "1.0.0"
+__version__ = "1.0.1"

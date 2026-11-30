@@ -5,6 +5,7 @@ any Windows certificate store), signs a manifest and an exe with it, and
 checks that the updater accepts them, and rejects tampered or foreign ones.
 Skipped automatically on PCs without PowerShell (e.g. Linux).
 """
+import os
 import shutil
 import subprocess
 import sys
@@ -65,8 +66,11 @@ class RealSignatureTests(unittest.TestCase):
         script = cls.dir / "make.ps1"
         script.write_text(MAKE_TEST_SIGNATURES, encoding="utf-8")
         shell = "powershell.exe"  # Match updater.signing._run_powershell exactly.
+        # Avoid PowerShell 7 module paths leaking through the Python test runner.
+        ps_env = {key: value for key, value in os.environ.items()
+                  if key.upper() != "PSMODULEPATH"}
         done = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Dir", str(cls.dir)],
-                              capture_output=True, text=True, timeout=120)
+                              capture_output=True, text=True, timeout=120, env=ps_env)
         lines = done.stdout.strip().splitlines()
         if done.returncode == 3 and "SIGNTOOL_MISSING" in done.stdout:
             raise unittest.SkipTest("Windows SDK SignTool.exe is unavailable on this machine")

@@ -83,7 +83,12 @@ class Verification:
 
 def _run_powershell(manifest: Path, signature: Path, exes: list[Path]) -> dict:
     encoded = base64.b64encode(_SCRIPT.encode("utf-16-le")).decode("ascii")
-    env = dict(os.environ, SP_MANIFEST=str(manifest), SP_SIGNATURE=str(signature),
+    # A Windows PowerShell 5.1 child of Python launched by pwsh can inherit
+    # PowerShell 7 module paths, breaking Get-AuthenticodeSignature.  Removing
+    # PSModulePath lets powershell.exe reconstruct its native module paths.
+    env = {key: value for key, value in os.environ.items()
+           if key.upper() != "PSMODULEPATH"}
+    env.update(SP_MANIFEST=str(manifest), SP_SIGNATURE=str(signature),
                SP_EXES="|".join(str(path) for path in exes))
     done = subprocess.run(
         ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded],
