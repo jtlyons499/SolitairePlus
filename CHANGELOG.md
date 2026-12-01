@@ -10,6 +10,8 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-11-30
+
 ### New
 - **A real installer.** `SolitairePlus-Setup-<version>.exe` installs the game for your Windows account only (no administrator prompt), adds Start Menu shortcuts (and an optional desktop shortcut), can bring over saves from an old unzipped copy, and uninstalls cleanly from Windows Settings. Your saves are only deleted if you say so.
 - Signed releases include a public publisher certificate for inspection. The updater checks publisher signatures without changing Windows certificate trust settings.
