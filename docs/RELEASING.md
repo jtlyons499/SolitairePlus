@@ -13,7 +13,7 @@ explained in [CODE_SIGNING.md](CODE_SIGNING.md); installing and updating for pla
 
 | Where | What happens | Tool |
 |---|---|---|
-| **Your PC** | 1. Unit tests and the asset preflight run. Any failure stops everything; nothing is committed. | `tools/release.ps1` |
+| **Your PC** | 1. Unit tests and asset preflight run locally, or `-UseCI` verifies successful main CI for the exact commit. Failure stops before committing. | `tools/release.ps1` |
 | Your PC | 2. Optional `-Build`: builds the three exes locally (unsigned) as a quick smoke test. | same script, calls `build_release.ps1` |
 | Your PC | 3. Writes the version into `version.py`, turns CHANGELOG's **[Unreleased]** into `[X.Y.Z] - date`, commits "Release vX.Y.Z", tags `vX.Y.Z`, and pushes after asking Y/N. | same script |
 | **GitHub (cloud)** | 4. Re-runs the tests, builds the three exes, reuses unchanged ones from the last release, signs, scans with Defender, writes the signed manifest and the delta, builds and signs the installer, publishes the Release. | `.github/workflows/release-windows.yml`, started by the tag |
@@ -27,7 +27,7 @@ Every pull request and every push to `main` also runs the tests and an **unsigne
 
 1. Work on a branch, never directly on `main`.
 2. For every change a player would notice, add a short line under **[Unreleased]** in `CHANGELOG.md` (New /
-   Fixes / Changes). The release notes on GitHub are copied from there.
+   Fixes / Changes). GitHub release notes contain only the matching version section, with download links and a help footer.
 3. Run the tests: `.venv\Scripts\python.exe tools\run_tests.py` (see [TESTING.md](TESTING.md)).
 4. Open a pull request. Wait for the GitHub checks to pass, then merge.
 
@@ -45,11 +45,13 @@ If you changed anything in `netservice/` or `updater/`, also raise the `__versio
 5. Pick the version (see "Version numbers" below), then run:
 
    ```powershell
-   .\tools\release.ps1 -Version 0.0.8
+   .\tools\release.ps1 -Version 0.0.8 -UseCI
    ```
 
    It stops with a plain message at the first problem (wrong branch, uncommitted changes, `main` behind GitHub,
-   tag already used, empty changelog, a failing test). Fix that and run it again.
+   tag already used, empty changelog, a failing test or unverified CI). Fix that and run it again.
+   For docs-only commits, manually run Build Windows Release on main and wait for success.
+   Omit `-UseCI` to run the full local validation instead.
 6. Answer **Y** when it asks to push. (Answer N to stop; it prints how to undo the local commit and tag.)
 7. Open the repository's **Actions** tab and watch "Build Windows Release" for the tag until it finishes.
 8. When it is green, open **Releases**: the new release should list `SolitairePlus-Setup-X.Y.Z.exe`,
@@ -65,6 +67,7 @@ Options of `tools/release.ps1`:
 |---|---|
 | `-Version 0.0.8` | Required. The new version, without a leading "v". |
 | `-Build` | Also builds the exes locally before tagging (slower; a smoke test). |
+| `-UseCI` | Verify successful main CI for the exact current commit instead of repeating local tests and preflight. Stops if verification fails. The release-tag workflow still runs all tests. |
 | `-NoPush` | Does everything except the push. Undo with `git tag -d v0.0.8; git reset --hard HEAD~1`. |
 
 ## Release checklist (AI assistants)

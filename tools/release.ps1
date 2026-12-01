@@ -9,7 +9,7 @@
   What it does, in order. It stops at the first problem.
     1. Checks you are on an up-to-date, clean main branch and the tag is new.
     2. Checks the version number and that CHANGELOG.md has release notes.
-    3. Runs every unit test and the asset preflight (tools/run_tests.py, tools/release_preflight.py).
+    3. Runs local tests and asset preflight, or with -UseCI verifies successful GitHub CI for HEAD.
     4. (Optional, -Build) builds the game locally as a quick smoke test.
     5. Updates version.py and CHANGELOG.md, commits "Release vX.Y.Z", and creates tag vX.Y.Z.
     6. Asks Y/N, then pushes the commit and tag to GitHub.
@@ -24,6 +24,10 @@
 .PARAMETER Build
   Also build the exe locally before tagging (slower, optional).
 
+.PARAMETER UseCI
+  Reuse successful main CI for the exact current commit. Stops if CI cannot be verified.
+  Release-tag CI still runs all tests before publishing.
+
 .PARAMETER NoPush
   Do everything except the final push. Undo with:
   git tag -d vX.Y.Z; git reset --hard HEAD~1
@@ -34,7 +38,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [switch]$Build,
-    [switch]$NoPush
+    [switch]$NoPush,
+    [switch]$UseCI
 )
 
 $ErrorActionPreference = "Stop"
@@ -56,17 +61,59 @@ Invoke-Step "Checking git state" {
     if ($branch -ne "main") { Write-Host "You are on '$branch'. Releases are made from 'main' after your PR is merged."; $global:LASTEXITCODE = 1; return }
     if (git status --porcelain) { Write-Host "You have uncommitted changes. Commit or stash them first."; $global:LASTEXITCODE = 1; return }
     git fetch origin main --tags --quiet
+    if ($LASTEXITCODE -ne 0) { throw "Git fetch failed; cannot verify current main." }
     if ((git rev-parse HEAD).Trim() -ne (git rev-parse origin/main).Trim()) { Write-Host "Your main is not the same as GitHub's. Run: git pull"; $global:LASTEXITCODE = 1; return }
     if (git tag --list $tag) { Write-Host "Tag $tag already exists. Pick a higher version; never reuse a tag."; $global:LASTEXITCODE = 1; return }
     $global:LASTEXITCODE = 0
 }
 
 Invoke-Step "Checking version and changelog" { & $python tools/release_helpers.py check $Version }
-Invoke-Step "Installing dependencies" { & $python -m pip install --disable-pip-version-check -q -r requirements.txt -r requirements-build.txt }
-Invoke-Step "Running unit tests" { & $python tools/run_tests.py --skip-quarantined }
-Invoke-Step "Checking game assets (preflight)" { & $python tools/release_preflight.py }
+if ($UseCI) {
+    Invoke-Step "Checking successful GitHub CI for this exact commit" {
+        $remote = (git remote get-url origin).Trim()
+        if ($LASTEXITCODE -ne 0 -or $remote -notmatch '^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)jtlyons499/SolitairePlus(\.git)?/?$') {
+            throw "-UseCI requires the official SolitairePlus GitHub origin."
+        }
+        $sha = (git rev-parse HEAD).Trim()
+        if ($LASTEXITCODE -ne 0) { throw "Cannot determine current commit." }
+        $uri = "https://api.github.com/repos/jtlyons499/SolitairePlus/actions/workflows/release-windows.yml/runs?branch=main&head_sha=$sha&per_page=100"
+        try {
+            $response = Invoke-RestMethod -Uri $uri -Headers @{ Accept = "application/vnd.github+json"; "X-GitHub-Api-Version" = "2022-11-28" } -ErrorAction Stop
+        } catch {
+            throw "Cannot verify GitHub CI. Retry later or run without -UseCI. $($_.Exception.Message)"
+        }
+        $runs = @($response.workflow_runs | Where-Object {
+            $_.head_sha -eq $sha -and $_.head_branch -eq "main" -and
+            $_.event -in @("push", "workflow_dispatch") -and
+            $_.head_repository.full_name -eq "jtlyons499/SolitairePlus"
+        } | Sort-Object created_at -Descending)
+        if ($runs.Count -eq 0 -or $runs[0].status -ne "completed" -or $runs[0].conclusion -ne "success") {
+            throw "No successful latest main CI run for $sha. Check GitHub Actions or run without -UseCI."
+        }
+        $run = $runs[0]
+        $jobsUri = "https://api.github.com/repos/jtlyons499/SolitairePlus/actions/runs/$($run.id)/attempts/$($run.run_attempt)/jobs?per_page=100"
+        $jobs = (Invoke-RestMethod -Uri $jobsUri -Headers @{ Accept = "application/vnd.github+json"; "X-GitHub-Api-Version" = "2022-11-28" } -ErrorAction Stop).jobs
+        $testJob = @($jobs | Where-Object { $_.name -eq "Unit tests and asset preflight" -and $_.conclusion -eq "success" })
+        $buildJob = @($jobs | Where-Object { $_.name -eq "Build Windows package" -and $_.conclusion -eq "success" })
+        if ($testJob.Count -ne 1 -or $buildJob.Count -ne 1) { throw "Required CI jobs did not both pass." }
+        foreach ($name in @("Run unit tests", "Check game assets (preflight)")) {
+            if (@($testJob[0].steps | Where-Object { $_.name -eq $name -and $_.conclusion -eq "success" }).Count -ne 1) {
+                throw "Required CI step did not pass: $name"
+            }
+        }
+        Write-Host "Verified CI: $($run.html_url)" -ForegroundColor Green
+        $global:LASTEXITCODE = 0
+    }
+} else {
+    Invoke-Step "Installing dependencies" { & $python -m pip install --disable-pip-version-check -q -r requirements.txt -r requirements-build.txt }
+    Invoke-Step "Running unit tests" { & $python tools/run_tests.py --skip-quarantined }
+    Invoke-Step "Checking game assets (preflight)" { & $python tools/release_preflight.py }
+}
 
 if ($Build) {
+    if ($UseCI) {
+        Invoke-Step "Installing build dependencies" { & $python -m pip install --disable-pip-version-check -q -r requirements.txt -r requirements-build.txt }
+    }
     Invoke-Step "Local smoke-test build" { & (Join-Path $repo "build_release.ps1") -SkipTests; $global:LASTEXITCODE = 0 }
 }
 
