@@ -1,5 +1,6 @@
 """Multiplayer profile editor using the same layered avatar builder as single-player."""
 import pygame
+import mp_profile
 from mp_widgets import TextInput, wooden_button
 
 
@@ -60,7 +61,7 @@ class ProfileScreen:
         self.button(surface, "Done", (1152, 65, 112, 42), "close")
 
         # Profile slots remain independent from single-player save slots.
-        for i in range(1, 4):
+        for i in range(1, mp_profile.PROFILE_SLOT_COUNT + 1):
             self.button(
                 surface,
                 f"Profile {i}" + (" • Active" if i == self.profile.slot else ""),

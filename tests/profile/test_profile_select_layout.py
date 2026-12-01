@@ -42,6 +42,8 @@ SLOTS = {
     1: {"exists": True, "name": "Dan", "level": 12},             # normal save
     2: {"exists": True, "name": "Save damaged", "level": None},  # damaged save
     3: {"exists": False, "name": "Empty Slot", "level": None},   # no Delete button
+    4: {"exists": False, "name": "Empty Slot", "level": None},
+    5: {"exists": False, "name": "Empty Slot", "level": None},
 }
 
 
@@ -72,6 +74,24 @@ class ProfileSelectLayoutTests(unittest.TestCase):
         rects = [rect for shown, rect in placed if shown == text]
         self.assertEqual(len(rects), 1, f"{text!r} should be drawn once, got {placed}")
         return rects[0]
+
+    def test_five_slots_fit_without_overlaps(self):
+        rects = profile_select.profile_slot_rects
+        self.assertEqual(len(rects), 5)
+        self.assertEqual(len(profile_select.profile_delete_rects), 5)
+        canvas = pygame.Rect(0, 0, profile_select.BASE_WIDTH, profile_select.BASE_HEIGHT)
+        back_to_career = pygame.Rect(533, 660, 300, 46)
+        for index, rect in enumerate(rects):
+            self.assertTrue(canvas.contains(rect))
+            self.assertTrue(rect.contains(profile_select.profile_delete_rects[index]))
+            self.assertFalse(rect.colliderect(profile_select.guest_profile_rect))
+            self.assertFalse(rect.colliderect(back_to_career))
+            for other in rects[index + 1:]:
+                self.assertFalse(rect.colliderect(other))
+        self.assertFalse(profile_select.guest_profile_rect.colliderect(back_to_career))
+        placed = self.draw()
+        for slot in range(1, 6):
+            self.assertTrue(rects[slot - 1].contains(self.text_rect(placed, f"PROFILE {slot}")))
 
     def test_level_text_is_not_under_the_delete_button(self):
         placed = self.draw()

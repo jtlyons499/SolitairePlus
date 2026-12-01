@@ -10,6 +10,14 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+- Score-Four: optional timed solo challenges with separate assisted and unassisted personal bests for all four difficulties.
+
+- Career Hold'em: lifetime net profit, profitable-session winnings, losses, session count and best cash-out; legendary $30 million net-profit achievement.
+
+- Hold'em: personality-sensitive opening-hand betting tempo, moderated wealth pressure, and completed-hand rating snapshot refresh on cash-out.
+
+- Expanded singleplayer and multiplayer profile selection from three to five independent save slots, preserving existing profiles.
+
 - Dead Man's Hand multiplayer: personal post-match statistics, medal collection, final scoreboard tab and explicit results navigation.
 
 - Dead Man's Hand multiplayer: eight host-tracked medals, custom medal artwork, fading local award notifications and match-long medal totals.

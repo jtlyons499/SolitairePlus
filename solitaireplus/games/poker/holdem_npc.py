@@ -711,6 +711,11 @@ class NpcMixin:
             npc_index
         )
 
+        # Opt in only for single-player Hold'em, not inherited variants or rooms.
+        if self.rating_game_key == "texas_holdem" and self.quick_chat_enabled:
+            context["opening_tempo_hands"] = getattr(self, "opening_tempo_hands", 5)
+            context["opening_tempo_hand"] = self.hand_number
+
         if self.quick_chat_enabled:
             context.update(get_npc_quick_chat_context(self, npc_index))
 

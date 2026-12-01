@@ -13,6 +13,11 @@ class ScoreFourGame:
     def __init__(self):
 
         self.layout = "compact"
+        self.timed_preference = False
+        self.timed_run = False
+        self.timed_elapsed = 0.0
+        self.timed_assisted = False
+        self.timed_new_record = False
         self.difficulty = "standard"
         self.difficulty_menu = False
         self.rating_info_open = False
@@ -329,6 +334,8 @@ class ScoreFourGame:
         )
 
         self.hint_used = True
+        if self.timed_run:
+            self.timed_assisted = True
         self.last_hint_at = time.monotonic()
 
         return True
@@ -473,12 +480,25 @@ class ScoreFourGame:
         self.undo_stack.clear()
         return True
 
-    def start_solo_session(self, difficulty=None):
+    def timed_seconds(self, now=None):
+        """Only active puzzle time; inter-board and final result screens are excluded."""
+        if not self.timed_run:
+            return 0.0
+        if self.round_complete or self.session_complete:
+            return self.timed_elapsed
+        now = time.monotonic() if now is None else now
+        return self.timed_elapsed + max(0.0, now - self.puzzle_start_time)
+
+    def start_solo_session(self, difficulty=None, *, timed=False):
         if difficulty is not None:
             puzzle_pool(difficulty)
             self.difficulty = difficulty
 
         self.mode = "solo"
+        self.timed_run = bool(timed)
+        self.timed_elapsed = 0.0
+        self.timed_assisted = False
+        self.timed_new_record = False
 
         self.puzzles_completed = 0
 
@@ -499,6 +519,10 @@ class ScoreFourGame:
     ):
 
         self.mode = "competitive"
+        self.timed_run = False
+        self.timed_elapsed = 0.0
+        self.timed_assisted = False
+        self.timed_new_record = False
 
         self.competitive_reward = 0
 
@@ -879,6 +903,9 @@ class ScoreFourGame:
                 self.round_complete_time = (
                     time.monotonic()
                 )
+
+                if self.timed_run:
+                    self.timed_elapsed += max(0.0, self.round_complete_time - self.puzzle_start_time)
 
                 if (
                         self.puzzles_completed

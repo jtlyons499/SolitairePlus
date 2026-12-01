@@ -18,6 +18,8 @@ def catalogs():
     return result
 
 
+PROFILE_SLOT_COUNT = 5
+
 DEFAULTS = {'background': 'bg_default', 'felt': 'f_default', 'back': 'back_default'}
 
 AVATAR_DEFAULTS = {'base':'base_01','eyes':'eyes_01','hair':'hair_01','glasses':None,'top':'top_01'}
@@ -37,7 +39,7 @@ class MultiplayerProfile:
         return self.directory / f'profile_{self.slot}.json'
 
     def load(self, slot):
-        self.slot = max(1, min(3, int(slot)))
+        self.slot = max(1, min(PROFILE_SLOT_COUNT, int(slot)))
         try:
             raw = json.loads(self.path.read_text(encoding='utf-8'))
             if not isinstance(raw, dict):raw = {}

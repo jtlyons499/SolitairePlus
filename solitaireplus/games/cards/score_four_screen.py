@@ -2,6 +2,8 @@
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from solitaireplus.games.cards.score_four import ScoreFourGame
 from solitaireplus.career import career_rewards
+from solitaireplus.profile import achievements
+from solitaireplus.career import career_saving
 from solitaireplus.npc.manager import get_score_four_opponent_choices
 import pygame
 from solitaireplus.career.rating_events import record_result
@@ -359,6 +361,10 @@ def settle_score_four_session_result():
     if score_four_game.reward_claimed:
         return
     if score_four_game.mode == "solo" and score_four_game.session_complete:
+        if score_four_game.timed_run:
+            score_four_game.timed_new_record = achievements.record_score_four_time(
+                state.achievement_state, score_four_game.difficulty,
+                score_four_game.timed_seconds(), score_four_game.timed_assisted)
         rating_change = career_rewards.award_career_rating('score_four', {'easy': 30, 'standard': 50, 'difficult': 70, 'extreme': 90}[score_four_game.difficulty])
         if state.current_game_mode == 'career':
             record_result(state.career_rating_results, 'score_four', 1.0, rating_change)
@@ -381,6 +387,8 @@ def settle_score_four_session_result():
     else:
         return
     score_four_game.last_rating_change = rating_change
+    if score_four_game.mode == "solo" and score_four_game.timed_new_record and state.current_game_mode != "free":
+        career_saving.auto_save_career()
 
 
 def score_four_namespace():
@@ -429,13 +437,17 @@ def loop_event_score_four_mode_select(event):
             return
 
     if score_four_game.difficulty_menu and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and state.menu_mouse_pos is not None:
-        from solitaireplus.games.cards.score_four_ui import difficulty_action
+        from solitaireplus.games.cards.score_four_ui import difficulty_action, TIMED_RECT
+        if TIMED_RECT.collidepoint(state.menu_mouse_pos):
+            score_four_game.timed_preference = not score_four_game.timed_preference
+            sounds.audio.play_sound("button_click")
+            return
         choice = difficulty_action(state.menu_mouse_pos)
         if choice == "back":
             score_four_game.difficulty_menu = False
         elif choice:
             score_four_game.difficulty_menu = False
-            score_four_game.start_solo_session(choice)
+            score_four_game.start_solo_session(choice, timed=score_four_game.timed_preference)
             state.current_state = state_names.STATE_SCORE_FOUR
         sounds.audio.play_sound("button_click")
         return
@@ -636,6 +648,8 @@ def loop_event_score_four(event):
 
                 if state.current_game_mode == "free":
                     free_play_select.finish_free_play_sandbox()
+                    if score_four_game.timed_new_record:
+                        career_saving.auto_save_career()
                     state.current_state = state_names.STATE_FREE_PLAY_SELECT
                 else:
                     state.current_state = state_names.STATE_CAREER_EVENT_SELECT

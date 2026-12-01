@@ -2,6 +2,7 @@
 from solitaireplus.games.solitaire.rules import BASE_HEIGHT
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from solitaireplus.profile.saves import ProfileUnavailable
+from solitaireplus.profile import saves
 import copy
 from solitaireplus.profile.saves import delete_profile
 from solitaireplus.profile.achievements import get_definition as get_achievement_definition
@@ -100,24 +101,24 @@ confirm_delete_no_rect = pygame.Rect(
 profile_slot_rects = [
     pygame.Rect(
         333,
-        180 + i * 120,
+        168 + i * 88,
         700,
-        90
+        78
     )
-    for i in range(3)
+    for i in range(saves.PROFILE_SLOT_COUNT)
 ]
 
 guest_profile_rect = pygame.Rect(
     483,
-    565,
+    610,
     400,
-    70
+    42
 )
 
 profile_delete_rects = [
     pygame.Rect(
         rect.right - 110,
-        rect.y + 20,
+        rect.centery - 25,
         90,
         50
     )
@@ -138,7 +139,7 @@ def sync_achievement_cosmetic_rewards():
 # ==================================================
 
 # B10: what each slot shows (name, level), read from its save once and kept, because reading,
-# parsing and migrating three saves every frame (and hashing a damaged one) is slow.
+# parsing and migrating saves every frame (and hashing a damaged one) is slow.
 # Read again when the screen is entered and after a profile is saved, created or deleted.
 _slot_display_cache = {}   # slot -> display data
 
@@ -332,13 +333,14 @@ def draw_profile_select_screen():
             )
         )
 
+        previous_clip = window.game_surface.get_clip()
+        name_area = pygame.Rect(rect.x + 20, rect.y + 34, rect.width - 290, 40)
+        window.game_surface.set_clip(previous_clip.clip(name_area))
         window.game_surface.blit(
             name_surface,
-            (
-                rect.x + 20,
-                rect.y + 42
-            )
+            (rect.x + 20, rect.y + 38)
         )
+        window.game_surface.set_clip(previous_clip)
 
         # ------------------------
         # Level

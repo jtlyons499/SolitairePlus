@@ -27,6 +27,23 @@ class GameplayBatch1Tests(unittest.TestCase):
         self.assertGreaterEqual(change, round(ordinary) + 50)
         self.assertEqual(rating_events.settle_poker_session(bundle, results, states, "texas_holdem", game), 0)
 
+    def test_high_stakes_clear_refreshes_completed_snapshot(self):
+        opponents = [{"id": str(i), "skill_tier": "mid"} for i in range(5)]
+        game = SimpleNamespace(npcs=opponents, starting_stack=2_000_000,
+                               rating_seen_hands={1},
+                               rating_final_stacks=[1_800_000, 2_200_000, 2_000_000,
+                                                    2_000_000, 2_000_000, 2_000_000],
+                               hand_number=2, hand_complete=True,
+                               player_stack=12_000_000, npc_stacks=[0]*5)
+        self.assertTrue(rating_events.record_poker_showdown(game))
+        bundle = ratings.make_player_rating_bundle()
+        states = {npc["id"]: {"ratings": ratings.make_player_rating_bundle()} for npc in opponents}
+        results = {}
+        change = rating_events.settle_poker_session(bundle, results, states, "texas_holdem", game)
+        self.assertGreater(change, 0)
+        self.assertEqual(game.session_rating_net, 10_000_000)
+        self.assertEqual(rating_events.settle_poker_session(bundle, results, states, "texas_holdem", game), 0)
+
     def test_interview_rank_scales_both_signs(self):
         for appeal in (1.2, -0.8):
             answer = ("answer", 10, appeal)

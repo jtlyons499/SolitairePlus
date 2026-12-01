@@ -428,6 +428,7 @@ class TexasHoldemGame(
     ):
 
         self.hand_number = 0
+        self.opening_tempo_hands = 5
         self.blind_interval = 0
         self.blind_multiplier = 2.0
         self.rating_seen_hands = set()
