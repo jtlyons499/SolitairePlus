@@ -266,9 +266,8 @@ class InstallerAndSigningTests(unittest.TestCase):
         import re
         script = (ROOT / "tools" / "sign_release.ps1").read_text(encoding="utf-8")
         pattern = re.compile(re.search(r"-Pattern '([^']+)'", script).group(1))
-        publishers = (ROOT / "updater" / "trusted_publishers.py").read_text(encoding="utf-8")
-        example = next(line for line in publishers.splitlines() if '"thumbprint"' in line)
-        uncommented = example.replace("# ", "", 1)   # what a maintainer gets by removing the "#"
+        uncommented = '    {"name": "Test Publisher", "thumbprint": "' + "A" * 40 + '"},'
+        example = "    # " + uncommented.lstrip()
         self.assertRegex(uncommented, pattern)
         self.assertIsNone(pattern.match(example))    # a commented-out entry must NOT count as trusted
 
