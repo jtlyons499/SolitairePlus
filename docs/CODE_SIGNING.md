@@ -1,7 +1,6 @@
 # Code signing for Solitaire+
 
-**Who this is for:** the person who holds the repository's GitHub secrets (today: the game's creator). Everyone
-else, including AI assistants, only needs the box below.
+**Who this is for:** the person who holds the repository's GitHub secrets (c'est moi)
 
 > **In short:** releases are signed by GitHub, never by hand. The private key exists only as two GitHub secrets
 > (and one offline backup). The updater trusts the certificate thumbprints listed in
