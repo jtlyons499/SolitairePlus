@@ -14,7 +14,7 @@ A release is signed in two ways, both with the same certificate:
 
 | What is signed | How | Who checks it | What it gives |
 |---|---|---|---|
-| `SolitairePlus.exe`, `SolitaireNet.exe`, `SolitaireUpdater.exe`, the installer and its uninstaller | Authenticode (`signtool`) | Windows | "Verified publisher: Solitaire+ Developers" instead of "Unknown publisher", **if** the player trusts the certificate (the installer offers to) |
+| `SolitairePlus.exe`, `SolitaireNet.exe`, `SolitaireUpdater.exe`, the installer and its uninstaller | Authenticode (`signtool`) | Windows | Shows who signed the file, but self-signed certificates are **not trusted by Windows automatically** |
 | `manifest.json` (the list of every file in the release with its SHA-256) | A detached signature, `manifest.json.p7s` | `SolitaireUpdater.exe` | Proof that an update came from you. Because the manifest lists every file's hash, this one signature covers every file in the update |
 
 The updater compares the **thumbprint** (the certificate's SHA-1 fingerprint, 40 hex characters) with the list
@@ -24,8 +24,8 @@ Windows. If the signature is missing, broken or from another certificate, the up
 install anything. It never installs an unverified update silently.
 
 The certificate is **self-signed**: no company vouches for it, and it costs nothing. It can sign programs only:
-it is not a certificate authority, so even on a PC that trusts it, it cannot vouch for websites or other
-certificates.
+it is not a certificate authority and cannot vouch for websites or other certificates.
+The installer does not install it into Windows certificate stores.
 
 ## Part 1: one-time setup (about 20 minutes)
 
@@ -46,7 +46,7 @@ in **before** the first signed release goes out.
    |---|---|---|
    | `solitaireplus-signing.pfx` | **Secret.** Certificate and private key, protected by the password | Your offline backup only (password manager attachment, or a USB stick kept somewhere safe) |
    | `solitaireplus-signing.pfx.txt` | **Secret.** The same file as Base64 text | Pasted into a GitHub secret in step 2, then deleted |
-   | `SolitairePlus-Publisher.cer` | Public certificate (no key) | Nowhere; CI exports its own copy from the secret. Keep it for reference |
+   | `SolitairePlus-Publisher.cer` | Public certificate (no key) | Keep for reference; the release and installer include a copy for signature inspection, not trust-store installation |
 
    The script never touches the Windows certificate stores and never uploads anything.
 
@@ -71,8 +71,8 @@ in **before** the first signed release goes out.
      ]
      ```
 
-   - `README.md`, the "Publisher certificate" line, so players can compare it with what Windows shows when the
-     installer asks them to trust the certificate.
+   - `README.md`, the "Publisher certificate" line, so players can compare it with the public certificate
+     bundled with the release.
 
    Merge the pull request. The next release (made with `tools/release.ps1`, see [RELEASING.md](RELEASING.md))
    is signed automatically.
@@ -98,20 +98,21 @@ In `.github/workflows/release-windows.yml`, a tag build:
 3. signs only the exes that were rebuilt (unchanged exes are reused, already signed, from the previous release),
    with a timestamp from `timestamp.digicert.com`, and exports `SolitairePlus-Publisher.cer`;
 4. writes `manifest.json` and signs it (`manifest.json.p7s`);
-5. builds the installer; Inno Setup calls `sign_release.ps1` to sign the setup and its uninstaller, and ships the
-   `.cer` for the installer's "Trust the Solitaire+ publisher" option;
+5. builds the installer; Inno Setup calls `sign_release.ps1` to sign the setup and its uninstaller, and bundles
+   the public `.cer` for inspection without installing it in Windows trust stores;
 6. deletes the `.pfx` from the runner, even if a step failed.
 
 To sign by hand (normally never needed), see the header of `tools/sign_release.ps1`.
 
 ## Why Windows may still warn
 
-- **"Windows protected your PC" (SmartScreen)** on the downloaded installer: SmartScreen judges downloads by
-  reputation, which a self-signed certificate does not build up. Players choose **More info** → **Run anyway**.
-  Only a paid certificate (or Microsoft's signing service, below) builds reputation over time.
-- **"Unknown publisher"** on the exes: the player did not tick "Trust the Solitaire+ publisher" in the installer
-  (or said No to Windows' confirmation). The game and updates still work; the updater's own check does not need
-  Windows' trust.
+- **SmartScreen warnings:** self-signed certificates do not build Windows download reputation.
+  Download from the official GitHub release, verify its published SHA-256 checksum, and investigate
+  unexpected warnings rather than blindly bypassing them.
+- **"Unknown publisher":** signing and Windows publisher trust are separate. A self-signed
+  Authenticode signature can be inspected, but Windows does not automatically trust it.
+  The Solitaire+ installer does not change Windows certificate stores, and the updater does not
+  depend on Windows trusting the certificate.
 
 ## Renewing the certificate (every 5 years) or replacing it
 
@@ -129,8 +130,8 @@ Replace it well before it expires, in this order:
    certificate.
 5. A few releases later, remove the old thumbprint from `updater/trusted_publishers.py`.
 
-Players who trusted the old certificate in Windows can remove it by uninstalling and reinstalling (the
-uninstaller offers to remove it), or see [INSTALLING.md](INSTALLING.md), "Removing the certificate".
+Players who previously trusted the old certificate in Windows can remove that specific certificate manually,
+as described in [INSTALLING.md](INSTALLING.md).
 
 ## If the private key leaks
 
@@ -144,8 +145,8 @@ to get players to download them (updates are only fetched from this repository's
 2. Make a release whose `updater/trusted_publishers.py` lists **only the new thumbprint**. It has to be signed
    with the new certificate, so players' current updaters show the two warnings for this one update: tell players
    in the release notes and wherever they talk to you that this is expected, and why.
-3. Tell players to remove the old certificate from Windows ([INSTALLING.md](INSTALLING.md), "Removing the
-   certificate"), and give them the new thumbprint.
+3. Tell players who manually trusted the old certificate in Windows to remove that specific certificate
+   from their certificate stores, and give them the new thumbprint.
 
 ## Forks
 

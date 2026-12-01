@@ -3,8 +3,8 @@
 ; Built by the GitHub workflow and by build_release.ps1 -Installer. By hand:
 ;   ISCC.exe /DAppVersion=0.0.7 /DSourceDir=..\dist\SolitairePlus installer\SolitairePlus.iss
 ; Optional:
-;   /DPublisherCer=path\SolitairePlus-Publisher.cer /DPublisherThumbprint=ABC...  adds the
-;        "Trust the Solitaire+ publisher" step (and lets the uninstaller remove that certificate)
+;   /DPublisherCer=path\SolitairePlus-Publisher.cer  bundles the public certificate
+;        for signature inspection; does not install it into Windows trust stores
 ;   /DUseSigning /Ssolsign=...                        signs the setup and the uninstaller (CI does this)
 ;
 ; What it does:
@@ -67,9 +67,6 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"
-#ifdef PublisherCer
-Name: "trustcert"; Description: "Trust the Solitaire+ publisher (recommended). Windows will ask you to confirm."; GroupDescription: "Security:"
-#endif
 
 [InstallDelete]
 ; Multiplayer ships as loose .py files, so a file removed in a release must not linger
@@ -89,13 +86,6 @@ Name: "{autoprograms}\{#AppName} Updater"; Filename: "{app}\{#UpdaterExe}"; Comm
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#GameExe}"; Tasks: desktopicon
 
 [Run]
-#ifdef PublisherCer
-; certutil is built into Windows. Adding to the current user's Root store makes Windows show
-; its own confirmation dialog with the certificate's thumbprint; it cannot be skipped without
-; admin rights, and that is intended. TrustedPublisher makes Windows show "Verified publisher".
-Filename: "{sys}\certutil.exe"; Parameters: "-user -f -addstore Root ""{app}\SolitairePlus-Publisher.cer"""; StatusMsg: "Trusting the Solitaire+ publisher..."; Flags: runminimized waituntilterminated; Tasks: trustcert
-Filename: "{sys}\certutil.exe"; Parameters: "-user -f -addstore TrustedPublisher ""{app}\SolitairePlus-Publisher.cer"""; Flags: runhidden waituntilterminated; Tasks: trustcert
-#endif
 Filename: "{app}\{#GameExe}"; Description: "Play {#AppName} now"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
@@ -179,11 +169,9 @@ begin
   end;
 end;
 
-{ ----- Uninstall: saves and the certificate are kept unless the player says otherwise ----- }
+{ ----- Uninstall: saves are kept unless the player says otherwise ----- }
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
-var
-  ResultCode: Integer;
 begin
   if CurUninstallStep <> usPostUninstall then
     exit;
@@ -196,16 +184,5 @@ begin
     DelTree(ExpandConstant('{localappdata}\SimpleSolitaire'), True, True, True);
     DelTree(ExpandConstant('{localappdata}\SolitaireMultiplayer'), True, True, True);
   end;
-#ifdef PublisherThumbprint
-  if MsgBox('Remove the Solitaire+ publisher certificate from this PC?' + #13#10#13#10 +
-            'Choose Yes unless you plan to reinstall Solitaire+ soon.',
-            mbConfirmation, MB_YESNO) = IDYES then
-  begin
-    { Removing from Root shows Windows' own confirmation dialog. }
-    Exec(ExpandConstant('{sys}\certutil.exe'), '-user -delstore TrustedPublisher {#PublisherThumbprint}', '',
-         SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Exec(ExpandConstant('{sys}\certutil.exe'), '-user -delstore Root {#PublisherThumbprint}', '',
-         SW_SHOWMINNOACTIVE, ewWaitUntilTerminated, ResultCode);
-  end;
-#endif
+
 end;
