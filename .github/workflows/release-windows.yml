@@ -307,7 +307,10 @@ jobs:
         run: |
           $tag = "${{ github.ref_name }}"
           $version = $tag.Substring(1)
-          python tools/release_helpers.py notes $version | Set-Content -Path release-notes.md -Encoding UTF8
+          python -X utf8 tools/release_helpers.py write-notes $version
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath release-notes.md)) {
+            throw "Generating release notes failed."
+          }
           # Players' updaters read manifest.json(.p7s) and the delta/full zips; new players download
           # SolitairePlus-Setup-<version>.exe; SolitairePlus-Publisher.cer and SHA256SUMS.txt are for people.
           $assets = @(Get-ChildItem release -File | Where-Object { $_.Name -ne "rebuilt-exes.txt" } | ForEach-Object { $_.FullName })

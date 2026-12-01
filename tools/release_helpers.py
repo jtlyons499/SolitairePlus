@@ -4,6 +4,7 @@
     python tools/release_helpers.py check 0.0.8          # is 0.0.8 a valid next version?
     python tools/release_helpers.py bump 0.0.8           # write version.py + date the CHANGELOG section
     python tools/release_helpers.py notes 0.0.8          # print that version's CHANGELOG section
+    python tools/release_helpers.py write-notes 0.0.8    # write UTF-8 release-notes.md
     python tools/release_helpers.py verify-tag v0.0.8    # CI: does the tag match version.py?
 
 Exit code 0 = OK; anything else = stop, and the message says why.
@@ -77,6 +78,31 @@ def cmd_notes(version: str) -> None:
     print(section if section else f"Solitaire+ {version}")
 
 
+def cmd_write_notes(version: str) -> None:
+    """Write player-facing notes directly as UTF-8, without a Windows stdout pipe."""
+    parse(version)
+    section = changelog_section(version)
+    if not section:
+        raise SystemExit(f"No changelog notes for {version}")
+    repo = "https://github.com/jtlyons499/SolitairePlus"
+    tag = f"v{version}"
+    base = f"{repo}/releases/download/{tag}"
+    text = (
+        "## Downloads\n\n"
+        "| Download | Description |\n|---|---|\n"
+        f"| [**Windows Installer (.exe)**]({base}/SolitairePlus-Setup-{version}.exe) | Recommended for most players |\n"
+        f"| [**Portable Version (.zip)**]({base}/Solitaire-Windows.zip) | Play without installing |\n\n"
+        "No Python installation is required. Additional assets are for automatic updates and security verification.\n\n"
+        "## What's New\n\n"
+        f"{section}\n\n"
+        "---\n\n"
+        f"[Full changelog]({repo}/blob/{tag}/CHANGELOG.md) | "
+        f"[Installation guide]({repo}/blob/{tag}/docs/INSTALLING.md) | "
+        f"[Report a bug]({repo}/issues)\n"
+    )
+    (ROOT / "release-notes.md").write_text(text, encoding="utf-8", newline="\n")
+
+
 def cmd_verify_tag(tag: str) -> None:
     current = current_version()
     if tag != f"v{current}":
@@ -87,7 +113,7 @@ def cmd_verify_tag(tag: str) -> None:
 
 
 def main(argv: list[str]) -> None:
-    commands = {"check": cmd_check, "bump": cmd_bump, "notes": cmd_notes, "verify-tag": cmd_verify_tag}
+    commands = {"check": cmd_check, "bump": cmd_bump, "notes": cmd_notes, "write-notes": cmd_write_notes, "verify-tag": cmd_verify_tag}
     if argv[:1] == ["current"]:
         print(current_version())
         return
