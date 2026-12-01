@@ -3146,4 +3146,3 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
                 has_icon=dmh_ui_blit(canvas,self._room_ui_art,"modes/"+choice+".png",(rect.x+9,rect.y+6,40,40))
                 offset=58 if has_icon else 12
                 dmh_text(canvas,font,DMH_MODE_LABELS[choice],(rect.x+offset,rect.y+4,rect.w-offset-12,44),DMH_GOLD if selected else DMH_IVORY)
-
