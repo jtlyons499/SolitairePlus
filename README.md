@@ -17,7 +17,7 @@ A game about card games. Dynamic career progression, streamlined multiplayer, in
 3. Play from the Start Menu. The game updates itself from then on (an **Update to …** button appears on the
    main menu).
 
-**Publisher certificate thumbprint:** not set yet (the first signed release adds it here).
+**Publisher certificate thumbprint:** `22992BE8AB60E6FD6AB9BDAAA8914A492CE22810`
 A self-signed certificate does not establish Windows publisher trust or SmartScreen reputation.
 
 Already playing an older version, or prefer the ZIP? Step-by-step instructions, including how to keep your saves:
