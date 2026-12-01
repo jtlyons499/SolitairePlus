@@ -10,6 +10,20 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+- Dead Man's Hand multiplayer: personal post-match statistics, medal collection, final scoreboard tab and explicit results navigation.
+
+- Dead Man's Hand multiplayer: eight host-tracked medals, custom medal artwork, fading local award notifications and match-long medal totals.
+
+- Dead Man's Hand multiplayer: host-tracked kills, assists, accuracy, damage, streaks, hill participation and objective scoring; expanded scoreboard and aligned killfeed.
+
+- Dead Man's Hand multiplayer: mode dropdown, connection screen and optional UI art, configurable killfeed templates, and coalesced scroll-wheel input.
+
+- Dead Man's Hand multiplayer: restore weapon hotbar using custom PNGs, sharpen opponent labels and clean up health/ammo HUD.
+
+- Dead Man's Hand multiplayer: larger UI text, team-colored coats, spectator cycling, smoother interpolation and clearer hill/combat feedback.
+
+- Dead Man's Hand multiplayer: redesigned room lobby, compact match HUD and hold-TAB scoreboard with match results.
+
 - Dead Man's Hand: one-life FFA and team rounds, elimination spectating, and individual or team King of the Hill with rotating capture zones.
 
 - Dead Man's Hand: configurable Free for All and Team Deathmatch, match timers, kill limits, weapon filters, host team assignments and friendly fire.
