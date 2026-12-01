@@ -1,36 +1,6 @@
-# Solitaire+: guide for AI assistants (and the people working with them)
+# Solitaire+: Instructions for "assisted" continuation 
 
-## For the game's creator, in plain words
-
-Solitaire+ now installs like a normal Windows program (`SolitairePlus-Setup-<version>.exe`, no administrator
-rights needed) and updates itself: when a new version is out, the main menu shows an **Update to …** button, and
-only the files that changed are downloaded. Players' saves are not touched by installing, updating or (unless
-they ask) uninstalling; they stay in `%LOCALAPPDATA%\SimpleSolitaire` as before. Online play now runs through a
-small separate program (`SolitaireNet.exe`), so new ways of connecting can be added without touching the game.
-The code was reorganised into one file per game and per screen (`solitaireplus/`), and about 90 bugs were fixed;
-see `CHANGELOG.md`.
-
-What you need to do:
-1. **Once:** set up the signing certificate and the two GitHub secrets ([docs/CODE_SIGNING.md](docs/CODE_SIGNING.md),
-   part 1). Until then, releases cannot be published (on purpose: they are never published unsigned).
-2. **Once:** point Railway at this repository's relay ([docs/RAILWAY_DEPLOY.md](docs/RAILWAY_DEPLOY.md)).
-3. **Every release:** merge your changes, then run `.\tools\release.ps1 -Version X.Y.Z`
-   ([docs/RELEASING.md](docs/RELEASING.md)). GitHub builds, signs and publishes it; players get it on their next
-   launch.
-4. **Before each release, test:** start the game from a local build, play what changed, try windowed and
-   fullscreen (F11), and for online changes play one round with two Multiplayer windows
-   ([docs/TESTING.md](docs/TESTING.md), "Local two-player test").
-5. Open questions waiting for you are in `docs/dev/HANDBACK.md`, section 5(c).
-
-Hand this file to ChatGPT (attach it) or any coding assistant before asking it to change the game. Codex and
-similar tools read it automatically from the repository root.
-
----
-
-## Everything below is for AI assistants
-
-Read this section completely before changing anything. When a rule here conflicts with what seems convenient,
-follow the rule and say why in your answer.
+## Obviously intended for modders 8) 
 
 ### The project in one paragraph
 
@@ -154,18 +124,3 @@ changes when you edit what".
   certificate other than the official one.
 - Do not delete the F10 debug menu or its features.
 - Do not publish, tag or push releases yourself.
-
-### Open work (as of November 2026)
-
-Waiting for the creator (`docs/dev/HANDBACK.md`, section 5): the open rule questions in 5(c), including the
-expected numbers for the three quarantined `test_npc_development` tests, and whether players with different
-versions may share an online room.
-
-Known issues not fixed yet: `docs/dev/HANDBACK.md`, section 5(d) (numbered N3 to N81).
-
-Future work:
-- Horse-race place/show odds can favour the player (B32, left as is for now).
-- Lossless recompression of the large PNG files.
-- Merging the two save folders (needs a save migration).
-- Microsoft's paid signing service instead of the self-signed certificate (see the end of
-  [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md)).
