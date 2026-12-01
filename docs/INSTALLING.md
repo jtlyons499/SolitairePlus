@@ -19,57 +19,26 @@ these folders alone, unless you tell the uninstaller to delete them.
 
 1. Open the [latest release](https://github.com/jtlyons499/SolitairePlus/releases/latest) and download
    `SolitairePlus-Setup-<version>.exe`.
-2. Double-click it. If Windows shows **"Windows protected your PC"**, click **More info**, then **Run anyway**.
-   (Windows shows this for programs that few people have downloaded yet; it is not a virus warning.)
+2. Double-click it. A self-signed certificate does not give Windows a trusted publisher or SmartScreen
+   reputation. If Windows warns, confirm you downloaded from this official GitHub repository and compare
+   the download with the published SHA-256 checksum before deciding whether to run it. Never ignore
+   an antivirus threat detection.
 3. Click through the installer:
    - **Shortcuts:** tick "Create a desktop shortcut" if you want one. The game is always in the Start Menu.
-   - **Security: "Trust the Solitaire+ publisher (recommended)"** (official releases only). Leave it ticked.
-     Near the end, Windows asks **"Do you want to install this certificate?"**. Before clicking **Yes**,
-     check that the "Thumbprint (sha1)" in that window matches the **Publisher certificate** thumbprint in the
-     project's [README](../README.md). Windows calls it a "certification authority" in that window, but this
-     certificate can only mark Solitaire+ programs as coming from the developers: it cannot vouch for websites
-     or anything else.
    - **Saves from an older copy:** leave the box unticked (see Part II if you played before October 2026).
 4. Click **Install**, then **Finish** with "Play Solitaire+ now" ticked.
 
 The game is installed for your Windows account only, in `%LOCALAPPDATA%\Programs\SolitairePlus`.
 
-**If you said No to the certificate** (or the installer did not offer it), the game and its updates still work
-and are still checked. Windows just shows "Unknown publisher" for the game's programs. You can trust the
-certificate later, below.
+The installer does **not** add a certificate to Windows Trusted Root or Trusted Publishers.
+Official signed releases include `SolitairePlus-Publisher.cer`, which you can inspect and compare
+with the published thumbprint in the [README](../README.md). The updater checks signatures against
+its built-in publisher thumbprint, whether or not Windows trusts that certificate.
 
-### Trusting the certificate by hand (optional)
-
-Only do this with the `SolitairePlus-Publisher.cer` file from the game folder
-(`%LOCALAPPDATA%\Programs\SolitairePlus`) or from an official release page, and only if its thumbprint matches
-the README.
-
-**With the mouse:**
-
-1. Double-click `SolitairePlus-Publisher.cer`. On the **Details** tab, check that **Thumbprint** matches the
-   README.
-2. On the **General** tab, click **Install Certificate…** → **Current User** → **Next**.
-3. Choose **Place all certificates in the following store** → **Browse…** → **Trusted Root Certification
-   Authorities** → **OK** → **Next** → **Finish**. Windows asks you to confirm: click **Yes**.
-4. Repeat steps 2 and 3, choosing **Trusted Publishers** as the store.
-
-**With PowerShell** (run in the game folder; Windows asks you to confirm the first one):
-
-```powershell
-Import-Certificate -FilePath .\SolitairePlus-Publisher.cer -CertStoreLocation Cert:\CurrentUser\Root
-Import-Certificate -FilePath .\SolitairePlus-Publisher.cer -CertStoreLocation Cert:\CurrentUser\TrustedPublisher
-```
-
-### Removing the certificate
-
-The uninstaller offers to remove it. To remove it yourself, press **Win+R**, type `certmgr.msc`, press Enter,
-then delete **Solitaire+ Developers** from **Trusted Root Certification Authorities → Certificates** and from
-**Trusted Publishers → Certificates**. Or in PowerShell:
-
-```powershell
-Get-ChildItem Cert:\CurrentUser\Root, Cert:\CurrentUser\TrustedPublisher |
-    Where-Object Subject -like '*Solitaire+ Developers*' | Remove-Item
-```
+If you previously imported a Solitaire+ test certificate into Windows manually or through an earlier
+test installer, you can review and remove that specific certificate with `certmgr.msc` under the
+current user's **Trusted Root Certification Authorities** and **Trusted Publishers** stores.
+Check its thumbprint before removing anything; do not remove unrelated certificates.
 
 ---
 
@@ -117,8 +86,7 @@ Those versions kept saves inside the game folder (a `saves` folder next to the g
 ### The ZIP instead of the installer
 
 Each release also has `Solitaire-Windows.zip`: extract it to a folder and run `SolitairePlus.exe`. It uses the
-same saves and can update itself the same way, but it has no Start Menu entry, no uninstaller and no certificate
-option. The installer is recommended.
+same saves and can update itself the same way, but it has no Start Menu entry or uninstaller. The installer is recommended.
 
 ---
 
@@ -128,8 +96,6 @@ option. The installer is recommended.
 
 - **"Also delete your Solitaire+ saves and settings?"** The default is **No** (keep them). Choose Yes only if you
   will never play again.
-- **"Remove the Solitaire+ publisher certificate from this PC?"** (official releases only) Yes, unless you will
-  reinstall soon.
 
 If Solitaire+ is not in the list but the folder `%LOCALAPPDATA%\Programs\SolitairePlus` exists (an early test
 copy), run the installer once (it installs over it), then uninstall normally.
@@ -138,8 +104,8 @@ copy), run the installer once (it installs over it), then uninstall normally.
 
 | Problem | What to do |
 |---|---|
-| "Windows protected your PC" | **More info → Run anyway** (Part I, step 2). |
-| An antivirus removes or blocks a file | Restore it from quarantine if you downloaded it from the official release page, or reinstall. Please report it on the project's Issues page. |
+| "Windows protected your PC" | Check the download source and published SHA-256 checksum; self-signed releases are not automatically trusted by Windows. |
+| An antivirus removes or blocks a file | Do not bypass the detection. Report it with the antivirus name and detection details on the project's Issues page. |
 | An update failed or the game won't start after one | Start the game again: it undoes the interrupted update. If that does not help, run `SolitaireUpdater.exe --recover` from the game folder, or reinstall (saves are kept). |
 | The update check says it could not check | You are offline, or GitHub is not reachable. Try **Check now** later. |
 | You need the updater's log | `%LOCALAPPDATA%\SimpleSolitaire\logs\updater.log` |

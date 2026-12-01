@@ -242,9 +242,8 @@ jobs:
           $numeric = $version.Split("-")[0]
           $arguments = @("/DAppVersion=$version", "/DFileVersion=$numeric", "/DSourceDir=$PWD\dist\SolitairePlus", "/O$PWD\release")
           if ("${{ github.ref_type }}" -eq "tag") {
-            $thumb = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new("$PWD\release\SolitairePlus-Publisher.cer").Thumbprint
             $sign = "pwsh -NoProfile -ExecutionPolicy Bypass -File `$q$PWD\tools\sign_release.ps1`$q -Files `$f"
-            $arguments += @("/DPublisherCer=$PWD\release\SolitairePlus-Publisher.cer", "/DPublisherThumbprint=$thumb", "/DUseSigning", "/Ssolsign=$sign")
+            $arguments += @("/DPublisherCer=$PWD\release\SolitairePlus-Publisher.cer", "/DUseSigning", "/Ssolsign=$sign")
           }
           & $iscc @arguments installer\SolitairePlus.iss
           if ($LASTEXITCODE -ne 0) { throw "Building the installer failed" }

@@ -11,13 +11,14 @@ A game about card games. Dynamic career progression, streamlined multiplayer, in
 **[Download the installer from the latest release](https://github.com/jtlyons499/SolitairePlus/releases/latest)**
 (`SolitairePlus-Setup-<version>.exe`).
 
-1. Run the installer. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
-2. Keep "Trust the Solitaire+ publisher" ticked, and when Windows asks to install the certificate, check that
-   its thumbprint matches the one below before clicking **Yes**.
+1. Run the installer from the official GitHub release. If Windows warns, check the release's published SHA-256 checksum before deciding whether to run it.
+2. The installer does not change Windows certificate trust settings. The included publisher certificate can
+   be inspected and compared with the thumbprint below; the updater checks signed releases independently.
 3. Play from the Start Menu. The game updates itself from then on (an **Update to …** button appears on the
    main menu).
 
 **Publisher certificate thumbprint:** not set yet (the first signed release adds it here).
+A self-signed certificate does not establish Windows publisher trust or SmartScreen reputation.
 
 Already playing an older version, or prefer the ZIP? Step-by-step instructions, including how to keep your saves:
 [docs/INSTALLING.md](docs/INSTALLING.md). You do **not** need Python to play.
