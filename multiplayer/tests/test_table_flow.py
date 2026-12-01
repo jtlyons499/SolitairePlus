@@ -130,7 +130,7 @@ class FlowTests(unittest.TestCase):
         kinds={m['type'] for m in peer.sent}
         self.assertLessEqual({'lobby','ack'},kinds)
         self.assertTrue(all(m.get('protocol')==room_protocol.ROOM_PROTOCOL for m in peer.sent),peer.sent)
-        self.assertEqual(room_protocol.ROOM_PROTOCOL,3)
+        self.assertEqual(room_protocol.ROOM_PROTOCOL,4)
         self.assertEqual(peer.opened[1].get('version'),2)  # relay room version unchanged
         guest_peer=FakePeer()
         with patch('room_session.open_peer',new=guest_peer):guest=RoomTable('Guest',False,'','ABCDEF')
@@ -142,12 +142,12 @@ class FlowTests(unittest.TestCase):
         text="The host's Solitaire+ is a different version. Update both games to play together."
         self.assertEqual(guest.version_notice,text);self.assertEqual(guest.leave_notice,text)
         self.assertEqual(guest.leave_notice_seq,1);self.assertEqual(guest.message['revision'],old['revision'])
-        guest_peer.inbox.put(dict(lobby,protocol=4,revision=lobby['revision']+2));guest.update(32)
+        guest_peer.inbox.put(dict(lobby,protocol=room_protocol.ROOM_PROTOCOL+1,revision=lobby['revision']+2));guest.update(32)
         self.assertEqual(guest.leave_notice_seq,1);self.assertEqual(guest.message['revision'],lobby['revision']+2)
         # A later 'X left the game' notice from the host still shows.
-        guest_peer.inbox.put({'type':'ack','leave_notice':'Bob left the game.','leave_seq':1,'protocol':3});guest.update(48)
+        guest_peer.inbox.put({'type':'ack','leave_notice':'Bob left the game.','leave_seq':1,'protocol':room_protocol.ROOM_PROTOCOL});guest.update(48)
         self.assertEqual(guest.leave_notice,'Bob left the game.');self.assertEqual(guest.leave_notice_seq,2)
-        guest_peer.inbox.put({'type':'ack','leave_notice':'Bob left the game.','leave_seq':1,'protocol':3});guest.update(64)
+        guest_peer.inbox.put({'type':'ack','leave_notice':'Bob left the game.','leave_seq':1,'protocol':room_protocol.ROOM_PROTOCOL});guest.update(64)
         self.assertEqual(guest.leave_notice_seq,2)
 
     def test_sit_out_defers_preserves_chips_skips_blinds_and_rejoins(self):
