@@ -216,7 +216,7 @@ class PartyView:
         self.text(m.get("title", "Multiplayer"), (100, 88), self.large, GOLD)
         self.text("Room code", (100, 138), self.small, MUTED)
         self.text(table.code or "...", (100, 162), ui_text.get_font(None, 48), WHITE)   # cached (N74)
-        self.text("Share only this 5-digit code. The joining player does not need to choose the game first.", (100, 208), self.small, MUTED)
+        self.text("Share only this alphanumeric code. The joining player does not need to choose the game first.", (100, 208), self.small, MUTED)
 
         # Four seat cards.
         seats = m.get("seats", [])

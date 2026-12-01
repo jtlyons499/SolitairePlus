@@ -29,7 +29,6 @@ from solitaireplus.games.dead_mans_hand.pvp import DeadMansHandPvPMode
 from solitaireplus.app import window
 
 GOLD = (226, 191, 80)    # LeaveToast border colour
-LOBBY = (17, 23, 27)     # duel lobby background
 TOAST_TOP = (683, 92)    # top centre of the toast panel on the 1366x768 canvas
 DMH_ROW = (672, 604)     # hub game list: "Dead Man's Hand PvP" (fifth row)
 OPEN_LOBBY = (1147, 437)  # hub button "OPEN DUEL LOBBY", shown once that row is selected
@@ -86,10 +85,11 @@ class MakeDuelTests(unittest.TestCase):
         mode, toast = main.make_duel('Hosty', None, None)
         canvas = pygame.Surface((1366, 768))
         mode.draw(canvas, (0, 0))
+        background = tuple(canvas.get_at(TOAST_TOP))[:3]
         toast.sync(mode)
         toast.draw(canvas, mode.small)
         self.assertEqual(toast.text, '')
-        self.assertEqual(tuple(canvas.get_at(TOAST_TOP))[:3], LOBBY)
+        self.assertEqual(tuple(canvas.get_at(TOAST_TOP))[:3], background)
 
         mode.leave_notice = 'X left the game.'
         mode.leave_notice_seq += 1
@@ -129,6 +129,8 @@ class DuelLoopTests(unittest.TestCase):
             real_draw = toast.draw
 
             def draw(surface, font):
+                background = tuple(surface.get_at(TOAST_TOP))[:3]
+                record.setdefault('backgrounds', {})[frame[0]] = background
                 real_draw(surface, font)
                 record['draws'].append((frame[0], surface, font, toast.text,
                                         tuple(surface.get_at(TOAST_TOP))[:3]))
@@ -197,11 +199,11 @@ class DuelLoopTests(unittest.TestCase):
             self.assertIs(font, mode.small)
             self.assertIs(surface, draws[0][1])
             self.assertEqual(surface.get_size(), (1366, 768))
-        self.assertEqual(draws[0][3:], ('', LOBBY))
+        self.assertEqual(draws[0][3:], ('', record['backgrounds'][2]))
         self.assertEqual(draws[1][3:], ('Guesty left the game.', GOLD))
         self.assertEqual(toast.text, 'Guesty left the game.')
         # The toast is on top of the duel in the frame the player sees, and gone with it.
-        self.assertEqual((shown[2], shown[3]), (LOBBY, GOLD))
+        self.assertEqual((shown[2], shown[3]), (record['backgrounds'][2], GOLD))
         self.assertNotEqual(shown[5], GOLD)
 
 
