@@ -8,7 +8,7 @@ MODES = (
     ("score_four", "Score-Four (24)", "Up to four players • first to three"),
     ("blind_mans_bluff", "Blind Man's Bluff", "Up to four players • forehead poker"),
     ("roulette", "Roulette", "Up to four players • shared timed wheel"),
-    ("dmh", "Dead Man's Hand PvP", "1v1 western duel • first to five"),
+    ("dmh", "Dead Man's Hand PvP", "2–6 players • western Free for All"),
 )
 
 
@@ -64,8 +64,8 @@ class MultiplayerHub:
         self.text(surface,selected,(1146,267),self.font,(244,236,211),True)
         if self.selected_mode=='dmh':
             self.text(surface,'Dead Man’s Hand uses its own', (1146,326),self.small,(196,209,201),True)
-            self.text(surface,'host / join duel lobby.', (1146,351),self.small,(196,209,201),True)
-            self.button(surface,'OPEN DUEL LOBBY',(1028,410,238,54),'dmh',mouse)
+            self.text(surface,'host / join room lobby.', (1146,351),self.small,(196,209,201),True)
+            self.button(surface,'OPEN ROOM LOBBY',(1028,410,238,54),'dmh',mouse)
         else:
             self.text(surface,'JOIN WITH CODE',(1146,309),self.small,(196,209,201),True)
             pygame.draw.rect(surface,(18,52,38),self.code_rect,border_radius=8);pygame.draw.rect(surface,(255,215,85) if code_active else (215,226,219),self.code_rect,3 if code_active else 2,border_radius=8)
