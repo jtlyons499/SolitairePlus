@@ -592,8 +592,26 @@ def _get_memory_adjustments(
 # BET / RAISE SIZING
 # ==================================================
 
+def opening_tempo_factor(context, profile, strength):
+    """Soft opening-session multiplier; strong hands and short stacks are exempt."""
+    total = max(0, int(context.get("opening_tempo_hands", 0)))
+    hand = int(context.get("opening_tempo_hand", 0))
+    if not 1 <= hand <= total or strength >= 0.85:
+        return 1.0
+    if context.get("stack", 0) <= 6 * max(1, context.get("minimum_open_bet", 1)):
+        return 1.0
+    aggression = _clamp(profile.get("trait_units", {}).get("aggressiveness", 0.5))
+    opening = 0.30 + 0.45 * aggression
+    progress = (hand - 1) / max(1, total)
+    # Fade the restraint as the hand becomes stronger.
+    strength_relief = _clamp((strength - 0.55) / 0.30)
+    return 1.0 - (1.0 - opening) * (1.0 - progress) * (1.0 - strength_relief)
+
+
 def _grudge_knockout_target(context, profile, strength, minimum, maximum):
     if context.get("fixed_limit"):
+        return None
+    if opening_tempo_factor(context, profile, strength) < 1.0:
         return None
     t = profile.get("trait_units", {})
     resentment = context.get("grudge_intensity", 0.0) * t.get("bitterness", 0.0)
@@ -690,6 +708,7 @@ def choose_poker_open_bet_amount(
         )
 
     fraction = strategic_fraction(context, fraction)
+    fraction *= opening_tempo_factor(context, profile, strength)
 
     amount = int(
         pot * fraction
@@ -833,6 +852,7 @@ def choose_poker_raise_to_amount(
         )
 
     fraction = strategic_fraction(context, fraction)
+    fraction *= opening_tempo_factor(context, profile, strength)
     soft_maximum = effective_wager_cap(context, minimum_raise_to, soft_maximum)
 
     additional_raise = int(
@@ -915,6 +935,7 @@ def _decide_trait_action(
     # value, while loose/aggressive players also gain a small bluffing bump.
     # A context without the value (0.0) gets no wealth boost.
     wealth_pressure = _clamp(float(context.get("wealth_pressure", 0.0)))
+    wealth_pressure *= opening_tempo_factor(context, profile, float(context.get("hand_strength", 0.0)))
     wealth_boldness = wealth_pressure * _clamp(
         0.08
         + 0.62 * t["aggressiveness"]
@@ -1138,6 +1159,8 @@ def _decide_trait_action(
     # CHECKED TO NPC / FREE OPTION
     # ==================================================
 
+    tempo = opening_tempo_factor(context, profile, strength)
+
     if amount_to_call <= 0:
         bet_chance = (
             profile.get(
@@ -1184,7 +1207,7 @@ def _decide_trait_action(
             bluff_chance *= 0.72
 
         bluff_chance = _clamp(
-            bluff_chance,
+            bluff_chance * tempo,
             0.0,
             0.42
         )
@@ -1206,7 +1229,7 @@ def _decide_trait_action(
         )
 
         bet_chance = _clamp(
-            bet_chance,
+            bet_chance * tempo,
             0.02,
             0.94
         )
@@ -1398,7 +1421,7 @@ def _decide_trait_action(
     )
 
     raise_chance = _clamp(
-        raise_chance,
+        raise_chance * tempo,
         0.02,
         0.95
     )
@@ -1446,7 +1469,7 @@ def _decide_trait_action(
         and perceived_strength < 0.52
         and rng.random()
         < _clamp(
-            bluff_raise_chance,
+            bluff_raise_chance * tempo,
             0.0,
             0.32
         )

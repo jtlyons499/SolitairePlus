@@ -257,6 +257,15 @@ ACHIEVEMENT_DEFINITIONS = [
         "reward": {"type": "background", "id": "bg_holdem_5000_total"},
     },
     {
+        "id": "holdem_30m_profit",
+        "category": "Texas Hold'em",
+        "title": "Thirty Million Dollar Player",
+        "description": "Earn $30 million in lifetime net Career Hold'em profit.",
+        "difficulty": "legendary",
+        "icon": "assets/achievements/icons/holdem_25000_win.png",
+        "condition": ("stat_gte", "holdem_lifetime_net_profit", 30_000_000),
+    },
+    {
         "id": "holdem_10_wins",
         "category": "Texas Hold'em",
         "title": "Ten Pots",
@@ -467,6 +476,35 @@ def normalize_achievement_state(value):
     return result
 
 
+def score_four_time_key(difficulty, assisted=False):
+    if difficulty not in ("easy", "standard", "difficult", "extreme"):
+        raise ValueError("Unknown Score-Four difficulty")
+    return f"score_four_best_ms_{difficulty}_{'assisted' if assisted else 'unassisted'}"
+
+
+def score_four_best_ms(state, difficulty, assisted=False):
+    key = score_four_time_key(difficulty, assisted)
+    try:
+        value = int(state.get("stats", {}).get(key, 0))
+        return value if value > 0 else None
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return None
+
+
+def record_score_four_time(state, difficulty, seconds, assisted=False):
+    """Return True on a new personal best. Store integer milliseconds."""
+    import math
+    if not math.isfinite(seconds) or seconds <= 0:
+        return False
+    key = score_four_time_key(difficulty, assisted)
+    elapsed = max(1, round(seconds * 1000))
+    previous = score_four_best_ms(state, difficulty, assisted)
+    if previous is not None and elapsed >= previous:
+        return False
+    state.setdefault("stats", {})[key] = elapsed
+    return True
+
+
 def _increment(stats, key, amount=1):
     stats[key] = int(stats.get(key, 0) or 0) + int(amount)
 
@@ -543,6 +581,17 @@ def record_event(state, event_name, **data):
 
     elif event_name == "poker_table_clear":
         _increment(stats, "poker_tables_cleared")
+
+    elif event_name == "holdem_career_cash_out":
+        # One event per paid buy-in, not per pot. Include losses and allow
+        # the running net to be negative. Existing pot statistics are separate.
+        net = int(data.get("net", 0) or 0)
+        _increment(stats, "holdem_lifetime_sessions")
+        _increment(stats, "holdem_lifetime_gross_profit", max(0, net))
+        _increment(stats, "holdem_lifetime_losses", max(0, -net))
+        _increment(stats, "holdem_lifetime_net_profit", net)
+        stats["holdem_largest_session_profit"] = max(
+            int(stats.get("holdem_largest_session_profit", 0) or 0), net)
 
     elif event_name == "holdem_hand_win":
         # winnings: every chip the hand's pots paid the human; largest_pot: its
@@ -623,6 +672,10 @@ def get_progress_text(definition, state):
 
     if condition[0] == "stat_gte":
         _, key, threshold = condition
+        if key == "holdem_lifetime_net_profit":
+            current = int(stats.get(key, 0) or 0)
+            sign = "-" if current < 0 else ""
+            return f"{sign}${abs(current):,} / ${threshold:,}"
         current = max(0, int(stats.get(key, 0) or 0))
         return f"{min(current, threshold):,}/{threshold:,}"
 

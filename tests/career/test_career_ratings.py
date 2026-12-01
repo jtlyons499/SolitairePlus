@@ -400,6 +400,9 @@ class RatingTests(unittest.TestCase):
                           STATE_CAREER_EVENT_SELECT="select", STATE_FREE_PLAY_SELECT="free")
             values.update({key + "_game": game, key + "_buy_in_active": True,
                            key + "_starting_stack": 1000, key + "_session_net": 0})
+            events = []
+            values.update(guest_mode=False,
+                          process_achievement_event=lambda *a, **k: events.append((a, k)))
             env = main_functions("rate_poker_cash_out", "finish_" + key + "_session", **values)
             # table_timers.reset_table_timers, writing the fake namespace instead of app state.
             env["reset_table_timers"] = lambda prefix, env=env: env.update(
@@ -410,6 +413,8 @@ class RatingTests(unittest.TestCase):
             after = copy.deepcopy((env["career_cash"], env["career_ratings"], env["career_leaderboard_state"]))
             env["finish_" + key + "_session"]()
             self.assertEqual((env["career_cash"], env["career_ratings"], env["career_leaderboard_state"]), after)
+            expected = [(("holdem_career_cash_out",), {"net": 1000})] if key == "texas_holdem" else []
+            self.assertEqual(events, expected)
 
         five_o = FiveOPokerGame()
         five_o_opponent = npc("five_o")

@@ -71,7 +71,7 @@ def migrate(data):
     data["profile_version"] = PROFILE_VERSION
     return data
 
-PROFILE_SLOT_COUNT = 3
+PROFILE_SLOT_COUNT = 5
 
 
 # ==================================================

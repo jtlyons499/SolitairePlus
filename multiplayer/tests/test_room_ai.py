@@ -148,8 +148,12 @@ class RoomAiTests(unittest.TestCase):
             # The single-player table does add them, so this check can fail.
             single_player = plain.build_npc_ai_context(npc_index)
             self.assertEqual(QUICK_CHAT_KEYS & set(single_player), QUICK_CHAT_KEYS)
-            # Otherwise the room builds the same single-player context.
-            self.assertEqual(set(context), set(single_player) - QUICK_CHAT_KEYS)
+            # Opening tempo is intentionally single-player Hold'em only.
+            tempo_keys = {'opening_tempo_hands', 'opening_tempo_hand'}
+            self.assertFalse(tempo_keys & set(context))
+            self.assertEqual(single_player['opening_tempo_hands'], 5)
+            self.assertEqual(single_player['opening_tempo_hand'], plain.hand_number)
+            self.assertEqual(set(context), set(single_player) - QUICK_CHAT_KEYS - tempo_keys)
 
         # Every room NPC decision goes through the shared AI with that context.
         contexts = []

@@ -12,6 +12,7 @@ MUTED = (163, 182, 208)
 CYAN = (105, 220, 244)
 DIFFICULTY_RECTS = {key: pygame.Rect(273, 205 + index*105, 820, 88) for index, key in enumerate(DIFFICULTIES)}
 BACK_RECT = pygame.Rect(583, 660, 200, 48)
+TIMED_RECT = pygame.Rect(845, 660, 248, 48)
 LAYOUT_RECT = pygame.Rect(1070, 22, 270, 46)
 _LOGOS = {}
 _BACKGROUND = {}
@@ -164,7 +165,16 @@ def background(surface):
     for y in range(0, 768, 42):
         pygame.draw.line(surface, (13, 23, 39), (0, y), (1366, y))
 
+def format_timed_ms(value):
+    if value is None:
+        return "--:--.--"
+    minutes, remainder = divmod(int(value), 60000)
+    seconds, millis = divmod(remainder, 1000)
+    return f"{minutes:02d}:{seconds:02d}.{millis // 10:02d}"
+
+
 def draw_difficulty_select(surface, mouse, namespace=None):
+    from solitaireplus.profile import achievements
     background(surface)
     logo(surface, (683, 73), (450, 120))
     text(surface, 'Choose your puzzle difficulty', (683, 136), 32, MUTED, True)
@@ -174,6 +184,13 @@ def draw_difficulty_select(surface, mouse, namespace=None):
         text(surface, name, (rect.x + 24, rect.y + 12), 34)
         text(surface, description, (rect.x + 24, rect.y + 48), 27, MUTED)
         text(surface, f'+{strategy_reward(namespace, reward)} Strategy', (rect.right - 212, rect.y + 17), 26, CYAN)
+        records = (namespace or {}).get('achievement_state', {})
+        clean = format_timed_ms(achievements.score_four_best_ms(records, key))
+        assisted = format_timed_ms(achievements.score_four_best_ms(records, key, True))
+        text(surface, f'Best {clean} / Hint {assisted}', (rect.x + 280, rect.y + 17), 22, MUTED)
+    game = (namespace or {}).get('score_four_game')
+    if game is not None:
+        button(surface, TIMED_RECT, 'Timed: ON' if game.timed_preference else 'Timed: OFF', mouse, selected=game.timed_preference)
     button(surface, BACK_RECT, 'Back', mouse)
     text(surface, 'Rewards include your current Strategy rating adjustment', (683, 178), 24, MUTED, True)
     draw_rating_info(surface, mouse, namespace)
@@ -194,6 +211,11 @@ def draw_score_four_table(surface, game, mouse, namespace):
         status = f'You {game.player_score} : {game.npc_score} {opponent}  •  Round {game.round_number}'
     text(surface, status, (683, 134), 34, CYAN, True)
     if game.mode == 'competitive': draw_opponent_panel(surface, game, namespace)
+    if getattr(game, 'timed_run', False) and not game.session_complete:
+        panel(surface, (30, 165, 235, 105))
+        text(surface, 'TIMED RUN', (147, 189), 24, MUTED, True)
+        text(surface, format_timed_ms(round(game.timed_seconds() * 1000)), (147, 225), 34, CYAN, True)
+        text(surface, 'Assisted' if game.timed_assisted else 'Unassisted', (147, 251), 22, WHITE, True)
     fronts = getattr(namespace.get('game'), 'card_fronts', {})
     for index, number in enumerate(game.original_numbers):
         rank = {1: 'A', 11: 'J', 12: 'Q', 13: 'K'}.get(number, str(number))
@@ -259,6 +281,9 @@ def draw_score_four_table(surface, game, mouse, namespace):
         if game.mode == 'competitive':
             opponent = (namespace.get('score_four_opponent_npc') or {}).get('name', 'Opponent')
             text(surface, f'You {game.player_score} — {game.npc_score} {opponent}', (683, 453), 30, WHITE, True)
+        if getattr(game, 'timed_run', False):
+            label = 'NEW PERSONAL BEST' if game.timed_new_record else ('Assisted' if game.timed_assisted else 'Unassisted')
+            text(surface, f'{format_timed_ms(round(game.timed_seconds() * 1000))}  •  {label}', (683, 453), 28, CYAN, True)
         if namespace.get('current_game_mode') == 'free':
             text(surface, 'Practice complete • No rating changes', (683, 502), 28, MUTED, True)
         else:

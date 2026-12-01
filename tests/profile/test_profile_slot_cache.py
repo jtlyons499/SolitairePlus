@@ -1,6 +1,6 @@
 """Profile-select screen: the save slots are read once, not every frame (B10).
 
-Drawing the screen used to call load_profile for each of the three slots every frame (reading,
+Drawing the screen used to call load_profile for each of the slots every frame (reading,
 parsing and migrating each save, and hashing a damaged one). The slot data is now kept by the
 screen and read again when the screen is entered and after a profile is saved, created or deleted.
 """
@@ -53,7 +53,8 @@ class ProfileSlotCacheTests(unittest.TestCase):
         if not pygame.get_init():
             pygame.init()
         # The save files: slot -> data (None = empty slot).
-        self.saves = {1: saved_profile("Ann", 4), 2: saved_profile("Bo", 9), 3: None}
+        self.saves = {1: saved_profile("Ann", 4), 2: saved_profile("Bo", 9), 3: None,
+                      4: saved_profile("Four", 5), 5: saved_profile("Five", 6)}
         self.loads = []
         self.texts = []
 
@@ -127,7 +128,7 @@ class ProfileSlotCacheTests(unittest.TestCase):
     def test_ten_frames_read_each_slot_once(self):
         profile_select.enter()
         shown = self.draw_frames(10)
-        self.assertEqual(sorted(self.loads), [1, 2, 3])
+        self.assertEqual(sorted(self.loads), [1, 2, 3, 4, 5])
         self.assertEqual(shown.count("Ann"), 10)
         self.assertEqual(shown.count("Empty Slot"), 10)
 
@@ -137,7 +138,7 @@ class ProfileSlotCacheTests(unittest.TestCase):
         self.saves[3] = saved_profile("Cy", 2)        # changed while the screen was not shown
         profile_select.enter()
         shown = self.draw_frames(3)
-        self.assertEqual(sorted(self.loads), [1, 1, 2, 2, 3, 3])
+        self.assertEqual(sorted(self.loads), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
         self.assertIn("Cy", shown)
         self.assertNotIn("Empty Slot", shown)
 
@@ -150,8 +151,8 @@ class ProfileSlotCacheTests(unittest.TestCase):
         with patch.object(profile_select, "load_profile", damaged):
             profile_select.enter()
             shown = self.draw_frames(10)
-        self.assertEqual(sorted(self.loads), [1, 2, 3])
-        self.assertEqual(shown.count(ProfileDamaged.short_label), 30)
+        self.assertEqual(sorted(self.loads), [1, 2, 3, 4, 5])
+        self.assertEqual(shown.count(ProfileDamaged.short_label), 50)
 
     # ------------------------------------------------------------------ changes
 
@@ -192,7 +193,7 @@ class ProfileSlotCacheTests(unittest.TestCase):
         state.profile_delete_slot = 1
         self.click(profile_select, profile_select.confirm_delete_no_rect.center)
         self.draw_frames(5)
-        self.assertEqual(sorted(self.loads), [1, 2, 3])
+        self.assertEqual(sorted(self.loads), [1, 2, 3, 4, 5])
 
     def editor_save(self, **values):
         """Press Save on the profile editor with the given state."""
@@ -231,6 +232,23 @@ class ProfileSlotCacheTests(unittest.TestCase):
         shown = self.draw_frames(5)
         self.assertEqual(shown.count("Dee"), 5)
         self.assertNotIn("Empty Slot", shown)
+
+    def test_create_and_delete_fifth_slot(self):
+        self.saves[5] = None
+        profile_select.enter()
+        self.draw_frames()
+        self.editor_save(profile_creation_mode=True, pending_profile_slot=5, profile_name_text="Fifth")
+        self.assertEqual(self.saves[5]["identity"]["name"], "Fifth")
+        self.assertEqual(self.saves[4]["identity"]["name"], "Four")
+        state.current_state = state_names.STATE_PROFILE_SELECT
+        self.assertIn("Fifth", self.draw_frames())
+        state.current_profile_slot = 1
+        self.click(profile_select, profile_select.profile_delete_rects[4].center)
+        self.assertTrue(state.confirm_delete_profile)
+        self.assertEqual(state.profile_delete_slot, 5)
+        self.click(profile_select, profile_select.confirm_delete_yes_rect.center)
+        self.assertIsNone(self.saves[5])
+        self.assertEqual(self.saves[4]["identity"]["name"], "Four")
 
     def test_saving_an_edited_profile_reads_the_slots_again(self):
         profile_select.enter()

@@ -37,6 +37,21 @@ class ProfileTests(unittest.TestCase):
         self.p.path.write_text(json.dumps({'xp':'oops','selected':None,'awards':None}),encoding='utf-8')
         self.p.load(1);self.assertEqual(self.p.data['xp'],0)
 
+    def test_five_independent_slots(self):
+        for slot in range(1, 6):
+            self.p.load(slot)
+            self.assertEqual(self.p.slot, slot)
+            self.p.data['name'] = f'Player {slot}'
+            self.assertTrue(self.p.save())
+        for slot in range(1, 6):
+            other = MultiplayerProfile(slot=slot, directory=self.temp.name)
+            self.assertEqual(other.data['name'], f'Player {slot}')
+            self.assertEqual(other.path.name, f'profile_{slot}.json')
+        self.p.load(99)
+        self.assertEqual(self.p.slot, 5)
+        self.p.load(0)
+        self.assertEqual(self.p.slot, 1)
+
     def test_split_sidepot_and_waiter_rewards(self):
         game=SimpleNamespace(last_pot_awards=[{'amount':100,'winners':[0,1]},{'amount':50,'winners':[2]}])
         self.assertEqual(winning_xp(game,{0:0,1:1,2:2,3:3},{0,1,2}),{0:10,1:10,2:20})

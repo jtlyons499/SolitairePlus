@@ -522,7 +522,14 @@ def finish_texas_holdem_session():
 
         state.texas_holdem_buy_in_active = False
         track_night_cash(game_globals.game_namespace(), "texas_holdem", state.texas_holdem_session_net)
+        record_poker_showdown(texas_holdem_game)
         career_rewards.rate_poker_cash_out("texas_holdem", texas_holdem_game)
+        # The surrounding buy-in-active guard is consumed above, so repeated
+        # exits cannot count the same cash-out twice. Use actual banked net,
+        # not completed-hand rating snapshots or cumulative pot winnings.
+        if state.current_game_mode == "career" and not state.guest_mode:
+            leveling.process_achievement_event(
+                "holdem_career_cash_out", net=state.texas_holdem_session_net)
 
     if (
             texas_holdem_game.current_stage
