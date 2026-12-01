@@ -161,6 +161,8 @@ def typing_in_a_text_field():
     if state.current_state == state_names.STATE_PROFILE:
         return bool(state.profile_name_active or state.profile_country_active or state.profile_age_active
                     or state.profile_hometown_active or state.profile_bio_active)
+    if state.current_state == state_names.STATE_TEXAS_HOLDEM_BUY_IN:
+        return bool(getattr(state, "holdem_setup_editing", False))
     if state.current_state == state_names.STATE_TEXAS_HOLDEM:
         return bool(state.holdem_manual_bet_active)
     if state.current_state == state_names.STATE_FIVE_CARD_DRAW:

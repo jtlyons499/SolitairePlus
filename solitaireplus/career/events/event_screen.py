@@ -17,6 +17,7 @@ from solitaireplus.app import state_names
 from solitaireplus.app.lazy import lazy
 web_pages = lazy("solitaireplus.career.web_pages")
 career_rewards = lazy("solitaireplus.career.career_rewards")
+leaderboard_engine = lazy("solitaireplus.career.leaderboard_engine")
 game_portraits = lazy("solitaireplus.npc.game_portraits")
 profile_editor = lazy("solitaireplus.profile.profile_editor")
 table = lazy("solitaireplus.games.solitaire.table")
@@ -124,7 +125,8 @@ def handle_press_interview_answer(answer_index):
         return False
 
     state.career_interview_media_heat, proposed_change = answer_outcome(
-        state.career_interview_media_heat, answers[answer_index], state.career_rating, state.career_fans
+        state.career_interview_media_heat, answers[answer_index], state.career_rating, state.career_fans,
+        rank=leaderboard_engine.get_player_leaderboard_rank(),
     )
     actual_change = career_rewards.award_career_fans(
         proposed_change,

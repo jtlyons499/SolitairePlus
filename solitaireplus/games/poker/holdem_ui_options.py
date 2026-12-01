@@ -98,7 +98,7 @@ holdem_buy_in_panel_rect = pygame.Rect(
     283,
     180,
     800,
-    410
+    555
 )
 
 holdem_buy_in_25_rect = pygame.Rect(
@@ -131,7 +131,7 @@ holdem_buy_in_max_rect = pygame.Rect(
 
 holdem_buy_in_back_rect = pygame.Rect(
     558,
-    505,
+    680,
     250,
     44
 )
@@ -139,6 +139,136 @@ holdem_buy_in_back_rect = pygame.Rect(
 # ==================================================
 # HOLDEM BUY-IN HELPERS
 # ==================================================
+
+MAX_CUSTOM_STAKE = 100_000_000
+BLIND_PRESETS = (5, 10, 25, 50, 100, 500, 1000, 5000, 10000, 25000)
+
+
+class HoldemSetup:
+    """Transient, shared table setup widget; no profile data or pygame font allocations."""
+    def __init__(self, multiplayer=False):
+        self.multiplayer = multiplayer
+        self.reset()
+
+    def reset(self):
+        self.buy_in = "5000" if self.multiplayer else ""
+        self.blind = "25" if self.multiplayer else ""
+        self.interval = 0
+        self.multiplier = 2.0
+        self.focus = None
+        self.error = ""
+
+    def blur(self):
+        if self.focus is not None:
+            self.focus = None
+            pygame.key.stop_text_input()
+
+    @staticmethod
+    def amount(text):
+        if not isinstance(text, str) or not text or len(text) > 9 or not text.isascii() or not text.isdecimal():
+            return None
+        value = int(text)
+        return value if 1 <= value <= MAX_CUSTOM_STAKE else None
+
+    def values(self, stack, minimum=100):
+        if type(stack) is not int or stack < minimum:
+            self.error = f"Buy-in must be at least ${minimum:,}."
+            return None
+        blind = self.amount(self.blind) if self.blind else (25 if self.multiplayer else max(1, round(stack * .01)))
+        if blind is None:
+            self.error = "Enter a valid small blind (1 to 100,000,000)."
+            return None
+        self.error = ""
+        return stack, blind, self.interval, self.multiplier
+
+    def controls(self, x, y):
+        # A compact layout shared by the career buy-in and host lobby.
+        return {
+            "buy_in": pygame.Rect(x+125, y, 175, 32),
+            "custom_start": pygame.Rect(x+310, y, 155, 32),
+            "stack_preset": pygame.Rect(x+475, y, 155, 32),
+            "blind": pygame.Rect(x+125, y+40, 175, 32),
+            "blind_preset": pygame.Rect(x+310, y+40, 155, 32),
+            "auto": pygame.Rect(x+475, y+40, 155, 32),
+            "interval": pygame.Rect(x+125, y+80, 175, 32),
+            "multiplier": pygame.Rect(x+310, y+80, 155, 32),
+        }
+
+    def draw(self, surface, mouse, font, x, y, available=None):
+        controls = self.controls(x, y)
+        color = (225, 230, 228)
+        for label, offset in (("Buy-in", 0), ("Small blind", 40), ("Increase", 80)):
+            surface.blit(font.render(label, True, color), (x, y+offset+6))
+        labels = {
+            "buy_in": (self.buy_in or "Custom amount") + ("|" if self.focus == "buy_in" else ""),
+            "custom_start": "Apply settings" if self.multiplayer else "Start custom",
+            "stack_preset": "Next stack preset",
+            "blind": (self.blind or ("25" if self.multiplayer else "Automatic")) + ("|" if self.focus == "blind" else ""),
+            "blind_preset": "Next blind preset",
+            "auto": "Default ($25)" if self.multiplayer else "Auto (1% buy-in)",
+            "interval": "Never" if not self.interval else f"Every {self.interval} hands",
+            "multiplier": f"{self.multiplier:g}x increase",
+        }
+        for key, rect in controls.items():
+            if key == "stack_preset" and not self.multiplayer:
+                continue
+            draw_modern_button(surface, rect, labels[key], mouse, font,
+                               accent_color=(53, 90, 77) if self.focus == key else None)
+        if self.error:
+            surface.blit(font.render(self.error, True, (255, 155, 155)), (x, y+114))
+
+    def event(self, event, mouse, x, y):
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and mouse is not None:
+            controls = self.controls(x, y)
+            for key, rect in controls.items():
+                if not rect.collidepoint(mouse) or (key == "stack_preset" and not self.multiplayer):
+                    continue
+                if key in ("buy_in", "blind"):
+                    self.focus = key
+                    pygame.key.start_text_input()
+                else:
+                    self.blur()
+                    if key == "custom_start":
+                        return "apply"
+                    if key == "stack_preset":
+                        presets = (1000, 5000, 10000, 25000, 100000, 500000, 1000000)
+                        value = self.amount(self.buy_in)
+                        self.buy_in = str(next((v for v in presets if value is None or v > value), presets[0]))
+                    elif key == "blind_preset":
+                        value = self.amount(self.blind)
+                        self.blind = str(next((v for v in BLIND_PRESETS if value is None or v > value), BLIND_PRESETS[0]))
+                    elif key == "auto":
+                        self.blind = "25" if self.multiplayer else ""
+                    elif key == "interval":
+                        values = (0, 5, 10, 15)
+                        self.interval = values[(values.index(self.interval)+1) % len(values)]
+                    elif key == "multiplier":
+                        values = (1.25, 1.5, 2.0)
+                        self.multiplier = values[(values.index(self.multiplier)+1) % len(values)]
+                self.error = ""
+                return "handled"
+            self.blur()
+            return None
+        if self.focus is None:
+            return None
+        if event.type == pygame.TEXTINPUT:
+            value = getattr(self, self.focus)
+            setattr(self, self.focus, (value + ''.join(c for c in event.text if c in '0123456789'))[:9])
+            self.error = ""
+            return "handled"
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_BACKSPACE:
+                setattr(self, self.focus, getattr(self, self.focus)[:-1])
+            elif event.key == pygame.K_a and getattr(event, 'mod', 0) & pygame.KMOD_CTRL:
+                setattr(self, self.focus, "")
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_ESCAPE):
+                self.blur()
+            return "handled"
+        return None
+
+
+# Single-player setup is transient and reset when entering the buy-in screen.
+career_holdem_setup = HoldemSetup()
 
 def get_holdem_buy_in_amounts(
         career_cash
@@ -750,6 +880,7 @@ def draw_texas_holdem_buy_in(
     # Back
     # ==================================================
 
+    career_holdem_setup.draw(game_surface, mouse_pos, small_font, 320, 525, career_cash)
     draw_modern_button(
         game_surface,
         holdem_buy_in_back_rect,

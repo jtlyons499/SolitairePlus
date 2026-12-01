@@ -6,6 +6,7 @@ from solitaireplus.games.poker.holdem_ui import ACTION_NEXT_HAND as HOLDEM_ACTIO
 from solitaireplus.games.poker.holdem_ui import ACTION_RETURN as HOLDEM_ACTION_RETURN
 from solitaireplus.games.poker.holdem_ui import HOLDEM_LOG_RECT
 from solitaireplus.games.poker.holdem import TexasHoldemGame
+from solitaireplus.games.poker.holdem_ui_options import career_holdem_setup
 from solitaireplus.games.poker.holdem_ui import add_holdem_chat_message
 from solitaireplus.career import career_rewards
 from solitaireplus.career import career_saving
@@ -385,7 +386,8 @@ def get_texas_holdem_opponents():
 
 def start_texas_holdem_session(
         starting_stack=None,
-        opponents=None
+        opponents=None,
+        blind_setup=None
 ):
 
     # ==================================================
@@ -433,6 +435,14 @@ def start_texas_holdem_session(
     # ==================================================
     # Choose opponents
     # ==================================================
+
+    if blind_setup is not None:
+        small_blind, interval, multiplier = blind_setup
+        if (type(small_blind) is not int or not 1 <= small_blind <= max(100_000_000, ante)
+                or type(interval) is not int or interval not in (0, 5, 10, 15)
+                or type(multiplier) not in (int, float) or multiplier not in (1.25, 1.5, 2.0)):
+            return False
+        ante = small_blind
 
     if opponents is None:
         opponents = get_texas_holdem_opponents()
@@ -484,6 +494,8 @@ def start_texas_holdem_session(
         starting_stack,
         ante
     )
+    if blind_setup is not None:
+        texas_holdem_game.configure_blinds(interval, multiplier)
 
     if texas_holdem_game.start_hand():
 
@@ -542,8 +554,36 @@ def finish_texas_holdem_session():
         career_saving.auto_save_career()
 
 
+def loop_enter_texas_holdem_buy_in():
+    career_holdem_setup.reset()
+    state.holdem_setup_editing = False
+
+
+def loop_leave_texas_holdem_buy_in():
+    career_holdem_setup.blur()
+    state.holdem_setup_editing = False
+
+
+def start_configured_holdem(amount):
+    if amount is None or amount > state.career_cash:
+        career_holdem_setup.error = "Enter a buy-in within your available cash."
+        return False
+    values = career_holdem_setup.values(amount, table_stakes.TEXAS_HOLDEM_MIN_BUY_IN)
+    if values is None:
+        return False
+    stack, blind, interval, multiplier = values
+    return start_texas_holdem_session(stack, blind_setup=(blind, interval, multiplier))
+
+
 def loop_event_texas_holdem_buy_in(event):
-    """Old main-loop event branch for STATE_TEXAS_HOLDEM_BUY_IN."""
+    """Buy-in and independent blind settings."""
+    setup_action = career_holdem_setup.event(event, state.game_mouse_pos, 320, 525)
+    state.holdem_setup_editing = career_holdem_setup.focus is not None
+    if setup_action == "apply":
+        start_configured_holdem(career_holdem_setup.amount(career_holdem_setup.buy_in))
+        return
+    if setup_action:
+        return
 
     if (
             event.type
@@ -594,9 +634,7 @@ def loop_event_texas_holdem_buy_in(event):
                     "button_click"
                 )
 
-                start_texas_holdem_session(
-                    amount
-                )
+                start_configured_holdem(amount)
 
 
 def loop_event_texas_holdem(event):

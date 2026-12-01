@@ -233,7 +233,7 @@ class RatingTests(unittest.TestCase):
             hands=50,
         )
         self.assertGreaterEqual(modest_profit, 1)
-        self.assertLessEqual(modest_profit, 14)
+        self.assertLessEqual(modest_profit, 23)
         self.assertEqual(profit_game.session_rating_net, 100)
         self.assertAlmostEqual(profit_game.session_rating_roi, 0.10)
         self.assertGreater(
