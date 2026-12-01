@@ -75,13 +75,6 @@ A portable test ZIP is generated at `release/Solitaire-Windows.zip`.
 
 Local builds are unsigned. Official releases are built and signed through GitHub Actions.
 
-## Developer Resources
-
-- [Releasing new versions](docs/RELEASING.md)
-- [Code signing](docs/CODE_SIGNING.md)
-- [Testing](docs/TESTING.md)
-- [AI assistant development guidelines](AGENTS.md)
-
 **Publisher certificate thumbprint:**
 
 `22992BE8AB60E6FD6AB9BDAAA8914A492CE22810`
