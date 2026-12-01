@@ -74,6 +74,11 @@ class CareerPolishTests(unittest.TestCase):
   for key in ('texas_holdem','five_card_draw','seven_card_stud'):
    game=SimpleNamespace(current_stage='preflop',player_stack=1000,rating_seen_hands=set(),session_xp_rewarded=False)
    xp=[];env={f'{key}_game':game,f'{key}_buy_in_active':True,f'{key}_starting_stack':1000,f'{key}_session_net':0,'career_cash':0,'current_game_mode':'career','STATE_CAREER_EVENT_SELECT':'select','award_game_xp':lambda *a,**k:xp.append((a,k)),'rate_poker_cash_out':lambda *a:0,'track_night_cash':track_night_cash,'auto_save_career':lambda:None,'lose_fans_for_bad_result':lambda *a,**k:None}
+   # The production cash-out now records a final completed-hand snapshot.
+   from solitaireplus.career import rating_events
+   env['record_poker_showdown'] = rating_events.record_poker_showdown
+   env['guest_mode'] = False
+   env['process_achievement_event'] = lambda *a, **k: None
    env['reset_table_timers']=env_table_timers(env)
    finish=production_function('finish_'+key+'_session',env);finish()
    self.assertEqual(xp,[],key)
