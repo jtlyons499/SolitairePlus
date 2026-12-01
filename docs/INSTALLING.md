@@ -1,6 +1,6 @@
 # Installing and updating Solitaire+
 
-**Who this is for:** players (Part I and Part II), and anyone helping a friend install the game. Windows 10 or
+**Who this is for:** New users (Part I) and anyone helping a friend install the game (Part II). Windows 10 or
 11, 64-bit. You do not need Python or administrator rights.
 
 Your saves are never stored in the game folder. They live in your user folder:
@@ -15,7 +15,7 @@ these folders alone, unless you tell the uninstaller to delete them.
 
 ---
 
-## Part I: new players
+## Part I: New Players
 
 1. Open the [latest release](https://github.com/jtlyons499/SolitairePlus/releases/latest) and download
    `SolitairePlus-Setup-<version>.exe`.
@@ -42,7 +42,7 @@ Check its thumbprint before removing anything; do not remove unrelated certifica
 
 ---
 
-## Part II: players who already have the game
+## Part II: Returning Players
 
 ### You installed version 0.0.7 or later
 
@@ -109,3 +109,4 @@ copy), run the installer once (it installs over it), then uninstall normally.
 | An update failed or the game won't start after one | Start the game again: it undoes the interrupted update. If that does not help, run `SolitaireUpdater.exe --recover` from the game folder, or reinstall (saves are kept). |
 | The update check says it could not check | You are offline, or GitHub is not reachable. Try **Check now** later. |
 | You need the updater's log | `%LOCALAPPDATA%\SimpleSolitaire\logs\updater.log` |
+| Questions about anything specific | Just ask me (jtlyons499)
