@@ -11,6 +11,7 @@ from mp_showdown import payout_lines,compact_result
 from mp_toast import LeaveToast
 from mp_chat import MultiplayerChat
 from solitaireplus.games.poker.holdem_ui import get_card_key as card_key,draw_holdem_glossy_button,get_holdem_fonts
+from solitaireplus.games.poker.holdem_ui_options import HoldemSetup
 
 # After a guest's local next-hand countdown ends, the host's new hand is still on its way.
 STARTING_GRACE_MS=2000
@@ -20,6 +21,7 @@ class RoomView:
         self.appearance=appearance or Appearance(MultiplayerProfile());self.presentation=Presentation(self.appearance,options,sound);self.details=False;self.details_scroll=0;self.history_index=-1;self.mouse=(-1,-1);self.badge_rects=[];self.dragging=False;self.slider=None;self.minimum=0;self.maximum=0;self.log_scroll=0
         self.surface=surface;self.assets=assets;self.buttons=[];self.raise_amount=100;self.hand=-1;self.editing=False;self.amount_text='';self.bet_input=TextInput();self.leave_toast=LeaveToast();self.chat=MultiplayerChat();self.active_tab='log'
         # Surfaces reused across frames instead of rebuilt every draw (B84).
+        self.setup=HoldemSetup(multiplayer=True);self.setup_owner=None
         self._fonts={};self._card_cache=OrderedDict();self._panel_layers=OrderedDict();self._fill_layers=OrderedDict()
         try:
             fonts=get_holdem_fonts();self.font=fonts['small'];self.small=fonts['tiny'];self.large=fonts['title']
@@ -38,10 +40,19 @@ class RoomView:
         if font is None:font=self._fonts[size]=pygame.font.SysFont('georgia',size)
         return font
     def is_text_entry_active(self):
-        return bool(self.editing or self.chat.editing)
+        return bool(self.editing or self.chat.editing or self.setup.focus)
     def chat_rects(self):
         return (pygame.Rect(32,710,260,28),pygame.Rect(300,710,72,28))
+    def apply_setup(self,table):
+        values=self.setup.values(self.setup.amount(self.setup.buy_in))
+        if values is None:return False
+        stack,blind,interval,multiplier=values
+        return table.authority.configure(stack=stack,small_blind=blind,interval=interval,multiplier=multiplier)
     def event(self,event,mouse,table):
+        if getattr(table,'hosting',False) and table.message.get('type')=='lobby':
+            action=self.setup.event(event,mouse,250,530)
+            if action=='apply':self.apply_setup(table);return True
+            if action:return True
         log_tab=pygame.Rect(32,618,88,28);chat_tab=pygame.Rect(126,618,76,28)
         input_rect,send_rect=self.chat_rects()
         if not self.details and event.type==pygame.MOUSEBUTTONDOWN and event.button==1:
@@ -72,9 +83,9 @@ class RoomView:
             fraction=max(0,min(1,(mouse[0]-self.slider.x)/self.slider.w))
             self.raise_amount=round(self.minimum+fraction*(self.maximum-self.minimum));return True
         if self.editing and event.type==pygame.KEYDOWN and getattr(event,'mod',0) & pygame.KMOD_CTRL:
-            self.amount_text=self.bet_input.event(event,self.amount_text,7,digits=True);self.raise_amount=int(self.amount_text or 0);return True
+            self.amount_text=self.bet_input.event(event,self.amount_text,9,digits=True);self.raise_amount=int(self.amount_text or 0);return True
         if event.type==pygame.TEXTINPUT and self.editing:
-            self.amount_text=self.bet_input.event(event,self.amount_text,7,digits=True)
+            self.amount_text=self.bet_input.event(event,self.amount_text,9,digits=True)
             self.raise_amount=int(self.amount_text or 0);return True
         if event.type==pygame.KEYDOWN and self.editing:
             if event.key==pygame.K_BACKSPACE:self.amount_text=self.amount_text[:-1];self.raise_amount=int(self.amount_text or 0)
@@ -97,6 +108,8 @@ class RoomView:
                     elif action=='edit':self.editing=True;self.amount_text='';self.bet_input=TextInput();pygame.key.start_text_input()
                     elif action=='details':self.details=True;self.details_scroll=0;self.history_index=len(getattr(table,'payout_history',[]))-1
                     elif action=='raise':table.act('bet_raise',self.raise_amount)
+                    elif action=='start' and table.hosting and table.message.get('type')=='lobby':
+                        if self.apply_setup(table):table.act(action)
                     else:table.act(action)
                     return True
         return False
@@ -137,6 +150,9 @@ class RoomView:
         if table.failed:
             self.text('Connection ended. Leave and create/join a new room.',230,325,self.large);self.leave_toast.draw(s,self.small);return
         m=table.message
+        if self.setup_owner is not table:
+            self.setup.blur();self.setup.reset();self.setup_owner=table
+        if m['type']!='lobby':self.setup.blur()
         if m['type']=='connecting':self.text('Connecting to relay…',440,325,self.large);self.leave_toast.draw(s,self.small);return
         if m['type'] in ('lobby','waiting'):
             self.text('Room lobby' if m['type']=='lobby' else 'Joining between hands',430,125,self.large)
@@ -146,10 +162,14 @@ class RoomView:
                 self.text(('Connected' if seat['connected'] else 'Disconnected') if seat['kind']=='Human' else 'Computer player',835,y,self.small)
                 if table.hosting and m['type']=='lobby' and seat['kind']=='NPC':
                     self.button('Previous',(1050,y-5,90,36),('npc',i,-1));self.button('Next',(1150,y-5,70,36),('npc',i,1))
-            self.text('Starting chips per seat: $'+str(m['starting_stack']),250,585)
+            blind=m.get('small_blind',25);interval=m.get('blind_interval',0);multiplier=m.get('blind_multiplier',2.0)
+            summary=f"Applied: ${m['starting_stack']:,} buy-in | ${blind:,}/${blind*2:,} blinds"
+            summary+=f" | {multiplier:g}x every {interval} hands" if interval else " | Fixed blinds"
             if table.hosting and m['type']=='lobby':
-                for j,value in enumerate((1000,5000,10000,25000)):self.button('$'+str(value),(250+j*125,625,112,40),('stack',value))
-                self.button('Start table',(860,625,260,50),'start',bool(table.code))
+                self.setup.draw(s,self.mouse,self.small,250,530)
+                self.text(summary,250,680,self.small)
+                self.button('Start table',(860,665,260,40),'start',bool(table.code))
+            else:self.text(summary,250,585,self.small)
             if m.get('waiting_names'):self.text('Waiting: '+', '.join(m['waiting_names']),250,710,self.small)
             self.leave_toast.draw(s,self.small);return
         g=table.game;now=pygame.time.get_ticks()
@@ -163,7 +183,10 @@ class RoomView:
         if image.get_width()>205:image=pygame.transform.smoothscale(image,(205,image.get_height()))
         s.blit(image,(565,309))
         stage=(g.current_stage or 'preflop').replace('_',' ').title()
-        self.text(f'Hand {g.hand_number}  •  {stage}',580,337,self.small,(218,225,216))
+        remaining=g.hands_until_blind_increase() if getattr(g,'blind_interval',0) else None
+        label=f'Hand {g.hand_number}  •  {stage}'
+        if remaining is not None:label+=f' | Up in {remaining}'
+        self.text(label,565,337,self.small,(218,225,216))
         for i,card in enumerate(g.community_cards):self.card(card,431+i*103,374,96,134,key=('board',i))
         # Cards, avatar and compact name/stack badges echo the single-player table.
         positions=[(525,668),(85,400),(335,200),(658,140),(992,200),(1055,425)]

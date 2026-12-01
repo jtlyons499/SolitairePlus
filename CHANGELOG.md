@@ -10,6 +10,13 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+- Texas Hold'em: choose a custom buy-in and starting blinds, with optional blind increases every 5, 10 or 15 hands (1.25x, 1.5x or 2x), in singleplayer and online rooms. Online hosts set the table stakes; guests see the applied settings. Update both games before playing online together.
+
+### Changes
+- More generous Career Mode poker rating gains for profitable sessions, with additional rewards for clearing the table. Existing loss protections remain.
+- Press interview fan gains and losses now scale with global leaderboard rank.
+- The Solitaire difficulty screen supports custom artwork at `assets/ui/solitaire_difficulty.png`, falling back to the original green background when absent.
+
 ## [0.0.7] - 2026-11-30
 
 ### New

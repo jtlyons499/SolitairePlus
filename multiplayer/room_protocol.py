@@ -6,11 +6,11 @@ from solitaireplus.games.poker.core import describe_poker_score
 # The room message format. The host stamps every message with it ('protocol'); a guest that
 # sees no stamp or another number warns that the two games differ. Bump it whenever the room
 # messages change meaning. (The relay's room version stays 2: changing it needs a relay redeploy.)
-ROOM_PROTOCOL=3
+ROOM_PROTOCOL=4
 PROTOCOL_NOTICE="The host's Solitaire+ is a different version. Update both games to play together."
 
 PAIRS=(('player_stack','npc_stacks'),('player_hand_contribution','npc_hand_contributions'),('player_busted','npc_busted'),('player_bet_chunks','npc_bet_chunks'),('player_action_text','npc_action_texts'),('player_round_bet','npc_round_bets'),('player_folded','npc_folded'),('player_all_in','npc_all_in'),('player_has_acted','npc_has_acted'))
-FIELDS=('hand_number','starting_stack','ante','small_blind','big_blind','pot','last_resolved_pot','current_bet','last_raise_size','betting_round_complete','current_stage','hand_complete','community_cards')
+FIELDS=('hand_number','starting_stack','ante','small_blind','big_blind','blind_interval','blind_multiplier','pot','last_resolved_pot','current_bet','last_raise_size','betting_round_complete','current_stage','hand_complete','community_cards')
 
 def seat_keys(mapping,index):
     """A {seat: chips} record seat-relative, with JSON-safe string keys (ClientGame turns them back)."""

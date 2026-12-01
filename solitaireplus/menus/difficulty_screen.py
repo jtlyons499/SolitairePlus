@@ -2,7 +2,8 @@
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 import pygame
 from solitaireplus.app import state
-from solitaireplus.app import state_names
+from solitaireplus.app import state_names, paths
+from solitaireplus.ui import image_cache
 from solitaireplus.app.lazy import lazy
 free_play_select = lazy("solitaireplus.menus.free_play_select")
 table = lazy("solitaireplus.games.solitaire.table")
@@ -10,6 +11,7 @@ window = lazy("solitaireplus.app.window")
 sounds = lazy("solitaireplus.app.sounds")
 fonts = lazy("solitaireplus.app.fonts")
 buttons = lazy("solitaireplus.ui.buttons")
+_difficulty_background_cache = image_cache.ImageCache(paths.asset("ui"), maximum=1)
 
 
 difficulty_easy_rect = pygame.Rect(
@@ -67,6 +69,12 @@ def draw_difficulty_screen():
             45
         )
     )
+
+    background = _difficulty_background_cache.load(
+        "solitaire_difficulty.png", size=window.game_surface.get_size()
+    )
+    if background is not None:
+        window.game_surface.blit(background, (0, 0))
 
     title = fonts.options_title_font.render(
         "SELECT DIFFICULTY",

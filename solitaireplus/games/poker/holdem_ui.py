@@ -1378,6 +1378,8 @@ def draw_texas_holdem(
                 f"Blinds: "
                 f"${small_blind:,} / "
                 f"${big_blind:,}"
+                + (f"  |  Up in {holdem_game.hands_until_blind_increase()} hands"
+                   if getattr(holdem_game, "blind_interval", 0) and holdem_game.hands_until_blind_increase() is not None else "")
             ),
             True,
             (

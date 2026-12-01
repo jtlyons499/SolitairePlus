@@ -201,9 +201,16 @@ def select_interview(recent_ids=(), rng=None, count=3):
     return picked
 
 
-def answer_outcome(old_heat, answer, rating, fans):
+def interview_rank_multiplier(rank):
+    """Global rank amplifies both positive and negative publicity."""
+    if rank is None or rank < 1:
+        return 1.0
+    return 1.0 + 4.0 * math.exp(-(rank - 1) / 35.0)
+
+
+def answer_outcome(old_heat, answer, rating, fans, rank=None):
     _, heat_delta, appeal = answer
     heat = max(-100, min(100, old_heat + int(heat_delta)))
     popularity = max(90, int(120 + float(rating)*.18 + math.sqrt(max(0, fans))*2.2))
     heat_scale = 1 + max(-.35, min(.45, old_heat/180))
-    return heat, round(popularity*float(appeal)*heat_scale)
+    return heat, round(popularity*float(appeal)*heat_scale*interview_rank_multiplier(rank))

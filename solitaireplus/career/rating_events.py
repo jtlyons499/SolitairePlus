@@ -153,6 +153,11 @@ def _player_poker_rating_request(raw_standings_delta, final_stack, starting_stac
     elif roi == 0:
         requested = max(-3.0, min(3.0, requested))
 
+    # Keep losses and break-even unchanged. Reward profitable sessions more,
+    # including profits beyond a doubled buy-in, with a bounded extra reward.
+    if roi > 0:
+        requested = 1.6 * requested + 25.0 * math.tanh(max(0.0, roi - 1.0))
+
     return requested
 
 
@@ -203,6 +208,11 @@ def settle_poker_session(ratings, results, states, game_key, game):
     ]
     raw_deltas, scores = _poker_standings_deltas(starting_ratings, stacks, hands)
     requested = _player_poker_rating_request(raw_deltas[0], stacks[0], starting_stack)
+
+    # Award the clear only from a completed-hand snapshot, once per session.
+    # Scale by the number of defeated opponents, not the size of the buy-in.
+    if stacks[0] > starting_stack and all(stack == 0 for stack in stacks[1:]):
+        requested += min(60, 20 + 10 * len(npcs))
 
     actual = apply_rating_change(ratings, game_key, requested)
 

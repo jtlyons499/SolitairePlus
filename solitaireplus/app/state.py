@@ -70,6 +70,7 @@ holdem_bet_fraction = 0.25
 holdem_bet_slider_dragging = False
 holdem_manual_bet_text = ""
 holdem_manual_bet_active = False
+holdem_setup_editing = False
 holdem_log_scroll = 0
 holdem_active_tab = "log"
 holdem_chat_scroll = 0

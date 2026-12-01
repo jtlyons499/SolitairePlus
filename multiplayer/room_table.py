@@ -19,6 +19,7 @@ class RoomAuthority:
         self.names=[host_name]+[n['name'] for n in self.npcs]
         self.humans={0:0};self.connections={0:host_name};self.waiting=[];self.departed=set()
         self.game=None;self.revision=0;self.ready=set();self.due=0;self.starting_stack=5000;self.new_seats=set()
+        self.small_blind=25;self.blind_interval=0;self.blind_multiplier=2.0
         self.chips_added=0;self.table_notices=[];self.sit_out=set();self.pending_buybacks=set();self.resume_at=None;self.completed_hand=0;self.now=0;self.table_speed=state.holdem_table_speed
     def join(self, identity, name):
         if identity in self.connections:return
@@ -71,9 +72,16 @@ class RoomAuthority:
             else:remaining.append((identity,name))
         self.waiting=remaining
         return changed
-    def configure(self, seat=None, delta=0, stack=None):
+    def configure(self, seat=None, delta=0, stack=None, small_blind=None, interval=None, multiplier=None):
         if self.game:return False
-        if stack in (1000,5000,10000,25000):self.starting_stack=stack
+        if stack is not None and (type(stack) is not int or not 100<=stack<=100_000_000):return False
+        if small_blind is not None and (type(small_blind) is not int or not 1<=small_blind<=100_000_000):return False
+        if interval is not None and (type(interval) is not int or interval not in (0,5,10,15)):return False
+        if multiplier is not None and (type(multiplier) not in (int,float) or multiplier not in (1.25,1.5,2.0)):return False
+        if stack is not None:self.starting_stack=stack
+        if small_blind is not None:self.small_blind=small_blind
+        if interval is not None:self.blind_interval=interval
+        if multiplier is not None:self.blind_multiplier=float(multiplier)
         if isinstance(seat,int) and 1<=seat<=5 and seat not in self.humans.values():
             old=self.npcs[seat-1]
             index=next((i for i,n in enumerate(self.roster) if n['id']==old['id']),0)
@@ -93,14 +101,16 @@ class RoomAuthority:
         participants=copy.deepcopy(self.npcs)
         for identity,seat in self.humans.items():
             if seat:participants[seat-1]={'id':f'human_{identity}','name':self.names[seat],'skill_tier':'mid'}
-        self.game.start_session(participants,self.starting_stack,25);self.game.start_hand()
+        self.game.start_session(participants,self.starting_stack,self.small_blind)
+        self.game.configure_blinds(self.blind_interval,self.blind_multiplier)
+        self.game.start_hand()
         self.revision+=1;return True
     def required(self):return set(self.humans)&set(self.connections)
     def seats(self):
         by_seat={seat:identity for identity,seat in self.humans.items()}
         return [{'name':n,'kind':'Human' if i in by_seat else 'NPC','connected':by_seat.get(i) in self.connections if i in by_seat else True} for i,n in enumerate(self.names)]
     def view(self, identity):
-        base={'revision':self.revision,'seats':self.seats(),'waiting_names':[n for _,n in self.waiting],'starting_stack':self.starting_stack}
+        base={'revision':self.revision,'seats':self.seats(),'waiting_names':[n for _,n in self.waiting],'starting_stack':self.starting_stack,'small_blind':self.small_blind,'blind_interval':self.blind_interval,'blind_multiplier':self.blind_multiplier}
         if self.game is None:return {'type':'lobby',**base}
         if identity not in self.humans:return {'type':'waiting',**base,'text':'Waiting for a seat at the next hand'}
         message=snapshot(self.game,self.humans[identity],self.revision,self.names)
@@ -156,7 +166,9 @@ class RoomAuthority:
         if not self.game or identity not in self.humans:return False
         g=self.game;seat=self.humans[identity]
         if g.hand_complete or g.current_actor!=seat or not g.actor_needs_action(seat):return False
-        if not isinstance(amount,int) or isinstance(amount,bool) or not 0<=amount<=1000000:return False
+        available=(g.player_stack+g.player_round_bet if seat==0 else g.npc_stacks[seat-1]+g.npc_round_bets[seat-1])
+        if type(amount) is not int or not 0<=amount<=max(1_000_000,available):return False
+        if action=='bet_raise' and amount>available:return False
         if seat==0:
             if action=='fold':ok=g.player_fold()
             elif action=='check_call':ok=g.player_call() if g.get_player_amount_to_call() else g.player_check()

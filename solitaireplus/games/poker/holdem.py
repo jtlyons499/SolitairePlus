@@ -187,6 +187,8 @@ class TexasHoldemGame(
         self.ante = 0
         self.small_blind = 1
         self.big_blind = 2
+        self.blind_interval = 0
+        self.blind_multiplier = 2.0
 
         # Table indexes: 0 = human, 1+ = NPCs.
         self.dealer_index = -1
@@ -426,6 +428,8 @@ class TexasHoldemGame(
     ):
 
         self.hand_number = 0
+        self.blind_interval = 0
+        self.blind_multiplier = 2.0
         self.rating_seen_hands = set()
         self.rating_final_stacks = None
         self.session_rating_rewarded = False
@@ -601,6 +605,35 @@ class TexasHoldemGame(
 
         self.result_text = ""
 
+    def configure_blinds(self, interval=0, multiplier=2.0):
+        """Set a session's escalation rules before the first deal only."""
+        if (self.current_stage != "ready" or self.hand_number != 0
+                or type(interval) is not int or interval not in (0, 5, 10, 15)
+                or type(multiplier) not in (int, float) or multiplier not in (1.25, 1.5, 2.0)):
+            return False
+        self.blind_interval = interval
+        self.blind_multiplier = float(multiplier)
+        return True
+
+    def hands_until_blind_increase(self):
+        if not self.blind_interval or self.small_blind >= 100_000_000:
+            return None
+        # Hand 1 is the first hand of a level; the increase happens on N+1.
+        return self.blind_interval - ((max(1, self.hand_number) - 1) % self.blind_interval)
+
+    def _advance_blind_level(self):
+        if (self.blind_interval and self.hand_number > 1
+                and (self.hand_number - 1) % self.blind_interval == 0):
+            numerator, denominator = {1.25: (5, 4), 1.5: (3, 2), 2.0: (2, 1)}[self.blind_multiplier]
+            previous = self.small_blind
+            # Round upwards to whole chips. The cap never reduces existing stakes.
+            self.small_blind = min(max(previous, 100_000_000),
+                                   (previous * numerator + denominator - 1) // denominator)
+            self.big_blind = self.small_blind * 2
+            self.ante = self.small_blind
+            return self.small_blind != previous
+        return False
+
     def reset_seat_ai_state(self, seat):
         """Forget what the table learned about whoever sat in ``seat`` (1+).
 
@@ -691,6 +724,7 @@ class TexasHoldemGame(
         self.player_model.start_hand()
 
         self.hand_number += 1
+        blinds_increased = self._advance_blind_level()
         self.last_hand_busted_indexes = []
 
         self.hand_history.start_hand(
@@ -755,6 +789,9 @@ class TexasHoldemGame(
         self.assign_blind_positions()
 
         self.current_stage = "preflop"
+        if blinds_increased:
+            self.hand_history.add("blinds", f"Blinds increased to ${self.small_blind:,} / ${self.big_blind:,}.",
+                                  hand_number=self.hand_number, stage=self.current_stage)
 
         dealer_name = self.get_table_player_name(
             self.dealer_index
