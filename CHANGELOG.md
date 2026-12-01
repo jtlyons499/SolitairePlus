@@ -10,6 +10,14 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+- Dead Man's Hand: one-life FFA and team rounds, elimination spectating, and individual or team King of the Hill with rotating capture zones.
+
+- Dead Man's Hand: configurable Free for All and Team Deathmatch, match timers, kill limits, weapon filters, host team assignments and friendly fire.
+
+- Dead Man's Hand multiplayer: host-started rooms for 2–6 players, individual respawns and scores, multi-opponent rendering, a room scoreboard, and rematches.
+
+- Dead Man's Hand PvP: improved opponent perspective and ADS scaling, plus host-selectable campaign arenas with overhead previews.
+
 - Texas Hold'em: choose a custom buy-in and starting blinds, with optional blind increases every 5, 10 or 15 hands (1.25x, 1.5x or 2x), in singleplayer and online rooms. Online hosts set the table stakes; guests see the applied settings. Update both games before playing online together.
 
 ### Changes

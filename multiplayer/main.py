@@ -20,7 +20,7 @@ from mp_options import Options
 from mp_assets import TableView
 from mp_toast import LeaveToast
 from net_client import open_peer
-from solitaireplus.games.dead_mans_hand.pvp import DeadMansHandPvPMode
+from solitaireplus.games.dead_mans_hand import pvp
 from solitaireplus.games.poker.holdem_ui import draw_holdem_glossy_button
 
 
@@ -29,7 +29,7 @@ def make_duel(name, relay_address, sound):
 
     The PvP mode lives in solitaireplus/ and has no network code of its own:
     it gets net_client.open_peer from here, and main() draws the toast over it."""
-    return DeadMansHandPvPMode(name, relay_address, sound=sound, open_peer=open_peer), LeaveToast()
+    return pvp.DeadMansHandRoomMode(name, relay_address, sound=sound, open_peer=open_peer), LeaveToast()
 
 
 def main():

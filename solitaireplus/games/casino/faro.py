@@ -12,11 +12,13 @@ FARO_SUITS = ("C", "D", "H", "S")
 class FaroGame:
     """Compact Faro session model.
 
-    The player places wagers on ranks. Each turn reveals a banker card first
-    (that rank loses) and a player card second (that rank wins even money).
+    The player places wagers on ranks (2 to Ace). Each turn reveals a "banker card" first
+    (that rank loses) and a "player card" second (that rank wins even money).
     Bets on ranks that do not appear stay on the layout for future turns.
     A doublet takes half the wager on that rank. The final unpaired card is
-    revealed as the case card and ends the shoe.
+    revealed as the case card and ends the shoe. Examples: you bet on 2, 7, Jack, and King.
+    Banker card is a King. Your card is a 2. You break even. Next time, the banker card
+    is a 3. Your card is a King. You win money. It's complicated at first.
     """
 
     def __init__(self):
