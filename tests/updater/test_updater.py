@@ -298,7 +298,8 @@ class SigningDecisionTests(unittest.TestCase):
     def test_no_trusted_publisher_configured_is_never_verified(self):
         result = self.verify_with(self.TRUSTED, self.TRUSTED, trusted=False)
         self.assertFalse(result.verified)
-        self.assertIn("none configured", result.details())
+        with mock.patch.object(signing.config, "trusted_publishers", return_value=[]):
+            self.assertIn("none configured", result.details())
 
 
 if __name__ == "__main__":
