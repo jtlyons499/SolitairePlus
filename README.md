@@ -6,53 +6,54 @@ A game about card games. Dynamic career progression, streamlined multiplayer, in
 
 ## Play the Game
 
-### Windows
+**[Download Solitaire+ for Windows](https://github.com/jtlyons499/SolitairePlus/releases/latest)**
 
-**[Download the installer from the latest release](https://github.com/jtlyons499/SolitairePlus/releases/latest)**
-(`SolitairePlus-Setup-<version>.exe`).
+Available as a Windows installer or a portable ZIP. No Python installation required.
 
-1. Run the installer from the official GitHub release. If Windows warns, check the release's published SHA-256 checksum before deciding whether to run it.
-2. The installer does not change Windows certificate trust settings. The included publisher certificate can
-   be inspected and compared with the thumbprint below; the updater checks signed releases independently.
-3. Play from the Start Menu. The game updates itself from then on (an **Update to …** button appears on the
-   main menu).
+- Automatic in-game updates
+- Singleplayer and online multiplayer
+- Existing save files can be carried over
+- No administrator privileges required for the standard installation
 
-**Publisher certificate thumbprint:** `22992BE8AB60E6FD6AB9BDAAA8914A492CE22810`
-A self-signed certificate does not establish Windows publisher trust or SmartScreen reputation.
-
-Already playing an older version, or prefer the ZIP? Step-by-step instructions, including how to keep your saves:
-[docs/INSTALLING.md](docs/INSTALLING.md). You do **not** need Python to play.
+See the [installation guide](docs/INSTALLING.md) for help with installing, updating, transferring saves, and verifying downloads.
 
 This application has been verified Stuxnet free since September 2026.
 
-## What's new
-See [CHANGELOG.md](CHANGELOG.md) for every version's changes.
+## What's New
 
-##  Instant play / debug / bypass progression / 
-Press F10 to pull up the debug menu, which lets you select from some of the following options:
-1. Trigger career "event nights" which present different games
-2. Trigger career modifications (simulate time, add reserve NPCs, etc.)
-3. Play solitaire challenge modes and all minigames
-4. Advance progression by adding cash / profile XP / level / rating / customization unlocks
+- [Latest release](https://github.com/jtlyons499/SolitairePlus/releases/latest)
+- [Full changelog](CHANGELOG.md)
 
-To win a Solitaire round automatically, press F10 at the Solitaire table and click
-"Win this Solitaire round" (under SOLITAIRE CHALLENGES).
+## Instant Play / Debug / Bypass Progression
 
-## Prioritized changes to come
-- Overhaul Dead Man's Hand minigame in both singleplayer and multiplayer
-- Continue adding missing assets
-  - Achievements, Cryptid Creatures, case opening rewards
-- Overhaul gameplay of Cryptid Creatures
-  - Reduce stagnancy and repetition
-  - Increase speed of battles
-  - Improve gameplay flow and eliminate confusion
- - Additional choose-your-own adventure story events in Career Mode
+Press **F10** to open the debug menu, which allows you to:
 
-## Source code
+- Trigger Career Mode event nights.
+- Simulate time and modify the career roster.
+- Access Solitaire challenge modes and minigames.
+- Award cash, XP, ratings, levels, and customization unlocks.
+- Instantly win a Solitaire round using the Solitaire Challenges section.
 
-The files in this repository are the development source code. If you only want to play the game, use the Windows download above instead of GitHub's auto **Source code (zip)** download. But I mean if you _do_ want to download the src and everything...
+## Development Roadmap
 
-### Running from source
+### Dead Man's Hand
+- Expand and overhaul singleplayer gameplay.
+- Improve and expand multiplayer PvP.
+
+### Cryptid Creatures
+- Reduce stagnation and repetition.
+- Increase the speed of battles.
+- Improve gameplay flow and clarity.
+
+### Customization
+- Continue adding missing achievement, creature, and case opening assets.
+
+### Career Mode
+- Additional choose-your-own-adventure story events.
+
+## Running from Source
+
+The files in this repository are the development source code. If you only want to play the game, download the Windows installer or portable ZIP instead of GitHub's automatically generated source code archives.
 
 The project targets Python 3.14 (3.12 also works) and uses pygame-ce.
 
@@ -61,17 +62,28 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-## Building a Windows package locally
-
-Create the project's Python environment once, then run the build script. It installs the pinned
-dependencies, runs all tests and the asset check, and builds the game:
+## Building a Windows Package Locally
 
 ```powershell
 py -3.14 -m venv .venv
 .\build_release.ps1
 ```
 
-The playable folder is created at `dist/SolitairePlus/` and a test ZIP at `release/Solitaire-Windows.zip`.
-Local builds are unsigned test builds. Official releases are made with `tools/release.ps1`
-([docs/RELEASING.md](docs/RELEASING.md)); signing is explained in [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md),
-the tests in [docs/TESTING.md](docs/TESTING.md). AI assistants: read [AGENTS.md](AGENTS.md) first.
+The build script installs the required dependencies, runs tests and asset checks, and creates a playable build at `dist/SolitairePlus/`.
+
+A portable test ZIP is generated at `release/Solitaire-Windows.zip`.
+
+Local builds are unsigned. Official releases are built and signed through GitHub Actions.
+
+## Developer Resources
+
+- [Releasing new versions](docs/RELEASING.md)
+- [Code signing](docs/CODE_SIGNING.md)
+- [Testing](docs/TESTING.md)
+- [AI assistant development guidelines](AGENTS.md)
+
+**Publisher certificate thumbprint:**
+
+`22992BE8AB60E6FD6AB9BDAAA8914A492CE22810`
+
+Official releases use a self-signed publisher certificate. The installer does not modify Windows certificate trust settings, and the updater verifies publisher signatures independently.
