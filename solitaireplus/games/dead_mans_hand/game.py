@@ -95,9 +95,30 @@ POWERUP_COLORS = {
 
 
 
+def vertical_projection_offset(height, depth, zoom=1.0):
+    """Project a world-space height difference, not a fixed screen translation."""
+    return round(height * min(RENDER_HEIGHT * 3, RENDER_HEIGHT * .92 * zoom / max(.055, depth)))
+
+
+WEATHER_MODES = ("clear", "rain", "snow", "fog")
+
+
+def weather_particle(index, elapsed, weather, width, height):
+    """Deterministic, bounded screen-space precipitation; no gameplay RNG."""
+    rain = weather == "rain"
+    speed = (145 + index % 7 * 21) if rain else (22 + index % 5 * 7)
+    drift = 42 if rain else 9
+    x = (index * 83 + (index * index % 197) + elapsed * drift) % width
+    if not rain:
+        x = (x + math.sin(elapsed * 1.4 + index) * 7) % width
+    y = (index * 131 + elapsed * speed) % height
+    return int(x), int(y)
+
+
 class DeadMansHandGame:
     PLAYER_RADIUS = 0.20
     MOVE_SPEED = 2.55
+    SPRINT_MULTIPLIER = 1.45
     STRAFE_SPEED = 2.30
     TURN_SPEED = 1.75
     MOUSE_SENSITIVITY = 0.00265
@@ -115,6 +136,8 @@ class DeadMansHandGame:
         self._weapon_surfaces = {}
         self._ui_surfaces = {}
         self._level_surfaces = {}
+        self.weather = "clear"
+        self._weather_overlay = None
         self._z_buffer = [MAX_RAY_DEPTH] * RENDER_WIDTH
         self.rng = random.Random()
 
@@ -147,6 +170,11 @@ class DeadMansHandGame:
         self.aiming_down_sights = False
         self.ads_blend = 0.0
         self.walk_phase = 0.0
+        self.head_bob_enabled = True
+        self.head_bob_offset = 0.0
+        self._bob_key_was_down = False
+        self.sprint_enabled = True
+        self.is_sprinting = False
         self.is_moving = False
         self.current_weapon_id = "pistol"
         self.owned_weapons = {"pistol"}
@@ -583,6 +611,28 @@ class DeadMansHandGame:
         if not self._collides_world(enemy.x, ny, enemy.radius):
             enemy.y = ny
 
+    def _movement_scale(self, keys, forward):
+        # Forward sprint only; ADS takes priority. Legacy duels disable sprint.
+        self.is_sprinting = bool(self.sprint_enabled and forward > 0
+                                 and not self.aiming_down_sights and self.ads_blend < .1
+                                 and (keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]))
+        return self.SPRINT_MULTIPLIER if self.is_sprinting else (.82 if self.ads_blend > .5 else 1.0)
+
+    def _update_camera_bob(self, dt, keys, moved):
+        down = bool(keys[pygame.K_b])
+        if down and not self._bob_key_was_down:
+            self.head_bob_enabled = not self.head_bob_enabled
+        self._bob_key_was_down = down
+        active = self.head_bob_enabled and moved and self.player_z <= .001
+        target = (math.sin(self.walk_phase * 2) * (2.4 if self.is_sprinting else 1.5)
+                  * (1.0 - self.ads_blend * .85)) if active else 0.0
+        self.head_bob_offset += (target - self.head_bob_offset) * min(1.0, dt * 18)
+        if not self.head_bob_enabled:
+            self.head_bob_offset = 0.0
+
+    def camera_horizon(self):
+        return RENDER_HEIGHT // 2 + round(self.head_bob_offset)
+
     def update(self, dt, keys):
         dt = max(0.0, min(0.05, float(dt)))
         self.elapsed += dt
@@ -639,6 +689,8 @@ class DeadMansHandGame:
         # Arrow up/down are allowed as secondary movement controls; left/right turn.
         forward += (1 if keys[pygame.K_UP] else 0) - (1 if keys[pygame.K_DOWN] else 0)
         self.is_moving = bool(forward or strafe)
+        self.is_sprinting = False
+        before = (self.player_x, self.player_y)
         if self.is_moving:
             length = max(1.0, math.hypot(forward, strafe))
             forward /= length
@@ -646,11 +698,12 @@ class DeadMansHandGame:
             ca = math.cos(self.player_angle)
             sa = math.sin(self.player_angle)
             # ADS trims movement slightly and damps viewmodel bob.
-            move_scale = 0.82 if self.ads_blend > 0.5 else 1.0
+            move_scale = self._movement_scale(keys, forward)
             dx = (ca * forward * self.MOVE_SPEED * dt + (-sa) * strafe * self.STRAFE_SPEED * dt) * move_scale
             dy = (sa * forward * self.MOVE_SPEED * dt + ca * strafe * self.STRAFE_SPEED * dt) * move_scale
             self._try_move(dx, dy)
-            self.walk_phase = (self.walk_phase + dt * 10.5) % math.tau
+            self.walk_phase = (self.walk_phase + dt * (14.0 if self.is_sprinting else 10.5)) % math.tau
+        self._update_camera_bob(dt, keys, before != (self.player_x, self.player_y))
 
         # Pickups are proximity based. Full health/shield pickups remain in the
         # room until they can actually benefit the player.
@@ -780,11 +833,19 @@ class DeadMansHandGame:
         floor_far = tuple(theme.get("floor_far", (63, 55, 45)))
         horizon = max(36, min(RENDER_HEIGHT - 36, int(horizon)))
 
-        skybox = self._level_asset("skybox.png")
+        weather = self.weather
+        skybox = self._level_asset(f"skybox_{weather}.png") if weather != "clear" else None
+        if skybox is None:
+            skybox = self._level_asset("skybox.png")
+        if weather != "clear":
+            palette = {"rain": ((38, 46, 58), (91, 104, 116)),
+                       "snow": ((95, 111, 128), (179, 190, 198)),
+                       "fog": ((77, 91, 91), (140, 153, 150))}
+            sky_top, sky_bottom = palette[weather]
         if skybox is not None:
             sh = max(1, horizon)
             sw = max(RENDER_WIDTH * 2, int(skybox.get_width() * sh / max(1, skybox.get_height())))
-            cache_key = ("sky_scaled", self.level_index, sw, sh)
+            cache_key = ("sky_scaled", self.level_index, weather, sw, sh)
             scaled = self._level_surfaces.get(cache_key)
             if scaled is None:
                 scaled = pygame.transform.smoothscale(skybox, (sw, sh))
@@ -799,7 +860,7 @@ class DeadMansHandGame:
         else:
             for y in range(horizon):
                 surface.fill(self._mix_color(sky_top, sky_bottom, y / max(1, horizon - 1)), (0, y, RENDER_WIDTH, 1))
-            style = str(theme.get("sky_style", "dusk"))
+            style = str(theme.get("sky_style", "dusk")) if weather == "clear" else "weather"
             if style in ("night", "moon", "storm", "dusk"):
                 for i in range(18):
                     x = (i * 83 + self.level_index * 29) % RENDER_WIDTH
@@ -844,9 +905,31 @@ class DeadMansHandGame:
             for x in range(-RENDER_WIDTH, RENDER_WIDTH * 2, 54):
                 pygame.draw.line(surface, seam, (RENDER_WIDTH // 2, horizon), (x, RENDER_HEIGHT), 1)
 
+    def _render_weather(self):
+        """Composite weather onto the world, before the weapon and UI."""
+        weather = self.weather
+        if weather == "clear":
+            return
+        if self._weather_overlay is None:
+            self._weather_overlay = pygame.Surface(self.render_surface.get_size(), pygame.SRCALPHA)
+        overlay = self._weather_overlay
+        w, h = overlay.get_size()
+        overlay.fill({"rain": (54, 70, 91, 36), "snow": (175, 190, 205, 46),
+                      "fog": (145, 158, 156, 115)}[weather])
+        if weather in ("rain", "snow"):
+            for index in range(115 if weather == "rain" else 85):
+                x, y = weather_particle(index, self.elapsed, weather, w, h)
+                if weather == "rain":
+                    length = 8 + index % 9
+                    pygame.draw.line(overlay, (179, 209, 233, 125),
+                                     (x, y), (x + 3, y + length), 1)
+                else:
+                    pygame.draw.circle(overlay, (240, 246, 255, 190), (x, y), 1 + (index % 7 == 0))
+        self.render_surface.blit(overlay, (0, 0))
+
     def _render_world(self):
         surface = self.render_surface
-        horizon = RENDER_HEIGHT // 2 + int(self.player_z * 18.0)
+        horizon = self.camera_horizon()
         self._draw_environment_background(surface, horizon)
 
         current_fov = FOV + (float(self.current_weapon_config()["ads_fov"]) - FOV) * self.ads_blend
@@ -858,7 +941,7 @@ class DeadMansHandGame:
             corrected = max(0.055, raw_distance * math.cos(ray_angle - self.player_angle))
             self._z_buffer[column] = corrected
             wall_height = min(RENDER_HEIGHT * 3, int(((RENDER_HEIGHT * 0.92) / corrected) * zoom_scale))
-            y0 = horizon - wall_height // 2
+            y0 = horizon - wall_height // 2 + vertical_projection_offset(self.player_z, corrected, zoom_scale)
 
             authored_texture = self._level_asset(f"wall_{material}.png")
             shade = max(0.24, min(1.0, 1.08 - corrected / 16.0))
@@ -1091,9 +1174,9 @@ class DeadMansHandGame:
         height = max(18, min(112, int(round(projected_height))))
         card = self._load_card_surface(enemy.card_id)
         width = max(8, int(height * card.get_width() / max(1, card.get_height())))
-        horizon = RENDER_HEIGHT // 2 + int(self.player_z * 18.0)
+        horizon = self.camera_horizon()
         floor_drop = max(8, min(78, int((92.0 / corrected) * zoom_scale)))
-        bottom_y = horizon + floor_drop
+        bottom_y = horizon + floor_drop + vertical_projection_offset(self.player_z, corrected, zoom_scale)
         top_y = bottom_y - height
         left_x = center_x - width // 2
 
@@ -1200,9 +1283,9 @@ class DeadMansHandGame:
         draw_width = max(22, int(base_height * aspect))
         sprite = pygame.transform.smoothscale(source, (draw_width, base_height))
 
-        horizon = RENDER_HEIGHT // 2 + int(self.player_z * 18.0)
+        horizon = self.camera_horizon()
         floor_drop = max(8, min(80, int((88.0 / corrected) * zoom_scale)))
-        bottom_y = horizon + floor_drop
+        bottom_y = horizon + floor_drop + vertical_projection_offset(self.player_z, corrected, zoom_scale)
         top_y = bottom_y - base_height
         left_x = center_x - draw_width // 2
 
@@ -1433,6 +1516,7 @@ class DeadMansHandGame:
             self._render_enemy(enemy)
         for pickup in self.pickups:
             self._render_pickup(pickup)
+        self._render_weather()
         self._render_weapon()
         self._render_crosshair()
 
