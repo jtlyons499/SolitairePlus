@@ -10,6 +10,14 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+- Dead Man's Hand multiplayer: host-selected clear, rain, snow and fog environments, optional weather-specific skyboxes, cached screen-space precipitation and room protocol 8.
+
+- Dead Man's Hand multiplayer: optional team and weapon-specific PNG player sprites with idle, walking, firing, hurt and death poses; procedural fallback and cached artwork.
+
+- Dead Man's Hand multiplayer: optional 100 HP shields, directional hit feedback, and an ESC match menu to prevent accidental exits; room protocol 7.
+
+- Dead Man's Hand: depth-scaled jumping perspective, local B-key head bob toggle and optional host-controlled Shift sprint; room protocol 6.
+
 - Score-Four: optional timed solo challenges with separate assisted and unassisted personal bests for all four difficulties.
 
 - Career Hold'em: lifetime net profit, profitable-session winnings, losses, session count and best cash-out; legendary $30 million net-profit achievement.

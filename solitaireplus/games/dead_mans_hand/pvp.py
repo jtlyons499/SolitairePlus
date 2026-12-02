@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 from collections import OrderedDict
 import queue
+import collections
 import time
 from pathlib import Path
 
@@ -39,7 +40,9 @@ from solitaireplus.games.dead_mans_hand.game import (
     JUMP_GRAVITY,
     JUMP_IMPULSE,
     MAX_SHIELD,
+    WEATHER_MODES,
     DeadMansHandGame,
+    vertical_projection_offset,
 )
 from solitaireplus.games.dead_mans_hand.weapons import WEAPON_DEFINITIONS
 from solitaireplus.ui import text as ui_text
@@ -162,7 +165,32 @@ def _spawn_state(spawns, side):
             "weapon": "pistol", "dead": False}
 
 
-def remote_projection(distance, delta, current_fov, player_z=0.0, remote_z=0.0):
+def dmh_sprite_candidates(team, frame, weapon):
+    """Prefer weapon-specific artwork, then general artwork for the same team."""
+    team = team if team in ("red", "blue") else "neutral"
+    frame = frame if frame in ("idle", "walk1", "walk2", "fire", "hurt", "death") else "idle"
+    frames = (frame,) if frame in ("idle", "death") else (frame, "idle")
+    names = []
+    for pose in frames:
+        if weapon in WEAPON_DEFINITIONS:
+            names.append(f"{team}_{weapon}_{pose}.png")
+        names.append(f"{team}_{pose}.png")
+    return tuple(names)
+
+
+def dmh_animation_frame(dead, hurt, muzzle, moving, phase):
+    if dead:
+        return "death"
+    if hurt > 0:
+        return "hurt"
+    if muzzle > 0:
+        return "fire"
+    if moving:
+        return "walk1" if int(phase * 7) % 2 == 0 else "walk2"
+    return "idle"
+
+
+def remote_projection(distance, delta, current_fov, player_z=0.0, remote_z=0.0, bob=0.0):
     """Use the wall renderer's depth and ADS scale, with bounded allocation size."""
     if distance <= .04 or abs(delta) >= math.pi / 2:
         return None
@@ -171,9 +199,9 @@ def remote_projection(distance, delta, current_fov, player_z=0.0, remote_z=0.0):
     height = max(1, min(RENDER_HEIGHT * 3, round(RENDER_HEIGHT * .62 / depth * zoom)))
     width = max(1, round(height * .60))
     cx = round((.5 + delta / current_fov) * (RENDER_WIDTH - 1))
-    horizon = RENDER_HEIGHT // 2 + int(player_z * 18)
+    horizon = RENDER_HEIGHT // 2 + round(bob)
     floor_drop = min(RENDER_HEIGHT * 3 // 2, round(RENDER_HEIGHT * .46 / depth * zoom))
-    bottom = horizon + floor_drop - round(remote_z * 18)
+    bottom = horizon + floor_drop + vertical_projection_offset(player_z - remote_z, depth, zoom)
     return depth, cx, width, height, bottom
 
 
@@ -467,19 +495,46 @@ class PvPGame(DeadMansHandGame):
         strafe = (1 if keys[pygame.K_d] else 0) - (1 if keys[pygame.K_a] else 0)
         forward += (1 if keys[pygame.K_UP] else 0) - (1 if keys[pygame.K_DOWN] else 0)
         self.is_moving = bool(forward or strafe)
+        self.is_sprinting = False
+        before = (self.player_x, self.player_y)
         if self.is_moving:
             length = max(1.0, math.hypot(forward, strafe)); forward /= length; strafe /= length
             ca, sa = math.cos(self.player_angle), math.sin(self.player_angle)
-            move_scale = .82 if self.ads_blend > .5 else 1.0
+            move_scale = self._movement_scale(keys, forward) if getattr(self, "settings", None) else (.82 if self.ads_blend > .5 else 1.0)
             dx = (ca * forward * self.MOVE_SPEED * dt - sa * strafe * self.STRAFE_SPEED * dt) * move_scale
             dy = (sa * forward * self.MOVE_SPEED * dt + ca * strafe * self.STRAFE_SPEED * dt) * move_scale
             self._try_move(dx, dy)
-            self.walk_phase = (self.walk_phase + dt * 10.5) % math.tau
+            self.walk_phase = (self.walk_phase + dt * (14.0 if self.is_sprinting else 10.5)) % math.tau
+        self._update_camera_bob(dt, keys, before != (self.player_x, self.player_y))
         if self.trigger_held and self.current_weapon_config().get("automatic"):
             self.fire()
 
+    def _custom_remote_sprite(self, team, frame, weapon):
+        # Cache missing/invalid files as well as valid art; no repeated disk I/O.
+        if not hasattr(self, "_custom_sprite_cache"):
+            self._custom_sprite_cache = {}
+        for filename in dmh_sprite_candidates(team, frame, weapon):
+            if filename not in self._custom_sprite_cache:
+                path = self.asset_root / "dead_mans_hand" / "sprites" / filename
+                image = None
+                if path.is_file():
+                    try:
+                        loaded = pygame.image.load(str(path))
+                        if loaded.get_width() > 0 and loaded.get_height() > 0:
+                            image = loaded.convert_alpha()
+                            if max(image.get_size()) > 512:
+                                scale = 512 / max(image.get_size())
+                                image = pygame.transform.smoothscale(image, tuple(max(1, round(v*scale)) for v in image.get_size()))
+                    except (OSError, pygame.error):
+                        pass
+                self._custom_sprite_cache[filename] = image
+            image = self._custom_sprite_cache[filename]
+            if image is not None:
+                return filename, image
+        return None
+
     def _remote_sprite(self, weapon_id=None, protected=False):
-        """Procedural western opponent billboard; custom art can replace this later."""
+        """Procedural western opponent billboard, used when custom art is absent."""
         surf = pygame.Surface((84, 140), pygame.SRCALPHA)
         team = self.remote.get("team", "none") if self.remote else "none"
         outline = (245, 211, 105, 255) if protected else (85, 155, 250, 255) if team=="blue" else (196, 47, 47, 255)
@@ -520,7 +575,12 @@ class PvPGame(DeadMansHandGame):
 
     def _render_remote(self):
         r = self.remote
-        if not r or r.get("dead"):
+        if not r:
+            return
+        dead = bool(r.get("dead"))
+        frame = r.get("sprite_frame", "death" if dead else "idle")
+        custom = self._custom_remote_sprite(r.get("team", "none"), frame, r.get("weapon", "pistol"))
+        if dead and custom is None:
             return
         dx, dy = float(r.get("x", 0)) - self.player_x, float(r.get("y", 0)) - self.player_y
         distance = math.hypot(dx, dy)
@@ -528,7 +588,7 @@ class PvPGame(DeadMansHandGame):
             return
         delta = normalize_angle(math.atan2(dy, dx) - self.player_angle)
         current_fov = FOV + (float(self.current_weapon_config()["ads_fov"]) - FOV) * self.ads_blend
-        projection = remote_projection(distance, delta, current_fov, self.player_z, float(r.get("z", 0)))
+        projection = remote_projection(distance, delta, current_fov, self.player_z, float(r.get("z", 0)), self.head_bob_offset)
         if projection is None:
             return
         corrected, cx, width, height, bottom = projection
@@ -539,13 +599,21 @@ class PvPGame(DeadMansHandGame):
         if not visible or rect.bottom <= 0 or rect.top >= RENDER_HEIGHT:
             return
         protected = bool(r.get("protected"))
-        art_key = (r.get("weapon", "pistol"), protected, r.get("team", "none"))
+        art_key = (r.get("weapon", "pistol"), protected, r.get("team", "none"), custom[0] if custom else None)
         if art_key not in self._remote_art:
-            self._remote_art[art_key] = self._remote_sprite(*art_key[:2])
+            self._remote_art[art_key] = custom[1] if custom else self._remote_sprite(*art_key[:2])
         key = (art_key, width, height)
         sprite = self._remote_scaled.get(key)
         if sprite is None:
-            sprite = pygame.transform.smoothscale(self._remote_art[art_key], (width, height))
+            source = self._remote_art[art_key]
+            if custom:
+                # Preserve authored proportions and anchor the entire canvas at the feet.
+                fit = min(width / source.get_width(), height / source.get_height())
+                fitted = pygame.transform.smoothscale(source, (max(1, round(source.get_width()*fit)), max(1, round(source.get_height()*fit))))
+                sprite = pygame.Surface((width, height), pygame.SRCALPHA)
+                sprite.blit(fitted, fitted.get_rect(midbottom=(width//2, height)))
+            else:
+                sprite = pygame.transform.smoothscale(source, (width, height))
             self._remote_scaled[key] = sprite
         self._remote_scaled.move_to_end(key)
         while len(self._remote_scaled) > 12:
@@ -555,11 +623,11 @@ class PvPGame(DeadMansHandGame):
                                      area=pygame.Rect(screen_x - rect.left, 0, 1, rect.height))
         # A partially visible opponent can be drawn around a corner, but its
         # nameplate and muzzle flash must not reveal it through a wall.
-        if cx not in visible:
+        if dead or cx not in visible:
             return
 
         # Remote muzzle flash makes enemy fire readable without needing new art.
-        if self.remote_muzzle_timer > 0.0:
+        if self.remote_muzzle_timer > 0.0 and not (custom and custom[0].endswith("_fire.png")):
             flash_x = min(RENDER_WIDTH - 3, rect.right - max(2, rect.width // 8))
             flash_y = rect.top + int(rect.height * .52)
             pygame.draw.circle(self.render_surface, (255, 226, 93), (flash_x, flash_y), max(2, rect.width // 9))
@@ -1346,7 +1414,8 @@ SPAWN_STATE = {
 # ================================================================
 import random as _hill_random
 
-DMH_ROOM_PROTOCOL = 5
+DMH_ROOM_PROTOCOL = 8
+ROOM_SHIELD_MAX = 100
 DMH_MODES = ("ffa", "tdm", "ffa_one", "tdm_one", "koth", "koth_team")
 DMH_TEAMS = ("tdm", "tdm_one", "koth_team")
 DMH_ONE = ("ffa_one", "tdm_one")
@@ -1376,14 +1445,14 @@ DMH_FRIENDLY_FIRE = (0, 50, 100)
 DMH_TEAM_COLORS = {"red": (235, 85, 75), "blue": (85, 155, 250), "none": (222, 225, 218)}
 
 
-def match_settings(mode="ffa", duration=0, kills=5, weapon="all", friendly_fire=0):
+def match_settings(mode="ffa", duration=0, kills=5, weapon="all", friendly_fire=0, sprint=False, shields=False, weather="clear"):
     if (mode not in DMH_MODES or type(duration) is not int or duration not in DMH_DURATIONS[mode]
             or type(kills) is not int or kills not in DMH_KILLS[mode]
             or weapon not in DMH_FILTERS or type(friendly_fire) is not int
-            or friendly_fire not in DMH_FRIENDLY_FIRE):
+            or friendly_fire not in DMH_FRIENDLY_FIRE or type(sprint) is not bool or type(shields) is not bool or weather not in WEATHER_MODES):
         return None
     return {"mode":mode, "duration":duration, "kills":kills, "weapon":weapon,
-            "friendly_fire":friendly_fire if mode in DMH_TEAMS else 0}
+            "friendly_fire":friendly_fire if mode in DMH_TEAMS else 0, "sprint":sprint, "shields":shields, "weather":weather}
 
 
 def match_weapon_label(weapon):
@@ -1427,6 +1496,13 @@ def _room_int(value, lo=0, hi=2**31-1):
 
 DMH_STAT_KEYS = ("kills", "assists", "damage_dealt", "shots_fired", "shots_hit",
                  "streak", "best_streak", "hill_ms", "objective_score")
+
+
+def room_damage(shield, health, damage):
+    """Apply shield first and count only damage actually inflicted."""
+    absorbed = min(shield, damage)
+    inflicted = min(health, damage-absorbed)
+    return shield-absorbed, health-inflicted, absorbed+inflicted
 
 
 def dmh_new_stats():
@@ -1652,6 +1728,7 @@ class DMHRoomAuthority:
         for slot, identity in enumerate(self.roster):
             self.players[identity] = {
                 "slot": slot, "pose": _spawn_state(spawns, slot), "health": 100,
+                "shield": ROOM_SHIELD_MAX if self.settings["shields"] else 0,
                 "team": self.teams[identity] if self.settings["mode"] in DMH_TEAMS else "none",
                 "score": 0, "deaths": 0, "generation": 0, "round_wins":0, "hill_points":0,
                 "dead_until": 0.0, "protected_until": now + SPAWN_PROTECTION_SECONDS,
@@ -1751,7 +1828,7 @@ class DMHRoomAuthority:
         spawns=ROOM_SPAWNS[self.arena]
         for row in self.players.values():
             row["contributors"].clear()
-            row.update(pose=_spawn_state(spawns,row["slot"]),health=100,dead_until=0.0,
+            row.update(pose=_spawn_state(spawns,row["slot"]),health=100,dead_until=0.0, shield=ROOM_SHIELD_MAX if self.settings["shields"] else 0,
                        protected_until=now+SPAWN_PROTECTION_SECONDS,pose_at=now,
                        shot_at=None,shot_weapon=None,shot_tokens=float(SHOT_BURST),generation=row["generation"]+1)
             if self.settings["weapon"]!="all": row["pose"]["weapon"]=self.settings["weapon"]
@@ -1805,7 +1882,10 @@ class DMHRoomAuthority:
         if pose is None or pose["dead"] or self.settings["weapon"] not in ("all",pose["weapon"]):
             return False
         previous = row["pose"]
-        limit = DeadMansHandGame.MOVE_SPEED * max(0.0, now-row["pose_at"]) * MOVE_SLACK_FACTOR + MOVE_SLACK_TILES
+        speed = DeadMansHandGame.MOVE_SPEED * (DeadMansHandGame.SPRINT_MULTIPLIER if self.settings["sprint"] and pose["ads"] < .1 else 1.0)
+        limit = speed * max(0.0, now-row["pose_at"]) * MOVE_SLACK_FACTOR + MOVE_SLACK_TILES
+        if not _los(self.level, previous["x"], previous["y"], pose["x"], pose["y"]):
+            return False
         if math.hypot(pose["x"]-previous["x"], pose["y"]-previous["y"]) > limit:
             return False
         row["pose"] = pose
@@ -1860,8 +1940,9 @@ class DMHRoomAuthority:
             damage = (damage*self.settings["friendly_fire"]+50)//100
         if not damage:
             return True
-        actual_damage = min(target["health"], damage)
-        target["health"] = max(0, target["health"]-damage)
+        target["shield"], target["health"], actual_damage = room_damage(
+            target["shield"], target["health"], damage)
+        bearing = math.atan2(shot["y"]-target["pose"]["y"], shot["x"]-target["pose"]["x"])
         killed = target["health"] == 0
         dmh_record_damage(self.players, identity, other, actual_damage, friendly, killed)
         if killed:
@@ -1878,7 +1959,7 @@ class DMHRoomAuthority:
             target["protected_until"] = 0.0
             target["pose"]["dead"] = True
         self._event("hit", shooter=identity, target=other, weapon=weapon, killed=killed,
-                    shooter_name=self.roster[identity], target_name=self.roster[other])
+                    shooter_name=self.roster[identity], target_name=self.roster[other], bearing=bearing)
         if self.settings["mode"] in DMH_ONE:
             if killed: self._check_round(now)
         elif self.settings["mode"]=="tdm":
@@ -1917,6 +1998,7 @@ class DMHRoomAuthority:
             if row["health"] <= 0 and now >= row["dead_until"]:
                 row["contributors"].clear()
                 row.update(pose=_spawn_state(spawns, row["slot"]), health=100,
+                           shield=ROOM_SHIELD_MAX if self.settings["shields"] else 0,
                            dead_until=0.0, protected_until=now+SPAWN_PROTECTION_SECONDS,
                            pose_at=now, shot_at=None, shot_weapon=None,
                            shot_tokens=float(SHOT_BURST), generation=row["generation"]+1)
@@ -1939,7 +2021,7 @@ class DMHRoomAuthority:
         players = []
         for who, row in self.players.items():
             players.append(dict(row["pose"], id=who, name=self.roster[who], slot=row["slot"],
-                                health=row["health"], score=row["score"], deaths=row["deaths"], team=row["team"],
+                                health=row["health"], shield=row["shield"], score=row["score"], deaths=row["deaths"], team=row["team"],
                                 round_wins=row["round_wins"],hill_points=row["hill_points"],
                                 stats=dict(row["stats"]), medals=dict(row["medals"]),
                                 generation=row["generation"], dead=row["health"] <= 0,
@@ -1965,7 +2047,7 @@ def _clean_room_snapshot(raw, identity):
         return None
     names, teams = {}, {}
     settings_raw = raw.get("settings")
-    if not isinstance(settings_raw,dict) or set(settings_raw)!={"mode","duration","kills","weapon","friendly_fire"}:
+    if not isinstance(settings_raw,dict) or set(settings_raw)!={"mode","duration","kills","weapon","friendly_fire","sprint","shields","weather"}:
         return None
     settings = match_settings(**settings_raw)
     scores = raw.get("team_scores")
@@ -2012,6 +2094,8 @@ def _clean_room_snapshot(raw, identity):
         pose = _pose_fields(row, LEVELS[arena])
         if pose is None or any(not _room_int(row.get(k),0,100 if k=="health" else 10**6) for k in ("health","score","deaths","generation","round_wins","hill_points")):
             return None
+        if not _room_int(row.get("shield"),0,ROOM_SHIELD_MAX if settings["shields"] else 0):
+            return None
         stats = dmh_clean_stats(row.get("stats"))
         medals = dmh_clean_medals(row.get("medals"))
         if stats is None or medals is None:
@@ -2023,7 +2107,7 @@ def _clean_room_snapshot(raw, identity):
         expected_team = teams[who] if settings["mode"] in DMH_TEAMS else "none"
         if row.get("team")!=expected_team or settings["weapon"] not in ("all",pose["weapon"]):
             return None
-        players[who] = dict(pose, id=who, name=names[who], slot=slot, health=row["health"],team=expected_team,
+        players[who] = dict(pose, id=who, name=names[who], slot=slot, health=row["health"],shield=row["shield"],team=expected_team,
                             score=row["score"], deaths=row["deaths"], generation=row["generation"],
                             round_wins=row["round_wins"],hill_points=row["hill_points"],
                             stats=stats, medals=medals,
@@ -2051,6 +2135,10 @@ DMH_PANEL = (28, 34, 35)
 DMH_EDGE = (92, 80, 60)
 
 
+def leave_menu_rects():
+    return pygame.Rect(410,422,260,54),pygame.Rect(696,422,260,54)
+
+
 def dmh_room_layout():
     return {
         "players": pygame.Rect(36, 150, 388, 508),
@@ -2060,7 +2148,7 @@ def dmh_room_layout():
         "preview": pygame.Rect(460, 226, 416, 285),
         "prev": pygame.Rect(460, 526, 52, 44),
         "next": pygame.Rect(824, 526, 52, 44),
-        "options": {key:pygame.Rect(930, 220+i*75, 382, 65) for i,key in enumerate(("mode","duration","kills","weapon","friendly_fire"))},
+        "options": {key:pygame.Rect(930, 211+i*54, 382, 50) for i,key in enumerate(("mode","duration","kills","weapon","friendly_fire","sprint","shields","weather"))},
         "start": pygame.Rect(1000, 680, 330, 58),
     }
 
@@ -2207,6 +2295,7 @@ class DMHRoomGame(PvPGame):
         self.remotes = {}
         self.spectator_id = None
         self._room_nameplates = []
+        self.damage_directions = []
         self._hotbar_art = {}
         self._room_ui_art = {}
         self.scoreboard = []
@@ -2216,6 +2305,7 @@ class DMHRoomGame(PvPGame):
         self.recap_outcome = "disconnected"
         self.generation = -1
         self.settings = match_settings()
+        self.sprint_enabled = False
         self.team_scores = {"red":0,"blue":0}
         self.time_left = 0
         self.local_team = "none"
@@ -2225,6 +2315,8 @@ class DMHRoomGame(PvPGame):
 
     def apply_settings(self, settings):
         self.settings = dict(settings)
+        self.sprint_enabled = settings.get("sprint", False)
+        self.weather = settings.get("weather", "clear")
         allowed = settings["weapon"]
         self.owned_weapons = set(WEAPON_DEFINITIONS) if allowed=="all" else {allowed}
         if self.current_weapon_id not in self.owned_weapons:
@@ -2249,7 +2341,9 @@ class DMHRoomGame(PvPGame):
             self.player_x, self.player_y = local["x"], local["y"]
             self.player_angle, self.player_z = local["angle"], local["z"]
             self._shot_events.clear()
+            self.damage_directions.clear()
         self.health = local["health"]
+        self.shield = local["shield"]
         self.game_over = local["dead"] or bool(self.round_break)
         self.local_name = local["name"]
         self.local_score = local["score"]
@@ -2267,8 +2361,12 @@ class DMHRoomGame(PvPGame):
                 continue
             current = self.remotes.get(who)
             if current is None or current["target"]["generation"] != row["generation"]:
-                self.remotes[who] = {"pose":dict(row), "target":dict(row), "muzzle":0.0}
+                self.remotes[who] = {"pose":dict(row), "target":dict(row), "muzzle":0.0,
+                                     "hurt":0.0, "walk_phase":0.0, "moving":False}
             else:
+                previous = current["target"]
+                if row["health"] < previous["health"] or row.get("shield",0) < previous.get("shield",0):
+                    current["hurt"] = .18
                 current["target"] = dict(row)
                 for key in ("dead", "health", "protected", "weapon", "name"):
                     current["pose"][key] = row[key]
@@ -2285,6 +2383,10 @@ class DMHRoomGame(PvPGame):
         blend = dmh_blend(REMOTE_SMOOTH_RATE, float(dt))
         for record in self.remotes.values():
             pose, target = record["pose"], record["target"]
+            record["moving"] = math.hypot(target["x"]-pose["x"], target["y"]-pose["y"]) > .025
+            if record["moving"]:
+                record["walk_phase"] = record.get("walk_phase",0.0) + dt
+            record["hurt"] = max(0.0, record.get("hurt",0.0)-dt)
             for key in ("x","y","z"):
                 pose[key] += (target[key]-pose[key])*blend
             pose["angle"] = normalize_angle(pose["angle"]+normalize_angle(target["angle"]-pose["angle"])*blend)
@@ -2335,7 +2437,9 @@ class DMHRoomGame(PvPGame):
                 row = record["pose"]
                 if self.spectator_active() and row["id"]==self.spectator_id:
                     continue
-                self.remote = row
+                self.remote = dict(row, sprite_frame=dmh_animation_frame(
+                    row["dead"], record.get("hurt",0.0), record["muzzle"],
+                    record.get("moving",False), record.get("walk_phase",0.0)))
                 self.remote_name = (row["team"].upper()+" • " if row["team"]!="none" else "")+row["name"]
                 self.remote_health = row["health"]
                 self.remote_weapon = row["weapon"]
@@ -2349,7 +2453,7 @@ class DMHRoomGame(PvPGame):
         # Draw the square's ground outline in world coordinates, testing wall depth
         # for every projected point; no marker is visible through solid walls.
         fov=FOV+(float(self.current_weapon_config()["ads_fov"])-FOV)*self.ads_blend
-        hx,hy=self.hill; horizon=RENDER_HEIGHT//2+int(self.player_z*18)
+        hx,hy=self.hill; horizon=self.camera_horizon()
         for i in range(81):
             d=-HILL_HALF+2*HILL_HALF*i/80
             for x,y in ((hx+d,hy-HILL_HALF),(hx+d,hy+HILL_HALF),(hx-HILL_HALF,hy+d),(hx+HILL_HALF,hy+d)):
@@ -2358,7 +2462,7 @@ class DMHRoomGame(PvPGame):
                 depth=math.hypot(dx,dy)*math.cos(delta)
                 if depth<=.055 or abs(delta)>fov/2: continue
                 sx=round((.5+delta/fov)*(RENDER_WIDTH-1))
-                sy=horizon+round(RENDER_HEIGHT*.46/depth*FOV/max(.001,fov))
+                sy=horizon+round(RENDER_HEIGHT*.46/depth*FOV/max(.001,fov))+vertical_projection_offset(self.player_z,depth,FOV/max(.001,fov))
                 if 0<=sx<RENDER_WIDTH and 0<=sy<RENDER_HEIGHT and depth<self._z_buffer[sx]+.06:
                     # Dense ground ribbon; each column still obeys wall depth.
                     pygame.draw.circle(self.render_surface,(177,99,22),(sx,sy),3)
@@ -2377,7 +2481,7 @@ class DMHRoomGame(PvPGame):
                 self.player_x,self.player_y,self.player_angle,self.player_z,self.ads_blend=(spectator[k] for k in ("x","y","angle","z","ads"))
         try:
             self._room_nameplates.clear()
-            self._render_world(); self._draw_hill(); self._render_remote()
+            self._render_world(); self._draw_hill(); self._render_remote(); self._render_weather()
             if not self.game_over and not self.round_break: self._render_weapon(); self._render_crosshair()
             target.blit(pygame.transform.scale(self.render_surface,target.get_size()),(0,0))
             self._draw_room_nameplates(target)
@@ -2478,6 +2582,11 @@ class DMHRoomGame(PvPGame):
         mag=max(1,int(self.current_weapon_config()["mag_size"]))
         self._draw_room_meter(target,pygame.Rect(20,h-116,270,96),"HEALTH",f"{self.health} HP",self.health/100.0,(207,71,61))
         self._draw_room_meter(target,pygame.Rect(w-290,h-116,270,96),self.current_weapon_config()["name"].upper(),f"{self.current_ammo()} / {mag}",self.current_ammo()/mag,DMH_GOLD)
+        if self.settings["shields"]:
+            shield_rect=pygame.Rect(20,h-158,270,36)
+            dmh_panel(target,shield_rect,(19,32,48))
+            pygame.draw.rect(target,(58,131,222),(24,h-154,round(262*self.shield/ROOM_SHIELD_MAX),28),border_radius=3)
+            dmh_text(target,small,f"SHIELD  {self.shield} HP",shield_rect,DMH_IVORY,"center")
         self._draw_room_hotbar(target)
         dmh_panel(target,pygame.Rect(center-300,10,600,112),(14,19,20))
         timer=f"{self.time_left//60}:{self.time_left%60:02d}" if self.settings["duration"] else "NO TIMER"
@@ -2523,8 +2632,22 @@ class DMHRoomGame(PvPGame):
             flash=pygame.Surface(target.get_size(),pygame.SRCALPHA)
             flash.fill((190,20,20,int(115*min(1,self.damage_flash_timer/.22))))
             target.blit(flash,(0,0))
+        now=time.monotonic()
+        self.damage_directions[:]=[(angle,end) for angle,end in self.damage_directions if end>now]
+        if self.damage_directions and not self.game_over:
+            overlay=pygame.Surface(target.get_size(),pygame.SRCALPHA)
+            for bearing,end in self.damage_directions:
+                angle=normalize_angle(bearing-self.player_angle)
+                dx,dy=math.sin(angle),-math.cos(angle)
+                radius=min(w,h)*.25
+                cx,cy=center+dx*radius,h/2+dy*radius
+                points=[(round(cx+dx*24),round(cy+dy*24)),
+                        (round(cx-dx*12-dy*32),round(cy-dy*12+dx*32)),
+                        (round(cx-dx*12+dy*32),round(cy-dy*12-dx*32))]
+                pygame.draw.polygon(overlay,(232,43,43,round(150*min(1,(end-now)/.85))),points)
+            target.blit(overlay,(0,0))
         if not dmh_ui_blit(target,self._room_ui_art,"instructions.png",(center-310,h-32,620,30)):
-            dmh_text(target,small,"TAB: Scores   |   R: Reload   |   ESC: Leave",(center-310,h-25,620,23),DMH_IVORY,"center")
+            dmh_text(target,small,"TAB: Scores  |  B: Head bob  |  R: Reload  |  ESC: Menu",(center-310,h-25,620,23),DMH_IVORY,"center")
         if self.respawn_text and not self.match_over and not self.spectator_active():
             dmh_panel(target,pygame.Rect(center-310,h//2-38,620,76),(18,23,24),DMH_GOLD)
             dmh_text(target,big,self.respawn_text,(center-296,h//2-32,592,64),DMH_GOLD,"center")
@@ -2590,6 +2713,7 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
         self._scroll_step = 0
         self._scroll_game = None
         self._last_scroll = -1.0
+        self.leave_menu = False
         self.status = "Host a room or enter a room code (2–6 players)."
 
     def _start(self, hosting):
@@ -2601,6 +2725,7 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
         if self.game:
             self.game.release_mouse()
         self._mode_dropdown=False
+        self.leave_menu=False
         self._scroll_step=0
         self.hosting=bool(hosting)
         self.connected=False
@@ -2740,6 +2865,10 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
                 if event["target"]==self.identity:
                     self.sound("player_down" if killed else "player_hit")
                     self.game.damage_flash_timer=.22
+                    bearing=_num(event.get("bearing"),-math.pi,math.pi)
+                    if bearing is not None:
+                        self.game.damage_directions.append((bearing,time.monotonic()+.85))
+                        self.game.damage_directions=self.game.damage_directions[-6:]
                 if killed:
                     a=_peer_text(event.get("shooter_name","Player"),"Player")
                     b=_peer_text(event.get("target_name","Player"),"Player")
@@ -2770,6 +2899,7 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
         self.connected=True
         self.waiting=clean["type"]=="waiting"
         if clean["type"]!="state":
+            self.leave_menu=False
             if self.game:
                 self.game.release_mouse()
             self.game=None
@@ -2778,6 +2908,7 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
         players=clean["players"]
         local=players[self.identity]
         if fresh or self.game is None:
+            self.leave_menu=False
             if self.game:
                 self.game.release_mouse()
             self.game=DMHRoomGame(self.identity,local["slot"],clean["arena"])
@@ -2844,8 +2975,11 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
                 self.game.cycle_weapon(self._scroll_step)
             self._scroll_step=0
             self._scroll_game=None
-            self.game.maintain_mouse_capture()
-            self.game.update(dt,pygame.key.get_pressed())
+            if self.leave_menu:
+                self.game.update(dt, collections.defaultdict(bool))
+            else:
+                self.game.maintain_mouse_capture()
+                self.game.update(dt,pygame.key.get_pressed())
             self._play_sound_events()
             shots=self.game.pop_shots()
             pose=self.game.local_pose()
@@ -2867,7 +3001,28 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
             if now-self.last_room_send>=interval:
                 self._send_room(now)
 
+    def _toggle_leave_menu(self):
+        self.leave_menu=not self.leave_menu
+        self._scroll_step=0
+        self._scroll_game=None
+        if self.game:
+            self.game.set_trigger_held(False)
+            self.game.set_aiming(False)
+            if self.leave_menu:
+                self.game.release_mouse()
+            elif not self.finished:
+                self.game.capture_mouse(force=True)
+
     def handle_event(self,event,mouse):
+        if self.game and event.type==pygame.KEYDOWN and event.key==pygame.K_ESCAPE:
+            self._toggle_leave_menu()
+            return
+        if self.game and self.leave_menu:
+            if event.type==pygame.MOUSEBUTTONDOWN and event.button==1 and mouse is not None:
+                resume,leave=leave_menu_rects()
+                if resume.collidepoint(mouse): self._toggle_leave_menu()
+                elif leave.collidepoint(mouse): self.close()
+            return
         if self.game and self.finished:
             # Reviewing results must never accidentally return everyone to the lobby.
             if event.type==pygame.KEYDOWN and event.key==pygame.K_ESCAPE:
@@ -2944,7 +3099,7 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
                 elif self.start_rect.collidepoint(mouse):
                     self._host_start_match(time.monotonic())
                 else:
-                    options={"mode":DMH_MODES,"duration":DMH_DURATIONS[self.room.settings["mode"]],"kills":DMH_KILLS[self.room.settings["mode"]],"weapon":DMH_FILTERS,"friendly_fire":DMH_FRIENDLY_FIRE}
+                    options={"mode":DMH_MODES,"duration":DMH_DURATIONS[self.room.settings["mode"]],"kills":DMH_KILLS[self.room.settings["mode"]],"weapon":DMH_FILTERS,"friendly_fire":DMH_FRIENDLY_FIRE,"sprint":(False,True),"shields":(False,True),"weather":WEATHER_MODES}
                     for key,rect in self.setting_buttons.items():
                         if rect.collidepoint(mouse):
                             if key=="friendly_fire" and self.room.settings["mode"] not in DMH_TEAMS:
@@ -3059,6 +3214,15 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
                 self._draw_results(canvas,mouse)
             else:
                 self.game.draw(canvas)
+            if self.leave_menu:
+                overlay=pygame.Surface(canvas.get_size(),pygame.SRCALPHA)
+                overlay.fill((0,0,0,155)); canvas.blit(overlay,(0,0))
+                dmh_panel(canvas,pygame.Rect(383,245,600,278),(20,26,27),DMH_GOLD)
+                dmh_text(canvas,self.title,"MATCH MENU",(403,259,560,62),DMH_GOLD,"center")
+                dmh_text(canvas,self.small,"The multiplayer match continues.",(403,332,560,40),DMH_IVORY,"center")
+                resume,leave=leave_menu_rects()
+                self._room_button(canvas,resume,"RESUME",mouse)
+                self._room_button(canvas,leave,"LEAVE MATCH",mouse)
             return
         if not self.peer:
             canvas.fill((17,23,27))
@@ -3121,17 +3285,17 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
         width,height=map_size(level)
         dmh_text(canvas,label_font,f"MAP {self.arena_index+1:02d} / {len(LEVELS):02d}   |   {width} x {height} TILES",(460,588,416,30),DMH_MUTED,"center")
         dmh_text(canvas,font,"MATCH SETTINGS",(930,164,382,42),DMH_GOLD)
-        labels={"mode":("GAME MODE",DMH_MODE_LABELS[mode]),"duration":("ROUND TIME" if mode in DMH_ONE else "TIME LIMIT",match_time_label(self.settings["duration"])),"kills":(dmh_objective_label(mode).upper()+" TARGET",str(self.settings["kills"])),"weapon":("WEAPON FILTER",match_weapon_label(self.settings["weapon"])),"friendly_fire":("FRIENDLY FIRE",{0:"Off",50:"50%",100:"On"}[self.settings["friendly_fire"]] if mode in DMH_TEAMS else "Not applicable")}
+        labels={"mode":("GAME MODE",DMH_MODE_LABELS[mode]),"duration":("ROUND TIME" if mode in DMH_ONE else "TIME LIMIT",match_time_label(self.settings["duration"])),"kills":(dmh_objective_label(mode).upper()+" TARGET",str(self.settings["kills"])),"weapon":("WEAPON FILTER",match_weapon_label(self.settings["weapon"])),"friendly_fire":("FRIENDLY FIRE",{0:"Off",50:"50%",100:"On"}[self.settings["friendly_fire"]] if mode in DMH_TEAMS else "Not applicable"),"sprint":("SPRINT (SHIFT)","On" if self.settings["sprint"] else "Off"),"shields":("SHIELDS","100 HP" if self.settings["shields"] else "Off"),"weather":("WEATHER",self.settings["weather"].title())}
         for key,rect in self.setting_buttons.items():
             enabled=can_select and (key!="friendly_fire" or mode in DMH_TEAMS)
             hovered=enabled and rect.collidepoint(mouse)
             dmh_panel(canvas,rect,(57,48,34) if hovered else (34,41,41),DMH_GOLD if hovered else DMH_EDGE)
             caption,value=labels[key]
-            dmh_text(canvas,label_font,caption,(rect.x+12,rect.y+2,rect.w-24,26),DMH_MUTED)
-            has_icon=key=="mode" and dmh_ui_blit(canvas,self._room_ui_art,"modes/"+mode+".png",(rect.x+12,rect.y+29,32,32))
+            dmh_text(canvas,label_font,caption,(rect.x+12,rect.y,rect.w-24,21),DMH_MUTED)
+            has_icon=key=="mode" and dmh_ui_blit(canvas,self._room_ui_art,"modes/"+mode+".png",(rect.x+12,rect.y+21,25,25))
             offset=50 if has_icon else 12
-            dmh_text(canvas,font,value,(rect.x+offset,rect.y+28,rect.w-offset-42,35),DMH_IVORY)
-            if enabled: dmh_text(canvas,font,"v" if key=="mode" else ">",(rect.right-38,rect.y+27,26,32),DMH_GOLD,"center")
+            dmh_text(canvas,small,value,(rect.x+offset,rect.y+20,rect.w-offset-42,29),DMH_IVORY)
+            if enabled: dmh_text(canvas,font,"v" if key=="mode" else ">",(rect.right-38,rect.y+20,26,28),DMH_GOLD,"center")
         ready=can_select and len(self.room.roster)>=2
         if self.hosting:
             self._room_button(canvas,self.start_rect,"START MATCH",mouse,ready)
