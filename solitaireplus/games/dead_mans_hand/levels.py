@@ -165,7 +165,7 @@ LEVELS = (
     ),
     _level(
         "O.K. Corral", 20, 16, (2.5, 13.5, -0.50),
-        (("3", 3, 2, 2, 4), ("3", 7, 3, 2, 5), ("1", 12, 2, 2, 4), ("2", 16, 3, 2, 5), ("2", 4, 9, 3, 2), ("1", 10, 9, 2, 5), ("3", 14, 11, 3, 2)),
+        (("6", 3, 2, 1, 4), ("4", 4, 2, 1, 4), ("3", 7, 3, 2, 5), ("4", 12, 2, 2, 1), ("5", 12, 3, 2, 1), ("7", 12, 4, 2, 2), ("2", 16, 3, 2, 5), ("2", 4, 9, 3, 2), ("1", 10, 9, 2, 5), ("3", 14, 11, 3, 2)),
         ("8D", "8S", "9C", "9H", "9S", "JC", "JH", "JS", "QC", "QH", "QS", "KH"),
         {"sky_top": (22, 31, 28), "sky_bottom": (83, 101, 74), "floor_near": (27, 26, 19), "floor_far": (86, 80, 55),
          "walls": {"1": (97, 94, 73), "2": (65, 83, 67), "3": (132, 125, 95)}, "wall_style": "stone", "sky_style": "cloud"}, 6,
@@ -227,6 +227,157 @@ def wall_at(level: dict, x: float, y: float) -> str | None:
     return None if cell == "." else cell
 
 
+# Solid raised floors; ramp 6 rises toward positive X to join tile 4.
+# Tile 7 has two walkable layers, separated by a solid slab.
+BRIDGE_BOTTOM = .92
+BRIDGE_TOP = 1.12
+PLAYER_BODY_HEIGHT = .68
+COVER_HEIGHTS = {"4": .36, "5": .68, "6": .36, "7": BRIDGE_TOP}
+COVER_MATERIALS = {"4": "3", "5": "1", "6": "3", "7": "3"}
+
+
+def bridge_body_clear(level, x, y, z, radius=0.0):
+    """The player fits either below the underside or above the deck."""
+    if z >= BRIDGE_TOP-.001 or z+PLAYER_BODY_HEIGHT <= BRIDGE_BOTTOM+.001:
+        return True
+    return all(wall_at(level,x+dx,y+dy)!="7"
+               for dx in (-radius,0,radius) for dy in (-radius,0,radius))
+
+
+def bridge_ceiling(level, x, y, z, radius=0.0):
+    """Maximum foot height under an overhead slab; infinity elsewhere."""
+    if z < BRIDGE_TOP-.001 and any(wall_at(level,x+dx,y+dy)=="7"
+            for dx in (-radius,0,radius) for dy in (-radius,0,radius)):
+        return BRIDGE_BOTTOM-PLAYER_BODY_HEIGHT
+    return math.inf
+
+
+def bridge_segment_clear(level,x0,y0,z0,x1,y1,z1):
+    """Reject movement through a deck, including a vertical move in one tile."""
+    steps=max(1,math.ceil(max(math.hypot(x1-x0,y1-y0),abs(z1-z0))/.04))
+    return all(bridge_body_clear(level,x0+(x1-x0)*i/steps,y0+(y1-y0)*i/steps,
+                                 z0+(z1-z0)*i/steps) for i in range(steps+1))
+
+
+def bridge_ray_blocked(z0,z1):
+    return min(z0,z1)<=BRIDGE_TOP and max(z0,z1)>=BRIDGE_BOTTOM
+
+
+def arena_extra_height(level):
+    # Keep flat arenas and pre-bridge elevation fixtures unchanged.
+    tiles=set().union(*(set(row) for row in level.get("map",())))
+    if "7" in tiles: return BRIDGE_TOP
+    return .68 if tiles.intersection("456") else 0.0
+
+
+def floor_height(level, x, y, z=0.0):
+    material = wall_at(level, x, y)
+    if material == "7":
+        return BRIDGE_TOP if z >= BRIDGE_TOP-.001 else 0.0
+    if material == "6":
+        return .36 * (x-math.floor(x))
+    return 0.0 if material is None else COVER_HEIGHTS.get(material, math.inf)
+
+
+def support_height(level, x, y, radius=0.0, z=0.0):
+    # Highest surface under the footprint prevents clipping through platform edges.
+    return max(floor_height(level, x+dx, y+dy, z)
+               for dx in (-radius,0,radius) for dy in (-radius,0,radius))
+
+
+def traversal_clear(level, x0, y0, z0, x1, y1, z1):
+    """Check sampled foot heights along a short network movement segment."""
+    if not bridge_segment_clear(level,x0,y0,z0,x1,y1,z1):
+        return False
+    steps = max(1, math.ceil(math.hypot(x1-x0,y1-y0)/.05))
+    for i in range(steps+1):
+        t=i/steps
+        z=z0+(z1-z0)*t
+        h=floor_height(level,x0+(x1-x0)*t,y0+(y1-y0)*t,z)
+        if h > z+.08:
+            return False
+    return True
+
+
+def advance_elevation(z, velocity, ground, dt, gravity):
+    if z <= ground+.0001 and velocity <= 0:
+        return ground, 0.0
+    velocity -= gravity*dt
+    z += velocity*dt
+    return (ground,0.0) if z <= ground else (z,velocity)
+
+
+def height_at(level, x, y):
+    material = wall_at(level, x, y)
+    if material is None:
+        return 0.0
+    return floor_height(level, x, y)
+
+
+def shot_line_clear(level, x0, y0, x1, y1, z0=.5, z1=.5):
+    """Traverse exact cell boundaries; both endpoints of each interval must clear cover."""
+    dx, dy = x1-x0, y1-y0
+    tx, ty = math.floor(x0), math.floor(y0)
+    sx = 1 if dx > 0 else -1
+    sy = 1 if dy > 0 else -1
+    ix = ((tx+(dx>0))-x0)/dx if dx else math.inf
+    iy = ((ty+(dy>0))-y0)/dy if dy else math.inf
+    stepx = abs(1/dx) if dx else math.inf
+    stepy = abs(1/dy) if dy else math.inf
+    t = 0.0
+    # Endpoints are also checked, including a shot originating inside a wall.
+    while True:
+        end = min(1.0, ix, iy)
+        tile = wall_at(level, tx+.5, ty+.5)
+        if tile == "7" and bridge_ray_blocked(z0+(z1-z0)*t,z0+(z1-z0)*end):
+            return False
+        if tile == "6":
+            h0 = .36*max(0,min(1,x0+dx*t-tx))
+            h1 = .36*max(0,min(1,x0+dx*end-tx))
+        else:
+            h0 = h1 = height_at(level, tx+.5, ty+.5)
+        if (h0 and z0+(z1-z0)*t <= h0) or (h1 and z0+(z1-z0)*end <= h1):
+            return False
+        if end >= 1.0:
+            if wall_at(level,x1,y1)=="7" and bridge_ray_blocked(z1,z1):
+                return False
+            return not (height_at(level,x1,y1) and z1 <= height_at(level,x1,y1))
+        if ix <= iy:
+            tx += sx; ix += stepx
+        else:
+            ty += sy; iy += stepy
+        t = end
+
+
+# Pitch uses the same vertical scale as the wall/sprite projection.
+MAX_LOOK_PITCH = math.radians(45)
+EYE_HEIGHT = .5
+
+
+def clamp_pitch(pitch):
+    return max(-MAX_LOOK_PITCH, min(MAX_LOOK_PITCH, pitch))
+
+
+def pitch_offset(pitch, fov=FOV):
+    return round(RENDER_HEIGHT * .92 * FOV / max(.001, fov) * math.tan(clamp_pitch(pitch)))
+
+
+def aimed_height(shooter_z, pitch, depth):
+    return shooter_z + EYE_HEIGHT + math.tan(clamp_pitch(pitch)) * depth
+
+
+def aimed_shot_clear(level, sx, sy, sz, yaw, pitch, tx, ty, bottom, top):
+    # Use camera-forward depth, matching the billboard projection. The
+    # existing horizontal hit cone permits modest lateral aim forgiveness.
+    depth = (tx-sx)*math.cos(yaw)+(ty-sy)*math.sin(yaw)
+    if depth <= .04:
+        return False
+    height = aimed_height(sz,pitch,depth)
+    if not bottom <= height <= top:
+        return False
+    return shot_line_clear(level,sx,sy,tx,ty,sz+EYE_HEIGHT,height)
+
+
 def validate_levels(levels=LEVELS) -> list[str]:
     """Return human-readable validation errors for level data."""
     errors: list[str] = []
@@ -243,11 +394,11 @@ def validate_levels(levels=LEVELS) -> list[str]:
         if any(len(row) != width for row in rows):
             errors.append(f"{label}: map rows have different widths")
             continue
-        if any(cell not in ".123" for row in rows for cell in row):
+        if any(cell not in ".1234567" for row in rows for cell in row):
             errors.append(f"{label}: map contains an unsupported tile")
-        if any(row[0] == "." or row[-1] == "." for row in rows):
+        if any(row[0] not in "123" or row[-1] not in "123" for row in rows):
             errors.append(f"{label}: side border is open")
-        if any(cell == "." for cell in rows[0] + rows[-1]):
+        if any(cell not in "123" for cell in rows[0] + rows[-1]):
             errors.append(f"{label}: top/bottom border is open")
         player = level.get("player") or ()
         if len(player) != 3 or (len(player) == 3 and wall_at(level, player[0], player[1])):

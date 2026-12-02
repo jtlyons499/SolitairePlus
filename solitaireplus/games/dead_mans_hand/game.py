@@ -24,6 +24,9 @@ from solitaireplus.games.dead_mans_hand.levels import (
     RENDER_WIDTH,
     normalize_angle,
     wall_at,
+    COVER_HEIGHTS, COVER_MATERIALS, shot_line_clear,
+    floor_height, support_height, advance_elevation, clamp_pitch, pitch_offset, aimed_shot_clear,
+    BRIDGE_BOTTOM, BRIDGE_TOP, bridge_body_clear, bridge_ceiling,
 )
 
 
@@ -115,6 +118,156 @@ def weather_particle(index, elapsed, weather, width, height):
     return int(x), int(y)
 
 
+
+def dmh_audio_pan(dx, dy, yaw, radius=9.0):
+    """Distance attenuation and listener-relative stereo balance."""
+    distance=math.hypot(dx,dy)
+    gain=max(0.0,1.0-distance/radius)**1.6
+    pan=0.0 if distance<.001 else max(-1.,min(1.,(-math.sin(yaw)*dx+math.cos(yaw)*dy)/distance))
+    return gain*(1-max(0.,pan)),gain*(1-max(0.,-pan))
+
+
+def dmh_step_sample(previous, x, y, grounded, generation, stride=.75):
+    """Return new sample, footstep flag, landing flag; never sound a teleport."""
+    if previous is None or previous[4]!=generation:
+        return (x,y,grounded,0.,generation),False,False
+    px,py,was_grounded,travel,_=previous
+    distance=math.hypot(x-px,y-py)
+    if distance>.55:
+        return (x,y,grounded,0.,generation),False,False
+    landed=grounded and not was_grounded
+    travel=travel+distance if grounded and was_grounded else 0.
+    step=travel>=stride
+    if step: travel%=stride
+    return (x,y,grounded,travel,generation),step,landed
+
+
+class DMHEnvironmentAudio:
+    """Own only DMH channels; never stop the shared mixer or music playlist."""
+    def __init__(self):
+        self.cache={}
+        self.loops={}
+        self.effects=[]
+        self.samples={}
+        self.context=None
+        self.volume=0.
+        self.rng=random.Random()
+        self.thunder_in=0.
+
+    def _sound(self, game, name):
+        if not pygame.mixer.get_init(): return None
+        root=Path(game.asset_root)/"sounds"
+        key=(root,name)
+        if key not in self.cache:
+            result=None
+            for path in (root/f"{name}.wav",root/"dead_mans_hand"/f"{name}.wav"):
+                try:
+                    if path.is_file():
+                        result=pygame.mixer.Sound(str(path)); break
+                except (pygame.error,OSError):
+                    continue
+            self.cache[key]=result
+        return self.cache[key]
+
+    @staticmethod
+    def _owns(channel,sound):
+        try: return channel.get_busy() and channel.get_sound() is sound
+        except pygame.error: return False
+
+    def stop(self):
+        for channel,sound in list(self.effects)+[(c,s) for c,s,_ in self.loops.values()]:
+            if self._owns(channel,sound): channel.stop()
+        self.effects.clear(); self.loops.clear(); self.samples.clear()
+        self.context=None
+
+    def _play(self,game,name,left,right):
+        if self.volume<=0 or max(left,right)<=.005: return
+        sound=self._sound(game,name)
+        if sound is None: return
+        try:
+            channel=sound.play()
+            if channel is not None:
+                channel.set_volume(left*self.volume,right*self.volume)
+                self.effects.append((channel,sound))
+        except pygame.error: pass
+
+    def _step(self,game,left,right):
+        names=[f"dmh_footstep_{i}" for i in range(1,5)]
+        available=[name for name in names if self._sound(game,name) is not None]
+        if available: self._play(game,self.rng.choice(available),left,right)
+
+    def _sync_loops(self,game,wanted):
+        for name,(channel,sound,gain) in list(self.loops.items()):
+            if name not in wanted or not self._owns(channel,sound):
+                if self._owns(channel,sound): channel.stop()
+                del self.loops[name]
+        for name,gain in wanted.items():
+            if name not in self.loops:
+                sound=self._sound(game,name)
+                if sound is None: continue
+                try:
+                    channel=sound.play(loops=-1,fade_ms=350)
+                    if channel is not None: self.loops[name]=(channel,sound,gain)
+                except pygame.error: continue
+            if name in self.loops:
+                self.loops[name][0].set_volume(self.volume*gain)
+
+    def update(self,game,dt,volume,active=True):
+        if not active or game is None or not pygame.mixer.get_init():
+            self.stop(); return
+        self.volume=max(0.,min(1.,float(volume)))
+        context=(id(game),game.level_index,getattr(game,"generation",None))
+        # Respawns reset the local sample, not the ambience.
+        if self.context is None or self.context[:2]!=context[:2]:
+            self.stop(); self.thunder_in=self.rng.uniform(12.,25.)
+        elif self.context!=context:
+            self.samples.pop("local",None)
+        self.context=context
+        self.effects=[(c,s) for c,s in self.effects if self._owns(c,s)]
+        if self.volume<=0:
+            self.stop(); return
+        ambient=f"dmh_ambient_level_{game.level_index+1:02d}"
+        if self._sound(game,ambient) is None: ambient="dmh_ambient"
+        wanted={ambient:.32}
+        weather=getattr(game,"weather","clear")
+        if weather in ("rain","snow","fog"): wanted[f"dmh_{weather}"]=.46
+        self._sync_loops(game,wanted)
+        if weather=="rain":
+            self.thunder_in-=max(0.,min(.1,dt))
+            if self.thunder_in<=0:
+                self._play(game,"dmh_thunder",.55,.55)
+                self.thunder_in=self.rng.uniform(18.,42.)
+        # Dead/spectating listeners hear ambience only. Never leak enemy positions
+        # to a player whose camera is no longer at their own authoritative pose.
+        if game.game_over:
+            self.samples.clear(); return
+        x,y=game.player_x,game.player_y
+        grounded=game.player_z<=game.ground_elevation()+.025 and game.jump_velocity<=.001
+        self._track(game,"local",x,y,grounded,context[2],.8 if game.is_sprinting else .68,1.,1.)
+        remotes=getattr(game,"remotes",None)
+        if remotes is None:
+            remote=getattr(game,"remote",None)
+            remotes={"duel":{"pose":remote}} if remote else {}
+        live={"local"}
+        for identity,record in remotes.items():
+            row=record.get("pose")
+            if not row or row.get("dead"): continue
+            key=("remote",identity); live.add(key)
+            rx,ry=row["x"],row["y"]
+            ground=floor_height(game.level,rx,ry,row.get("z",0.))
+            grounded=math.isfinite(ground) and row.get("z",0.)<=ground+.12
+            left,right=dmh_audio_pan(rx-x,ry-y,game.player_angle)
+            self._track(game,key,rx,ry,grounded,row.get("generation"),.72,left,right)
+        for key in list(self.samples):
+            if key not in live: del self.samples[key]
+
+    def _track(self,game,key,x,y,grounded,generation,stride,left,right):
+        sample,step,land=dmh_step_sample(self.samples.get(key),x,y,grounded,generation,stride)
+        self.samples[key]=sample
+        if land: self._play(game,"dmh_land",left,right)
+        elif step: self._step(game,left,right)
+
+
 class DeadMansHandGame:
     PLAYER_RADIUS = 0.20
     MOVE_SPEED = 2.55
@@ -128,6 +281,7 @@ class DeadMansHandGame:
 
     def __init__(self, asset_root=str(paths.asset())):
         self.asset_root = Path(asset_root)
+        self.environment_audio = DMHEnvironmentAudio()
         self.render_surface = pygame.Surface((RENDER_WIDTH, RENDER_HEIGHT)).convert()
         self._font_cache = {}
         self._dmh_font_cache = {}
@@ -139,6 +293,7 @@ class DeadMansHandGame:
         self.weather = "clear"
         self._weather_overlay = None
         self._z_buffer = [MAX_RAY_DEPTH] * RENDER_WIDTH
+        self._cover_spans = [[] for _ in range(RENDER_WIDTH)]
         self.rng = random.Random()
 
         self.level_index = 0
@@ -150,6 +305,7 @@ class DeadMansHandGame:
         self.shield = 0
         self.invisibility_timer = 0.0
         self.player_z = 0.0
+        self.player_pitch = 0.0
         self.jump_velocity = 0.0
         self._jump_key_was_down = False
         self.score = 0
@@ -196,6 +352,7 @@ class DeadMansHandGame:
         self.shield = 0
         self.invisibility_timer = 0.0
         self.player_z = 0.0
+        self.player_pitch = 0.0
         self.jump_velocity = 0.0
         self._jump_key_was_down = False
         self.game_over = False
@@ -275,6 +432,7 @@ class DeadMansHandGame:
         self.player_y = float(py)
         self.player_angle = float(angle)
         self.player_z = 0.0
+        self.player_pitch = 0.0
         self.jump_velocity = 0.0
         if not preserve_health:
             self.health = 100
@@ -410,13 +568,14 @@ class DeadMansHandGame:
     # ------------------------------------------------------------------
     # Input / simulation
     # ------------------------------------------------------------------
-    def handle_mouse_motion(self, dx):
+    def handle_mouse_motion(self, dx, dy=0):
         if self.game_over or self.prototype_complete:
             return
         sensitivity = self.MOUSE_SENSITIVITY * (0.72 if self.ads_blend > 0.5 else 1.0)
         self.player_angle = normalize_angle(
             self.player_angle + float(dx) * sensitivity
         )
+        self.player_pitch = clamp_pitch(getattr(self,"player_pitch",0.0)-float(dy)*sensitivity)
 
     def set_aiming(self, active):
         """Hold RMB to aim down sights; each weapon supplies its own zoom."""
@@ -446,15 +605,43 @@ class DeadMansHandGame:
             (x - radius, y + radius),
             (x + radius, y + radius),
         )
-        return any(wall_at(self.level, px, py) for px, py in probes)
+        return any(wall_at(self.level, px, py) not in (None,"7") for px, py in probes)
+
+    def ground_elevation(self):
+        return support_height(self.level,self.player_x,self.player_y,self.PLAYER_RADIUS,self.player_z)
+
+    def _step_elevation(self,dt):
+        ground=self.ground_elevation()
+        ceiling=bridge_ceiling(self.level,self.player_x,self.player_y,self.player_z,self.PLAYER_RADIUS)
+        self.player_z,self.jump_velocity=advance_elevation(
+            self.player_z,self.jump_velocity,ground,dt,JUMP_GRAVITY)
+        if self.player_z>ceiling:
+            self.player_z=ceiling
+            self.jump_velocity=min(0.,self.jump_velocity)
 
     def _try_move(self, dx, dy):
-        target_x = self.player_x + dx
-        target_y = self.player_y + dy
-        if not self._collides_world(target_x, self.player_y, self.PLAYER_RADIUS):
-            self.player_x = target_x
-        if not self._collides_world(self.player_x, target_y, self.PLAYER_RADIUS):
-            self.player_y = target_y
+        for x,y in ((self.player_x+dx,self.player_y),):
+            self._move_elevated_axis(x,y)
+        self._move_elevated_axis(self.player_x,self.player_y+dy)
+
+    def _move_elevated_axis(self,x,y):
+        old=self.ground_elevation()
+        new=support_height(self.level,x,y,self.PLAYER_RADIUS,self.player_z)
+        if not bridge_body_clear(self.level,x,y,max(self.player_z,new),self.PLAYER_RADIUS):
+            return
+        grounded=self.player_z <= old+.001 and self.jump_velocity <= 0
+        # A ramp rises at most .36 units per horizontal tile; never step up a cliff.
+        step=math.hypot(x-self.player_x,y-self.player_y)*.36+.001
+        if new > self.player_z+.001 and not (grounded and new-old <= step):
+            return
+        self.player_x,self.player_y=x,y
+        if grounded and new >= old:
+            self.player_z=new
+        elif grounded and old-new <= step:
+            self.player_z=new
+        elif self.player_z < new:
+            self.player_z=new
+            self.jump_velocity=0.0
 
     def _line_of_sight(self, x0, y0, x1, y1):
         dx = x1 - x0
@@ -465,7 +652,7 @@ class DeadMansHandGame:
         steps = max(1, int(distance / 0.075))
         for step in range(1, steps):
             t = step / steps
-            if wall_at(self.level, x0 + dx * t, y0 + dy * t):
+            if wall_at(self.level, x0 + dx * t, y0 + dy * t) not in (None,"7"):
                 return False
         return True
 
@@ -505,7 +692,7 @@ class DeadMansHandGame:
             delta = normalize_angle(math.atan2(dy, dx) - self.player_angle)
             angular_radius = min(0.20, 0.28 / max(0.6, distance))
             if abs(delta) <= angular_radius and distance < best_distance:
-                if self._line_of_sight(self.player_x, self.player_y, enemy.x, enemy.y):
+                if aimed_shot_clear(self.level,self.player_x,self.player_y,self.player_z,self.player_angle,getattr(self,"player_pitch",0.0),enemy.x,enemy.y,0.0,.65):
                     best = enemy
                     best_distance = distance
 
@@ -571,7 +758,7 @@ class DeadMansHandGame:
 
     def jump(self):
         """Start a jump when grounded."""
-        if self.game_over or self.prototype_complete or self.player_z > 0.001:
+        if self.game_over or self.prototype_complete or self.player_z > self.ground_elevation()+.001 or self.jump_velocity > 0:
             return False
         self.jump_velocity = JUMP_IMPULSE
         return True
@@ -593,7 +780,7 @@ class DeadMansHandGame:
         if distance <= enemy.attack_range:
             if enemy.attack_cooldown <= 0.0:
                 # A high jump can dodge a close-range card swipe.
-                if self.player_z < 0.52:
+                if self.player_z < 0.52 and self._line_of_sight(enemy.x, enemy.y, self.player_x, self.player_y):
                     self._apply_player_damage(enemy.damage)
                 enemy.attack_cooldown = 0.72
             return
@@ -631,7 +818,11 @@ class DeadMansHandGame:
             self.head_bob_offset = 0.0
 
     def camera_horizon(self):
-        return RENDER_HEIGHT // 2 + round(self.head_bob_offset)
+        pitch = getattr(self,"player_pitch",0.0)
+        if not pitch:
+            return RENDER_HEIGHT // 2 + round(self.head_bob_offset)
+        fov = FOV + (float(self.current_weapon_config()["ads_fov"])-FOV)*self.ads_blend
+        return RENDER_HEIGHT // 2 + round(self.head_bob_offset) + pitch_offset(pitch,fov)
 
     def update(self, dt, keys):
         dt = max(0.0, min(0.05, float(dt)))
@@ -674,12 +865,7 @@ class DeadMansHandGame:
         if jump_down and not self._jump_key_was_down:
             self.jump()
         self._jump_key_was_down = jump_down
-        if self.player_z > 0.0 or self.jump_velocity > 0.0:
-            self.jump_velocity -= JUMP_GRAVITY * dt
-            self.player_z += self.jump_velocity * dt
-            if self.player_z <= 0.0:
-                self.player_z = 0.0
-                self.jump_velocity = 0.0
+        self._step_elevation(dt)
 
         turn = (1 if keys[pygame.K_RIGHT] else 0) - (1 if keys[pygame.K_LEFT] else 0)
         self.player_angle = normalize_angle(self.player_angle + turn * self.TURN_SPEED * dt)
@@ -710,7 +896,7 @@ class DeadMansHandGame:
         for pickup in self.pickups:
             if pickup.acquired:
                 continue
-            if math.hypot(pickup.x - self.player_x, pickup.y - self.player_y) <= PICKUP_RADIUS:
+            if self.player_z <= .35 and math.hypot(pickup.x - self.player_x, pickup.y - self.player_y) <= PICKUP_RADIUS:
                 if self._collect_pickup(pickup):
                     pickup.acquired = True
 
@@ -744,7 +930,7 @@ class DeadMansHandGame:
     # ------------------------------------------------------------------
     # Raycaster
     # ------------------------------------------------------------------
-    def _cast_ray(self, ray_angle):
+    def _cast_ray(self, ray_angle, cover_hits=None):
         # Grid DDA: visit only the map cells crossed by this ray instead of
         # advancing in tiny world-space increments. That keeps the CPU cost
         # low enough for the raycaster to coexist comfortably with Solitaire.
@@ -775,6 +961,8 @@ class DeadMansHandGame:
         material = "1"
         side = 0
         distance = MAX_RAY_DEPTH
+        if cover_hits is not None and 0<=map_x<map_w and 0<=map_y<map_h and rows[map_y][map_x] in COVER_HEIGHTS:
+            cover_hits.append((0.0,min(side_x,side_y,MAX_RAY_DEPTH),rows[map_y][map_x],0))
         for _ in range(96):
             if side_x < side_y:
                 map_x += step_x
@@ -793,6 +981,9 @@ class DeadMansHandGame:
                 material = "1"
                 break
             cell = rows[map_y][map_x]
+            if cell in COVER_HEIGHTS and cover_hits is not None:
+                cover_hits.append((distance, min(side_x, side_y, MAX_RAY_DEPTH), cell, side))
+                continue
             if cell != ".":
                 material = cell
                 break
@@ -831,7 +1022,7 @@ class DeadMansHandGame:
         sky_bottom = tuple(theme.get("sky_bottom", (56, 70, 92)))
         floor_near = tuple(theme.get("floor_near", (22, 21, 20)))
         floor_far = tuple(theme.get("floor_far", (63, 55, 45)))
-        horizon = max(36, min(RENDER_HEIGHT - 36, int(horizon)))
+        horizon = max(1, min(RENDER_HEIGHT - 1, int(horizon)))
 
         weather = self.weather
         skybox = self._level_asset(f"skybox_{weather}.png") if weather != "clear" else None
@@ -849,6 +1040,9 @@ class DeadMansHandGame:
             scaled = self._level_surfaces.get(cache_key)
             if scaled is None:
                 scaled = pygame.transform.smoothscale(skybox, (sw, sh))
+                for old_key in tuple(self._level_surfaces):
+                    if old_key[0] == "sky_scaled" and old_key != cache_key:
+                        del self._level_surfaces[old_key]
                 self._level_surfaces[cache_key] = scaled
             offset = int(((self.player_angle % math.tau) / math.tau) * sw) % sw
             x = -offset
@@ -891,6 +1085,9 @@ class DeadMansHandGame:
             scaled = self._level_surfaces.get(cache_key)
             if scaled is None:
                 scaled = pygame.transform.smoothscale(floor_tex, (RENDER_WIDTH, floor_h))
+                for old_key in tuple(self._level_surfaces):
+                    if old_key[0] == "floor_scaled" and old_key != cache_key:
+                        del self._level_surfaces[old_key]
                 self._level_surfaces[cache_key] = scaled
             surface.blit(scaled, (0, horizon))
         else:
@@ -937,7 +1134,10 @@ class DeadMansHandGame:
         for column in range(RENDER_WIDTH):
             camera = (column / max(1, RENDER_WIDTH - 1)) - 0.5
             ray_angle = self.player_angle + camera * current_fov
-            raw_distance, material, edge, phase, frac = self._cast_ray(ray_angle)
+            covers = self._cover_spans[column]
+            covers.clear()
+            hits = []
+            raw_distance, material, edge, phase, frac = self._cast_ray(ray_angle, hits)
             corrected = max(0.055, raw_distance * math.cos(ray_angle - self.player_angle))
             self._z_buffer[column] = corrected
             wall_height = min(RENDER_HEIGHT * 3, int(((RENDER_HEIGHT * 0.92) / corrected) * zoom_scale))
@@ -984,6 +1184,104 @@ class DeadMansHandGame:
                 final_shade = shade * pattern * (0.90 if phase else 1.0)
                 color = tuple(max(0, min(255, int(channel * final_shade))) for channel in base)
                 pygame.draw.line(surface, color, (column, y0), (column, y0 + wall_height))
+
+            # Partial-height blocks are layered over the full wall behind them.
+            for near, far, tile, side in reversed(hits):
+                depth = max(.055, near * math.cos(ray_angle-self.player_angle))
+                end_depth = max(depth, far * math.cos(ray_angle-self.player_angle))
+                if tile == "7":
+                    self._render_bridge_column(surface,column,depth,end_depth,horizon,zoom_scale,side,covers)
+                    continue
+                h = COVER_HEIGHTS[tile]
+                far_h = h
+                if tile == "6":
+                    # The DDA interval is within one ramp cell. Use its near/far ends.
+                    rx=math.cos(ray_angle)
+                    cell_x=math.floor(self.player_x+rx*(near+far)*.5)
+                    h=.36*max(0,min(1,self.player_x+rx*near-cell_x))
+                    far_h=.36*max(0,min(1,self.player_x+rx*far-cell_x))
+                eye = .5 + self.player_z
+                bottom = horizon + vertical_projection_offset(eye, depth, zoom_scale)
+                top = horizon + vertical_projection_offset(eye-h, depth, zoom_scale)
+                far_top = horizon + vertical_projection_offset(eye-far_h, end_depth, zoom_scale)
+                # Show the top only when the camera is above it.
+                first = min(top, far_top) if eye > min(h,far_h) else top
+                lo, hi = max(0, first), min(RENDER_HEIGHT, bottom+1)
+                if lo >= hi:
+                    continue
+                covers.append((depth, lo, hi))
+                material = COVER_MATERIALS[tile]
+                theme = self.level.get("theme") or {}
+                base = (theme.get("walls") or {}).get(material, WALL_COLORS[material])
+                shade = max(.24, min(1.0, 1.08-depth/16)) * (.82 if side else 1.0)
+                face = tuple(min(255, int(c*shade)) for c in base)
+                cap = tuple(min(255, int(c*shade*1.25+12)) for c in base)
+                face_start = max(lo, top)
+                if face_start < hi:
+                    texture = self._level_asset(f"wall_{tile}.png")
+                    if texture is not None:
+                        hit_x = self.player_x + math.cos(ray_angle)*near
+                        hit_y = self.player_y + math.sin(ray_angle)*near
+                        u = (hit_x if side else hit_y) % 1.0
+                        tex_x = min(texture.get_width()-1, int(u*texture.get_width()))
+                        stripe = pygame.transform.scale(texture.subsurface((tex_x,0,1,texture.get_height())), (1,max(1,bottom-top+1)))
+                        byte = min(255,int(255*shade))
+                        stripe.fill((byte,byte,byte),special_flags=pygame.BLEND_RGB_MULT)
+                        surface.blit(stripe,(column,top))
+                    else:
+                        surface.fill(face,(column,face_start,1,hi-face_start))
+                if lo < min(hi,top):
+                    surface.fill(cap,(column,lo,1,min(hi,top)-lo))
+
+    def _render_bridge_column(self,surface,column,depth,end_depth,horizon,zoom,side,covers):
+        """Draw the slab face and whichever horizontal face is visible.
+
+        Use bounded depth bands on horizontal faces so a sprite inside the
+        passage is not treated as if it stood behind the whole deck.
+        """
+        eye=.5+self.player_z
+        def project(height,d):
+            return horizon+vertical_projection_offset(eye-height,d,zoom)
+        top,bottom=project(BRIDGE_TOP,depth),project(BRIDGE_BOTTOM,depth)
+        theme=self.level.get("theme") or {}
+        base=(theme.get("walls") or {}).get("3",WALL_COLORS["3"])
+        shade=max(.24,min(1.,1.08-depth/16))*(.82 if side else 1.)
+        face=tuple(min(255,int(c*shade)) for c in base)
+        cap=tuple(min(255,int(c*shade*(1.25 if eye>BRIDGE_TOP else .60))) for c in base)
+        def paint(a,b,d,color):
+            lo,hi=max(0,min(a,b)),min(RENDER_HEIGHT,max(a,b))
+            if hi>lo:
+                surface.fill(color,(column,lo,1,hi-lo))
+                covers.append((d,lo,hi))
+        if eye>BRIDGE_TOP or eye<BRIDGE_BOTTOM:
+            plane=BRIDGE_TOP if eye>BRIDGE_TOP else BRIDGE_BOTTOM
+            # Eight bands, far to near. Depth is conservative within each band.
+            for i in range(7,-1,-1):
+                a=depth+(end_depth-depth)*i/8
+                b=depth+(end_depth-depth)*(i+1)/8
+                paint(project(plane,a),project(plane,b),a,cap)
+        paint(top,bottom+1,depth,face)
+
+    def visible_column_spans(self, column, depth, top, bottom):
+        """Visible half-open screen intervals after full walls and low cover."""
+        if not 0 <= column < RENDER_WIDTH or depth >= self._z_buffer[column]+.06:
+            return []
+        lo, hi = max(0, top), min(RENDER_HEIGHT,bottom)
+        if hi <= lo:
+            return []
+        spans = [(lo,hi)]
+        for wall_depth,a,b in self._cover_spans[column]:
+            if depth < wall_depth+.06:
+                continue
+            next_spans = []
+            for start,end in spans:
+                if b <= start or a >= end:
+                    next_spans.append((start,end))
+                else:
+                    if start < a: next_spans.append((start,a))
+                    if b < end: next_spans.append((b,end))
+            spans = next_spans
+        return spans
 
     def _font(self, size, bold=False):
         key = (int(size), bool(bold))
@@ -1191,15 +1489,11 @@ class DeadMansHandGame:
             screen_x = left_x + sx
             if screen_x < 0 or screen_x >= RENDER_WIDTH:
                 continue
-            if corrected >= self._z_buffer[screen_x] + 0.06:
-                continue
-            self.render_surface.blit(
-                sprite,
-                (screen_x, top_y),
-                area=pygame.Rect(sx, 0, 1, sprite.get_height()),
-            )
+            for lo, hi in self.visible_column_spans(screen_x, corrected, top_y, top_y+sprite.get_height()):
+                self.render_surface.blit(sprite, (screen_x, lo),
+                    area=pygame.Rect(sx, lo-top_y, 1, hi-lo))
 
-        if enemy.hp < enemy.max_hp and 0 <= center_x < RENDER_WIDTH:
+        if enemy.hp < enemy.max_hp and self.visible_column_spans(center_x, corrected, top_y, top_y+1):
             bar_w = max(18, min(48, width))
             ratio = max(0.0, enemy.hp / enemy.max_hp)
             bx = center_x - bar_w // 2
@@ -1289,7 +1583,7 @@ class DeadMansHandGame:
         top_y = bottom_y - base_height
         left_x = center_x - draw_width // 2
 
-        center_visible = 0 <= center_x < RENDER_WIDTH and corrected < self._z_buffer[center_x] + 0.04
+        center_visible = bool(self.visible_column_spans(center_x, corrected, bottom_y-2, bottom_y+1))
         if center_visible:
             accent = POWERUP_COLORS.get(pickup.pickup_type, (223, 178, 66))
             glow_w = max(18, int(draw_width * 0.78))
@@ -1304,13 +1598,9 @@ class DeadMansHandGame:
             screen_x = left_x + sx
             if screen_x < 0 or screen_x >= RENDER_WIDTH:
                 continue
-            if corrected >= self._z_buffer[screen_x] + 0.06:
-                continue
-            self.render_surface.blit(
-                sprite,
-                (screen_x, top_y),
-                area=pygame.Rect(sx, 0, 1, sprite.get_height()),
-            )
+            for lo, hi in self.visible_column_spans(screen_x, corrected, top_y, top_y+sprite.get_height()):
+                self.render_surface.blit(sprite, (screen_x, lo),
+                    area=pygame.Rect(sx, lo-top_y, 1, hi-lo))
 
     def _load_weapon_icon(self, weapon_id):
         cfg = WEAPON_DEFINITIONS.get(weapon_id, {})

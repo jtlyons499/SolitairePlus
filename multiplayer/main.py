@@ -225,7 +225,9 @@ def main():
         # Update and render
         # --------------------------------------------------------------
         if pvp_mode is not None:
-            pvp_mode.update(min(0.05, max(0.0, clock.get_time() / 1000.0)))
+            dmh_dt=min(0.05, max(0.0, clock.get_time() / 1000.0))
+            pvp_mode.update(dmh_dt)
+            pvp_mode.update_environment_audio(dmh_dt, options.values["volume"]/100 if options.values["sound"] else 0.)
             pvp_mode.draw(canvas, mouse)
             # Same font the duel used for its own toast before the toast moved here.
             duel_toast.sync(pvp_mode)

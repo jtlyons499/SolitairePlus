@@ -10,6 +10,16 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+- Dead Man's Hand: traversable bridge decks and passages, slab-aware shots and sprite occlusion, overhead collision and footsteps on both layers; room protocol 12.
+
+- DMH: optional distance-based footsteps, landing sounds, arena ambience, and weather audio.
+
+- Dead Man's Hand: vertical mouse look, pitch-aware wall and billboard projection, elevated aiming, and additional multiplayer elevation checks.
+
+- Dead Man's Hand: walkable raised cover, sloped ramps, gravity-driven drops and elevation-aware room poses.
+
+- Dead Man's Hand: variable-height solid cover, layered wall rendering and height-aware shot obstruction; O.K. Corral now features low barricades.
+
 - Dead Man's Hand multiplayer: host-selected clear, rain, snow and fog environments, optional weather-specific skyboxes, cached screen-space precipitation and room protocol 8.
 
 - Dead Man's Hand multiplayer: optional team and weapon-specific PNG player sprites with idle, walking, firing, hurt and death poses; procedural fallback and cached artwork.
