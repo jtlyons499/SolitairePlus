@@ -34,6 +34,9 @@ from solitaireplus.games.dead_mans_hand.levels import (
     map_size,
     normalize_angle,
     wall_at,
+    COVER_HEIGHTS, shot_line_clear, floor_height, traversal_clear,
+    clamp_pitch, pitch_offset, aimed_shot_clear,
+    bridge_body_clear, bridge_segment_clear, arena_extra_height,
 )
 from solitaireplus.games.dead_mans_hand.game import (
     ADS_TRANSITION_SPEED,
@@ -44,6 +47,7 @@ from solitaireplus.games.dead_mans_hand.game import (
     DeadMansHandGame,
     vertical_projection_offset,
 )
+from solitaireplus.games.dead_mans_hand import game as dmh_game_module
 from solitaireplus.games.dead_mans_hand.weapons import WEAPON_DEFINITIONS
 from solitaireplus.ui import text as ui_text
 
@@ -110,11 +114,16 @@ def _pose_fields(raw, level):
     weapon = raw.get("weapon")
     if None in (x, y, angle, z, ads) or not isinstance(weapon, str) or weapon not in PVP_DAMAGE:
         return None
-    if wall_at(level, x, y):
+    pitch = _num(raw.get("pitch",0.0),-math.inf,math.inf)
+    if pitch is None:
+        return None
+    ground=floor_height(level,x,y,z)
+    if not math.isfinite(ground) or z < ground-.001 or not bridge_body_clear(level,x,y,z):
         return None
     return {
-        "x": x, "y": y, "z": min(MAX_POSE_Z, max(0.0, z)), "angle": normalize_angle(angle),
+        "x": x, "y": y, "z": min(MAX_POSE_Z + arena_extra_height(level), max(ground, z)), "angle": normalize_angle(angle),
         "weapon": weapon, "ads": min(1.0, max(0.0, ads)), "dead": bool(raw.get("dead", False)),
+        **({"pitch":clamp_pitch(pitch)} if "pitch" in raw else {}),
     }
 
 
@@ -190,7 +199,7 @@ def dmh_animation_frame(dead, hurt, muzzle, moving, phase):
     return "idle"
 
 
-def remote_projection(distance, delta, current_fov, player_z=0.0, remote_z=0.0, bob=0.0):
+def remote_projection(distance, delta, current_fov, player_z=0.0, remote_z=0.0, bob=0.0, pitch=0.0):
     """Use the wall renderer's depth and ADS scale, with bounded allocation size."""
     if distance <= .04 or abs(delta) >= math.pi / 2:
         return None
@@ -199,7 +208,7 @@ def remote_projection(distance, delta, current_fov, player_z=0.0, remote_z=0.0, 
     height = max(1, min(RENDER_HEIGHT * 3, round(RENDER_HEIGHT * .62 / depth * zoom)))
     width = max(1, round(height * .60))
     cx = round((.5 + delta / current_fov) * (RENDER_WIDTH - 1))
-    horizon = RENDER_HEIGHT // 2 + round(bob)
+    horizon = RENDER_HEIGHT // 2 + round(bob) + pitch_offset(pitch,current_fov)
     floor_drop = min(RENDER_HEIGHT * 3 // 2, round(RENDER_HEIGHT * .46 / depth * zoom))
     bottom = horizon + floor_drop + vertical_projection_offset(player_z - remote_z, depth, zoom)
     return depth, cx, width, height, bottom
@@ -216,7 +225,7 @@ def draw_arena_preview(surface, rect, level, spawns=None):
     colors = level.get("theme", {}).get("walls", {})
     for y, row in enumerate(rows):
         for x, material in enumerate(row):
-            color = (46, 59, 54) if material == "." else colors.get(material, (105, 105, 105))
+            color = (46, 59, 54) if material == "." else (185,145,87) if material in COVER_HEIGHTS else colors.get(material, (105, 105, 105))
             pygame.draw.rect(surface, color, (left + x*cell, top + y*cell, cell, cell))
     colors = ((95, 169, 250), (245, 105, 85), (248, 215, 109),
               (130, 215, 151), (203, 151, 244), (240, 159, 99))
@@ -244,9 +253,11 @@ def _shot_hits(level, shooter, target):
         tx, ty = float(target.get("x", 0)), float(target.get("y", 0))
         aim = float(shooter.get("angle", 0))
         target_z = float(target.get("z", 0))
+        shooter_z = float(shooter.get("z", 0))
+        pitch = float(shooter.get("pitch",0))
     except (OverflowError, TypeError, ValueError):
         return False
-    if not all(math.isfinite(value) for value in (sx, sy, tx, ty, aim, target_z)):
+    if not all(math.isfinite(value) for value in (sx, sy, tx, ty, aim, target_z, shooter_z, pitch)):
         return False
     distance = math.hypot(tx - sx, ty - sy)
     if distance <= .05 or distance > 24:
@@ -256,10 +267,15 @@ def _shot_hits(level, shooter, target):
     angular_radius = min(.16, .30 / max(.7, distance))
     if abs(delta) > angular_radius:
         return False
-    if not _los(level, sx, sy, tx, ty):
+    # Explicit modern pitch uses the actual vertical ray. Legacy no-pitch
+    # poses retain their old targeting rule for compatibility.
+    if "pitch" in shooter and "pitch" in target:
+        return aimed_shot_clear(level,sx,sy,shooter_z,aim,pitch,tx,ty,target_z,target_z+.62/.92)
+    # Preserve existing horizontal aim rules while testing cover height.
+    if not shot_line_clear(level, sx, sy, tx, ty, .5+shooter_z, .5+target_z):
         return False
     # A high jump can move the target above a chest-level hitscan.
-    if target_z > .72 and distance < 3.0:
+    if target_z-floor_height(level,tx,ty,target_z) > .72 and distance < 3.0:
         return False
     return True
 
@@ -344,6 +360,7 @@ class PvPGame(DeadMansHandGame):
         x, y, angle = self.spawns[self.side]
         self.player_x, self.player_y, self.player_angle = float(x), float(y), float(angle)
         self.player_z = 0.0
+        self.player_pitch = 0.0
         self.jump_velocity = 0.0
         self.health = 100
         self.shield = 0
@@ -374,6 +391,7 @@ class PvPGame(DeadMansHandGame):
         return {
             "x": round(self.player_x, 4), "y": round(self.player_y, 4),
             "angle": round(self.player_angle, 5), "z": round(self.player_z, 4),
+            "pitch": round(getattr(self,"player_pitch",0.0),5),
             "weapon": self.current_weapon_id, "ads": round(self.ads_blend, 3),
             "dead": bool(self.game_over),
         }
@@ -419,7 +437,7 @@ class PvPGame(DeadMansHandGame):
         current_angle = float(self.remote.get("angle", target.get("angle", 0.0)))
         wanted_angle = float(target.get("angle", current_angle))
         self.remote["angle"] = normalize_angle(current_angle + normalize_angle(wanted_angle - current_angle) * blend)
-        for key in ("weapon", "ads", "dead", "health", "protected", "respawn"):
+        for key in ("weapon", "ads", "dead", "health", "protected", "respawn", "pitch"):
             if key in target:
                 self.remote[key] = target[key]
 
@@ -441,6 +459,7 @@ class PvPGame(DeadMansHandGame):
             "weapon": self.current_weapon_id,
             "x": self.player_x, "y": self.player_y, "z": self.player_z,
             "angle": self.player_angle,
+            "pitch": getattr(self,"player_pitch",0.0),
         })
         return True
 
@@ -480,14 +499,10 @@ class PvPGame(DeadMansHandGame):
             return
 
         jump_down = bool(keys[pygame.K_SPACE])
-        if jump_down and not self._jump_key_was_down and self.player_z <= .001:
+        if jump_down and not self._jump_key_was_down and self.player_z <= self.ground_elevation()+.001 and self.jump_velocity <= 0:
             self.jump_velocity = JUMP_IMPULSE
         self._jump_key_was_down = jump_down
-        if self.player_z > 0 or self.jump_velocity > 0:
-            self.jump_velocity -= JUMP_GRAVITY * dt
-            self.player_z += self.jump_velocity * dt
-            if self.player_z <= 0:
-                self.player_z = 0; self.jump_velocity = 0
+        self._step_elevation(dt)
 
         turn = (1 if keys[pygame.K_RIGHT] else 0) - (1 if keys[pygame.K_LEFT] else 0)
         self.player_angle = normalize_angle(self.player_angle + turn * self.TURN_SPEED * dt)
@@ -588,14 +603,14 @@ class PvPGame(DeadMansHandGame):
             return
         delta = normalize_angle(math.atan2(dy, dx) - self.player_angle)
         current_fov = FOV + (float(self.current_weapon_config()["ads_fov"]) - FOV) * self.ads_blend
-        projection = remote_projection(distance, delta, current_fov, self.player_z, float(r.get("z", 0)), self.head_bob_offset)
+        projection = remote_projection(distance, delta, current_fov, self.player_z, float(r.get("z", 0)), self.head_bob_offset, getattr(self,"player_pitch",0.0))
         if projection is None:
             return
         corrected, cx, width, height, bottom = projection
         rect = pygame.Rect(0, 0, width, height)
         rect.midbottom = (cx, bottom)
         visible = [x for x in range(max(0, rect.left), min(RENDER_WIDTH, rect.right))
-                   if corrected < self._z_buffer[x] + .06]
+                   if self.visible_column_spans(x, corrected, rect.top, rect.bottom)]
         if not visible or rect.bottom <= 0 or rect.top >= RENDER_HEIGHT:
             return
         protected = bool(r.get("protected"))
@@ -619,19 +634,22 @@ class PvPGame(DeadMansHandGame):
         while len(self._remote_scaled) > 12:
             self._remote_scaled.popitem(last=False)
         for screen_x in visible:
-            self.render_surface.blit(sprite, (screen_x, rect.top),
-                                     area=pygame.Rect(screen_x - rect.left, 0, 1, rect.height))
+            for lo, hi in self.visible_column_spans(screen_x, corrected, rect.top, rect.bottom):
+                self.render_surface.blit(sprite, (screen_x, lo),
+                    area=pygame.Rect(screen_x-rect.left, lo-rect.top, 1, hi-lo))
         # A partially visible opponent can be drawn around a corner, but its
         # nameplate and muzzle flash must not reveal it through a wall.
-        if dead or cx not in visible:
+        if dead or cx not in visible or not self.visible_column_spans(cx, corrected, rect.top, rect.top+max(1,rect.height//4)):
             return
 
         # Remote muzzle flash makes enemy fire readable without needing new art.
         if self.remote_muzzle_timer > 0.0 and not (custom and custom[0].endswith("_fire.png")):
             flash_x = min(RENDER_WIDTH - 3, rect.right - max(2, rect.width // 8))
             flash_y = rect.top + int(rect.height * .52)
-            pygame.draw.circle(self.render_surface, (255, 226, 93), (flash_x, flash_y), max(2, rect.width // 9))
-            pygame.draw.circle(self.render_surface, (255, 108, 39), (flash_x, flash_y), max(1, rect.width // 15))
+            radius = max(2, rect.width // 9)
+            if self.visible_column_spans(flash_x, corrected, flash_y-radius, flash_y+radius+1) == [(flash_y-radius,flash_y+radius+1)]:
+                pygame.draw.circle(self.render_surface, (255, 226, 93), (flash_x, flash_y), radius)
+                pygame.draw.circle(self.render_surface, (255, 108, 39), (flash_x, flash_y), max(1, rect.width // 15))
 
         # World-space name/health/weapon plate.
         ratio = max(0, min(1, self.remote_health / 100))
@@ -823,7 +841,14 @@ class DeadMansHandPvPMode:
         self.arena_next_rect = pygame.Rect(872, 234, 54, 44)
         self.arena_preview_rect = pygame.Rect(1070, 220, 270, 215)
 
+    def update_environment_audio(self,dt,volume):
+        if not hasattr(self,"_environment_audio"):
+            self._environment_audio=dmh_game_module.DMHEnvironmentAudio()
+        self._environment_audio.update(self.game,dt,volume,
+            bool(self.game and self.peer and self.connected and not self.finished and not self.closed))
+
     def close(self):
+        if hasattr(self,"_environment_audio"): self._environment_audio.stop()
         if self.peer: self.peer.close()
         self.peer = None
         if self.game: self.game.release_mouse()
@@ -874,19 +899,39 @@ class DeadMansHandPvPMode:
         self._guest_shot_weapon = None
 
     def _clean_pose(self, raw, prev, elapsed):
-        """The checked guest pose, or None to ignore the message.
-
-        prev is the last accepted pose (or where the host last placed the guest:
-        its spawn at the start and after each respawn); a pose further from it
-        than walking speed allows in elapsed seconds is refused.
-        """
+        """Validate guest movement and elevation."""
         pose = _pose_fields(raw, self.game.level)
         if pose is None:
             return None
+
+        ground = floor_height(self.game.level, pose["x"], pose["y"], pose["z"])
+        ceiling = ground + MAX_POSE_Z
+
         if prev is not None:
-            limit = DeadMansHandGame.MOVE_SPEED * max(0.0, elapsed) * MOVE_SLACK_FACTOR + MOVE_SLACK_TILES
-            if math.hypot(pose["x"] - float(prev["x"]), pose["y"] - float(prev["y"])) > limit:
+            previous_ground = floor_height(self.game.level, prev["x"], prev["y"], prev["z"])
+            ceiling = max(
+                ceiling,
+                previous_ground + MAX_POSE_Z,
+                prev["z"]
+            )
+
+            limit = (
+                    DeadMansHandGame.MOVE_SPEED
+                    * max(0.0, elapsed)
+                    * MOVE_SLACK_FACTOR
+                    + MOVE_SLACK_TILES
+            )
+
+            if math.hypot(
+                    pose["x"] - float(prev["x"]),
+                    pose["y"] - float(prev["y"])
+            ) > limit:
                 return None
+
+        pose["z"] = min(pose["z"], ceiling)
+        if prev is not None and not bridge_segment_clear(self.game.level,
+                prev["x"],prev["y"],prev["z"],pose["x"],pose["y"],pose["z"]):
+            return None
         return pose
 
     def _clean_shot(self, raw):
@@ -899,6 +944,11 @@ class DeadMansHandPvPMode:
         shot = _pose_fields(raw, self.game.level)
         anchor = self.remote_pose
         if shot is None or anchor is None:
+            return None
+        if abs(shot["z"]-anchor["z"]) > .30:
+            return None
+        if not bridge_segment_clear(self.game.level,anchor["x"],anchor["y"],anchor["z"],
+                                    shot["x"],shot["y"],shot["z"]):
             return None
         if math.hypot(shot["x"] - float(anchor["x"]), shot["y"] - float(anchor["y"])) > SHOT_ORIGIN_TILES:
             return None
@@ -1044,7 +1094,7 @@ class DeadMansHandPvPMode:
 
         shooter = self.game.local_pose() if shooter_side == 0 else dict(self.remote_pose or {})
         # Use the firing event's origin/angle so host validation is not shifted by the next pose packet.
-        shooter.update({k: shot[k] for k in ("x", "y", "z", "angle", "weapon") if k in shot})
+        shooter.update({k: shot[k] for k in ("x", "y", "z", "angle", "weapon", "pitch") if k in shot})
         target = dict(self.remote_pose or {}) if target_side == 1 else self.game.local_pose()
         target["dead"] = target_auth["health"] <= 0
         if not _shot_hits(self.game.level, shooter, target):
@@ -1336,7 +1386,7 @@ class DeadMansHandPvPMode:
                 self.game.capture_mouse(force=True)
             elif event.type == pygame.ACTIVEEVENT and getattr(event, "gain", 0) and getattr(event, "state", 0):
                 self.game.capture_mouse(force=True)
-            elif event.type == pygame.MOUSEMOTION: self.game.handle_mouse_motion(event.rel[0])
+            elif event.type == pygame.MOUSEMOTION: self.game.handle_mouse_motion(*event.rel)
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1: self.game.set_trigger_held(True); self.game.fire()
                 elif event.button == 3: self.game.set_aiming(True)
@@ -1414,7 +1464,7 @@ SPAWN_STATE = {
 # ================================================================
 import random as _hill_random
 
-DMH_ROOM_PROTOCOL = 8
+DMH_ROOM_PROTOCOL = 12
 ROOM_SHIELD_MAX = 100
 DMH_MODES = ("ffa", "tdm", "ffa_one", "tdm_one", "koth", "koth_team")
 DMH_TEAMS = ("tdm", "tdm_one", "koth_team")
@@ -1882,9 +1932,12 @@ class DMHRoomAuthority:
         if pose is None or pose["dead"] or self.settings["weapon"] not in ("all",pose["weapon"]):
             return False
         previous = row["pose"]
+        ground = floor_height(self.level,pose["x"],pose["y"],pose["z"])
+        old_ground = floor_height(self.level,previous["x"],previous["y"],previous["z"])
+        pose["z"] = min(pose["z"],max(ground+MAX_POSE_Z,old_ground+MAX_POSE_Z,previous["z"]))
         speed = DeadMansHandGame.MOVE_SPEED * (DeadMansHandGame.SPRINT_MULTIPLIER if self.settings["sprint"] and pose["ads"] < .1 else 1.0)
         limit = speed * max(0.0, now-row["pose_at"]) * MOVE_SLACK_FACTOR + MOVE_SLACK_TILES
-        if not _los(self.level, previous["x"], previous["y"], pose["x"], pose["y"]):
+        if not traversal_clear(self.level, previous["x"], previous["y"], previous["z"], pose["x"], pose["y"], pose["z"]):
             return False
         if math.hypot(pose["x"]-previous["x"], pose["y"]-previous["y"]) > limit:
             return False
@@ -1902,9 +1955,11 @@ class DMHRoomAuthority:
         if shot is None or shot["dead"] or self.settings["weapon"] not in ("all",shot["weapon"]):
             return False
         anchor = row["pose"]
+        if abs(shot["z"]-anchor["z"]) > .30:
+            return False
         if math.hypot(shot["x"]-anchor["x"], shot["y"]-anchor["y"]) > SHOT_ORIGIN_TILES:
             return False
-        if not _los(self.level, anchor["x"], anchor["y"], shot["x"], shot["y"]):
+        if not traversal_clear(self.level, anchor["x"], anchor["y"], anchor["z"], shot["x"], shot["y"], shot["z"]):
             return False
         if row["shot_at"] is not None:
             refill = max(0.0, now-row["shot_at"]) / _shot_cooldown(row["shot_weapon"])
@@ -2463,7 +2518,7 @@ class DMHRoomGame(PvPGame):
                 if depth<=.055 or abs(delta)>fov/2: continue
                 sx=round((.5+delta/fov)*(RENDER_WIDTH-1))
                 sy=horizon+round(RENDER_HEIGHT*.46/depth*FOV/max(.001,fov))+vertical_projection_offset(self.player_z,depth,FOV/max(.001,fov))
-                if 0<=sx<RENDER_WIDTH and 0<=sy<RENDER_HEIGHT and depth<self._z_buffer[sx]+.06:
+                if self.visible_column_spans(sx, depth, sy-3, sy+4) == [(sy-3,sy+4)]:
                     # Dense ground ribbon; each column still obeys wall depth.
                     pygame.draw.circle(self.render_surface,(177,99,22),(sx,sy),3)
                     pygame.draw.circle(self.render_surface,(255,204,61),(sx,sy),2)
@@ -2471,7 +2526,7 @@ class DMHRoomGame(PvPGame):
 
     def draw(self,target):
         # Spectate a surviving player from their camera without mutating local input pose.
-        saved=(self.player_x,self.player_y,self.player_angle,self.player_z,self.ads_blend)
+        saved=(self.player_x,self.player_y,self.player_angle,self.player_z,self.ads_blend,getattr(self,"player_pitch",0.0))
         spectator=None
         if self.spectator_active():
             self.cycle_spectator()
@@ -2479,6 +2534,7 @@ class DMHRoomGame(PvPGame):
             if record:
                 spectator=record["pose"]
                 self.player_x,self.player_y,self.player_angle,self.player_z,self.ads_blend=(spectator[k] for k in ("x","y","angle","z","ads"))
+                self.player_pitch=spectator.get("pitch",0.0)
         try:
             self._room_nameplates.clear()
             self._render_world(); self._draw_hill(); self._render_remote(); self._render_weather()
@@ -2492,7 +2548,7 @@ class DMHRoomGame(PvPGame):
                 dmh_text(target,self._font(32,True),"SPECTATING  /  "+spectator["name"] if spectator else "ELIMINATED",(center-284,134,568,40),DMH_GOLD,"center")
                 dmh_text(target,self._font(24,False),"Q / E: Previous / next player" if spectator else "Waiting for next round",(center-284,176,568,30),DMH_IVORY,"center")
         finally:
-            self.player_x,self.player_y,self.player_angle,self.player_z,self.ads_blend=saved
+            self.player_x,self.player_y,self.player_angle,self.player_z,self.ads_blend,self.player_pitch=saved
 
     def _draw_room_nameplates(self,target):
         w,h=target.get_size()

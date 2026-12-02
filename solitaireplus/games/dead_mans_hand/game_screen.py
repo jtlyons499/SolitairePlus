@@ -21,6 +21,7 @@ def start_dead_mans_hand(return_state=None):
 
 
 def exit_dead_mans_hand():
+    dead_mans_hand_game.environment_audio.stop()
     dead_mans_hand_game.release_mouse()
     state.current_state = state.dead_mans_hand_return_state or state_names.STATE_DEBUG_MENU
 
@@ -40,7 +41,7 @@ def handle_event(event):
             else:
                 dead_mans_hand_game.start_reload()
     elif event.type == pygame.MOUSEMOTION:
-        dead_mans_hand_game.handle_mouse_motion(event.rel[0])
+        dead_mans_hand_game.handle_mouse_motion(*event.rel)
     elif event.type == pygame.MOUSEWHEEL:
         dead_mans_hand_game.cycle_weapon(1 if event.y < 0 else -1)
     elif event.type == pygame.MOUSEBUTTONDOWN:
@@ -65,6 +66,8 @@ def draw():
 
     dead_mans_hand_dt = min(0.05, max(0.0, window.clock.get_time() / 1000.0))
     dead_mans_hand_game.update(dead_mans_hand_dt, pygame.key.get_pressed())
+    dead_mans_hand_game.environment_audio.update(dead_mans_hand_game, dead_mans_hand_dt, sounds.audio.sfx_volume,
+                              not dead_mans_hand_game.prototype_complete and not dead_mans_hand_game.game_over)
     for dmh_sound_event in dead_mans_hand_game.pop_sound_events():
         sound_name = {
             "pistol_shot": "dead_mans_hand_pistol_shot",
