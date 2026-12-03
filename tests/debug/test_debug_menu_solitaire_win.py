@@ -1,4 +1,4 @@
-"""D1 (complete): the F10 debug menu's 'Win this Solitaire round' button.
+"""D1 (complete): the F10 debug menu's 'Win Current Solitaire Round' button.
 
 The designer's instant win used to be the F8 key at the Solitaire table (Phase 4 removed the key
 and kept its body as games.solitaire.screen.instant_win_round()). The F10 menu now has a button
@@ -23,7 +23,7 @@ from solitaireplus.debug import menu, menu_screen
 from solitaireplus.games.solitaire import screen as solitaire_screen
 from solitaireplus.games.solitaire.rules import Game
 
-LABEL = 'Win this Solitaire round'
+LABEL = 'Win Current Solitaire Round'
 OLD_F8_SUMMARY = {
     'moves': 112,
     'elapsed_seconds': 387,

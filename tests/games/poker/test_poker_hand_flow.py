@@ -701,7 +701,7 @@ class HoldemScreenAfterFoldTests(unittest.TestCase):
             setattr(state, "texas_holdem_" + name, 0)
         state.texas_holdem_starting_stack = 1000
         state.texas_holdem_last_processed_showdown_hand = 0
-        for name, value in (("post_texas_holdem_chat", lambda entry: None),
+        for name, value in (("post_texas_holdem_chat", lambda entry, trigger=None: None),
                             ("generate_npc_action_chat", lambda game, index: None)):
             patcher = mock.patch.object(holdem_screen, name, value)
             patcher.start()

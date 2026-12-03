@@ -1,6 +1,8 @@
 """The career calendar: days, weeks, the schedule and moving to the next day (moved out of legacy.py)."""
 import random
+from solitaireplus.career import dmh_schedule
 from solitaireplus.career.alien_night import refresh_adventure_schedule
+from solitaireplus.career import poker_playoffs
 from solitaireplus.app import state
 from solitaireplus.app.lazy import lazy
 leaderboard_engine = lazy("solitaireplus.career.leaderboard_engine")
@@ -20,7 +22,7 @@ CAREER_WEEKDAY_NAMES = [
 ]
 
 
-def get_career_work_activity_name():
+def get_career_work_activity_name(rng=None):
 
     activities = (
         night.CAREER_WORK_ACTIVITIES.get(
@@ -31,7 +33,7 @@ def get_career_work_activity_name():
     if not activities:
         return "Go to Work"
 
-    return random.choice(
+    return (rng or random).choice(
         activities
     )
 
@@ -137,7 +139,11 @@ def reset_career_hub_runtime():
     table.game.clear_challenge()
 
 
-def build_default_career_schedule():
+def build_default_career_schedule(year=None, month=None, day=None):
+    year = state.career_year if year is None else year
+    month = state.career_month if month is None else month
+    day = state.career_day_of_month if day is None else day
+    rng = random.Random(year * 12 + month + 83017)
     schedule = []
     challenge_index = 0
     card_event_index = 0
@@ -149,7 +155,7 @@ def build_default_career_schedule():
     monthly_challenges = []
     while len(monthly_challenges) < 6:
         cycle = list(night.CAREER_CHALLENGES)
-        random.shuffle(cycle)
+        rng.shuffle(cycle)
         monthly_challenges.extend(cycle)
     monthly_challenges = monthly_challenges[:6]
 
@@ -164,7 +170,7 @@ def build_default_career_schedule():
             night.CAREER_ACTIVITY_NICHE_NIGHT,
             night.CAREER_ACTIVITY_ARCADE_NIGHT,
         ]
-        random.shuffle(half_events)
+        rng.shuffle(half_events)
         monthly_card_events.extend(half_events)
 
     monthly_public_events = [
@@ -173,7 +179,7 @@ def build_default_career_schedule():
         {"title": "Head-to-Head", "event_id": "head_to_head_01"},
         {"title": "Bigfoot Night", "event_id": "bigfoot_night"},
     ]
-    random.shuffle(monthly_public_events)
+    rng.shuffle(monthly_public_events)
 
     half_patterns = (
         (
@@ -221,7 +227,7 @@ def build_default_career_schedule():
                 entry["title"] = "Play Solitaire"
 
             elif activity_type == night.CAREER_ACTIVITY_WORK:
-                entry["title"] = get_career_work_activity_name()
+                entry["title"] = get_career_work_activity_name(rng)
 
             elif activity_type == night.CAREER_ACTIVITY_CHALLENGE:
                 challenge = monthly_challenges[challenge_index]
@@ -247,13 +253,15 @@ def build_default_career_schedule():
                 entry["game_ids"] = night.CAREER_EVENT_GAMES[activity_type].copy()
 
                 if activity_type == night.CAREER_ACTIVITY_POKER_NIGHT:
-                    entry["high_stakes_game_id"] = random.choice(
+                    entry["high_stakes_game_id"] = rng.choice(
                         entry["game_ids"]
                     ) if entry["game_ids"] else None
 
             schedule.append(entry)
 
     refresh_adventure_schedule(schedule, state.career_bigfoot_story, state.career_alien_story)
+    poker_playoffs.schedule_playoffs(schedule, year, month, day, state.career_poker_playoffs)
+    dmh_schedule.schedule_dmh(schedule, night.CAREER_ACTIVITY_CHALLENGE)
     return schedule
 
 def ensure_career_schedule():
@@ -267,6 +275,8 @@ def ensure_career_schedule():
     if len(state.career_current_schedule) == 15:
         second_half = build_default_career_schedule()[15:30]
         state.career_current_schedule.extend(second_half)
+    poker_playoffs.schedule_playoffs(state.career_current_schedule, state.career_year, state.career_month, state.career_day_of_month, state.career_poker_playoffs)
+    dmh_schedule.schedule_dmh(state.career_current_schedule, night.CAREER_ACTIVITY_CHALLENGE, state.career_day_of_month)
 
 
 def get_current_career_activity_index():

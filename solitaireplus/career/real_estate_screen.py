@@ -47,7 +47,7 @@ CAREER_RESIDENCES = {
             "Tableau Towers",
 
         "price":
-            1500,
+            3000,
 
         "image":
             str(paths.asset("career/residences/towers.png")),
@@ -58,7 +58,7 @@ CAREER_RESIDENCES = {
             "Sorcerer's Summit",
 
         "price":
-            4000,
+            8000,
 
         "image":
             str(paths.asset("career/residences/summit.png")),
@@ -69,7 +69,7 @@ CAREER_RESIDENCES = {
             "Heliyacht",
 
         "price":
-            10000,
+            25000,
 
         "image":
             str(paths.asset("career/residences/heliyacht.png")),
@@ -80,7 +80,7 @@ CAREER_RESIDENCES = {
             "Card Castle",
 
         "price":
-            25000,
+            70000,
 
         "image":
             str(paths.asset("career/residences/card_castle.png")),

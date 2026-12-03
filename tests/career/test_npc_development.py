@@ -12,6 +12,8 @@ from unittest.mock import patch
 from types import SimpleNamespace
 
 from solitaireplus.profile import saves as profiles
+from solitaireplus.career import poker_playoffs
+from solitaireplus.games.poker import career_holdem_preferences
 from solitaireplus.npc import manager as npc_manager
 from solitaireplus.profile.achievements import normalize_achievement_state
 from solitaireplus.career.fans import clamp_fans, normalize_fan_trend
@@ -277,7 +279,7 @@ class MainIntegrationTests(unittest.TestCase):
         game.set_deal_mode = lambda mode: setattr(game, "deal_mode", mode)
         env = main_functions(("apply_profile_save_data", "build_profile_save_data",
                               "sync_career_npc_runtime_state"), dict(
-            copy=copy, normalize_story=normalize_story, reconcile_story_cosmetics=reconcile_story_cosmetics, game=game, score_four_game=SimpleNamespace(layout="compact"), store_event_progress=store_event_progress, make_default_profile=profiles.make_default_profile,
+            copy=copy, poker_playoffs=poker_playoffs, holdem_preferences_store=career_holdem_preferences, normalize_story=normalize_story, reconcile_story_cosmetics=reconcile_story_cosmetics, game=game, score_four_game=SimpleNamespace(layout="compact"), store_event_progress=store_event_progress, make_default_profile=profiles.make_default_profile,
             avatar_bases=["base_01"], avatar_eyes=["eyes_01"], avatar_hair=["hair_01"],
             avatar_tops=["top_01"], avatar_glasses=[], favorite_suit_options=["Hearts"],
             cursor_runtime_surfaces={"cursor": None}, cursor_cosmetics={"cursor": {}}, REWARD_CURSOR_IDS=set(), unlocked_cursors={"cursor"},
@@ -289,7 +291,11 @@ class MainIntegrationTests(unittest.TestCase):
             sync_selected_cosmetics=lambda: None, apply_selected_cursor=lambda: None,
             BASE_NPCS=npc_manager.BASE_NPCS, ensure_career_world=ensure_career_world,
             sync_npc_runtime_state=npc_manager.sync_npc_runtime_state))
-        env["apply_profile_save_data"](profile)
+        with patch.object(career_holdem_preferences, "state", env["state"]):
+            env["apply_profile_save_data"](profile)
+        self.assertEqual(env["career_poker_playoffs"], poker_playoffs.normalize_progress(profile["career"].get("poker_playoffs")))
+        self.assertEqual(env["career_holdem_preferences"], career_holdem_preferences.normalize(profile["career"].get("holdem_preferences")))
+        self.assertEqual(env["holdem_table_speed"], env["career_holdem_preferences"]["speed"])
         self.assertEqual(env["career_npc_world"]["started_month"], month_index(2045, 9))
         self.assertEqual(env["career_leaderboard_state"][npc["id"]]["age"], 71)
         self.assertEqual(env["score_four_game"].layout, "wide")
@@ -299,6 +305,8 @@ class MainIntegrationTests(unittest.TestCase):
         self.assertEqual(saved["cryptid_creatures"], env["cryptid_collection_state"])
         self.assertEqual(saved["profile_version"], profiles.PROFILE_VERSION)
         self.assertEqual(saved["career"]["cash"], 23549)
+        self.assertEqual(saved["career"]["poker_playoffs"], env["career_poker_playoffs"])
+        self.assertEqual(saved["career"]["holdem_preferences"], env["career_holdem_preferences"])
         self.assertEqual(saved["identity"], profile["identity"])
         self.assertEqual(saved["career"]["npc_world"], env["career_npc_world"])
         env["career_leaderboard_state"][npc["id"]]["age"] = 72
@@ -366,4 +374,3 @@ class MainIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

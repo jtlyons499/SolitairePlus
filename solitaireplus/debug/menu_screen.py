@@ -100,6 +100,15 @@ def handle_event(event):
         # Every button that launches a game, night or career screen ends a running Free Play
         # sandbox first, so no later Career save (hub actions, the event select's Return...)
         # writes the sandbox cash (B21). The menu's own controls and Close keep the sandbox.
+        from solitaireplus.games.poker import holdem_screen
+        practice_active = getattr(holdem_screen.texas_holdem_game, "playoff_debug_context", None) is not None
+        if practice_active and debug_action != ACTION_CLOSE and not is_minigame_category_action(debug_action):
+            show_debug_message("Close F10 and finish the practice round first.")
+            return
+        if isinstance(debug_action, str) and debug_action.startswith("playoff_practice_"):
+            if state.debug_previous_state not in (state_names.STATE_MENU, state_names.STATE_CAREER_HUB):
+                show_debug_message("Open Playoffs practice from Main Menu or Career Hub.")
+                return
         if debug_action in DEBUG_LAUNCH_ACTIONS:
             actions.debug_end_free_play_sandbox()
 
@@ -225,6 +234,10 @@ def handle_event(event):
             sounds.audio.play_sound("button_click")
             actions.debug_open_suit_snake()
 
+        elif debug_action in ("dmh_Easy", "dmh_Medium", "dmh_Hard", "dmh_Nightmare"):
+            sounds.audio.play_sound("button_click")
+            game_screen.start_dead_mans_hand(return_state=state_names.STATE_DEBUG_MENU, difficulty_name=debug_action[4:])
+
         elif debug_action == ACTION_DEAD_MANS_HAND:
             sounds.audio.play_sound("button_click")
             game_screen.start_dead_mans_hand(return_state=state_names.STATE_DEBUG_MENU)
@@ -276,6 +289,11 @@ def handle_event(event):
                 show_debug_message("Add cash to play")
             else:
                 actions.debug_open_horse_races()
+
+        elif isinstance(debug_action, str) and debug_action.startswith("playoff_practice_"):
+            sounds.audio.play_sound("button_click")
+            if not holdem_screen.start_debug_poker_playoffs(int(debug_action.rsplit("_", 1)[1])):
+                show_debug_message("Playoffs practice unavailable.")
 
         elif debug_action == ACTION_TEXAS_HOLDEM:
             sounds.audio.play_sound("button_click")

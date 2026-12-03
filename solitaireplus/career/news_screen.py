@@ -331,6 +331,25 @@ def draw_career_news():
             2
         )
 
+        body = item.get("body", "")
+        if isinstance(body, str) and body.startswith("PLAYOFFS_STANDINGS_V1\n"):
+            lines = body.splitlines()[1:]
+            def compact(value, y, size, color=(20, 20, 20), bold=False):
+                font = ui_text.get_font(['arial', 'dejavusans'], size, bold=bold, sysfont=True)
+                while font.size(value)[0] > rect.width - 20 and size > 10:
+                    size -= 1
+                    font = ui_text.get_font(['arial', 'dejavusans'], size, bold=bold, sysfont=True)
+                image = font.render(value, True, color)
+                window.game_surface.blit(image, (rect.x+10, rect.y+y))
+            compact(get_career_news_date(item), 4, 12, (90,90,90))
+            compact(item.get("headline", "POKER PLAYOFFS"), 17, 17, bold=True)
+            for row_index, row in enumerate(lines[:5]):
+                color = (20,90,38) if row.endswith(" | ADV") else (65,65,65)
+                compact(row, 38+14*row_index, 14, color)
+            if len(lines) > 5:
+                compact(lines[5], 111, 13, bold=True)
+            continue
+
         # ----------------------------------------------
         # Date
         # ----------------------------------------------

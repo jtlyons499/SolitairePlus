@@ -1,0 +1,154 @@
+{
+  "check": {
+    "balanced": [
+      "Taking it easy, {speaker}?",
+      "Love me a check."
+    ],
+    "timid": [
+      "I love Team Check!"
+    ],
+    "unpredictable": [
+      "Oh boy."
+    ]
+  },
+  "call": {
+    "balanced": [
+      "Coming along for the ride?",
+      "Fair enough, {speaker}."
+    ],
+    "aggressive": [
+      "Not much of a challenge."
+    ],
+    "opportunist": [
+      "Interesting call, {speaker}."
+    ],
+    "unpredictable": [
+      "neato neato {speaker}."
+    ]
+  },
+  "bet": {
+    "balanced": [
+      "A development eh",
+      "oooh {speaker}."
+    ],
+    "timid": [
+      "ugh {speaker}"
+    ],
+    "aggressive": [
+      "shoulda bet more {speaker}"
+    ],
+    "escalator": [
+      "ok ill pay attention now"
+    ],
+    "opportunist": [
+      "noted fella"
+    ],
+    "unpredictable": [
+      "whatever you say {speaker}"
+    ]
+  },
+  "raise": {
+    "balanced": [
+      "i see u, {speaker}.",
+      "Quite a raise there."
+    ],
+    "timid": [
+      "ur costing me money {speaker}."
+    ],
+    "aggressive": [
+      "now ur speaking my language {speaker}",
+      "Keep it up {speaker}."
+    ],
+    "escalator": [
+      "u down to tango?"
+    ],
+    "opportunist": [
+      "That spices things up, {speaker}."
+    ],
+    "unpredictable": [
+      "I used to travel with The Beatles before Yoko.",
+      "walalalalalala"
+    ]
+  },
+  "fold": {
+    "balanced": [
+      "Live to see another hand, {speaker}.",
+      "Fair enough."
+    ],
+    "timid": [
+      "No shame in shameful behavior I guess."
+    ],
+    "aggressive": [
+      "Giving up already lol"
+    ],
+    "unpredictable": [
+      "u outta this one eh."
+    ]
+  },
+  "all_in": {
+    "balanced": [
+      "Dang, {speaker}.",
+      "All the marbles?"
+    ],
+    "timid": [
+      "spooky risk to take {speaker}"
+    ],
+    "aggressive": [
+      "h*ck yea {speaker}"
+    ],
+    "opportunist": [
+      "getting my popcorn ready."
+    ],
+    "escalator": [
+      "lets see how this goes {speaker}"
+    ],
+    "unpredictable": [
+      "mom get the camera lol"
+    ]
+  },
+  "showdown": {
+    "balanced": [
+      "Nice one, {speaker}.",
+      "We go again."
+    ],
+    "timid": [
+      "Glad that one is over..."
+    ],
+    "aggressive": [
+      "Coming for you now {speaker}",
+      "Run it back and I win"
+    ],
+    "opportunist": [
+      "I will remember that one."
+    ],
+    "escalator": [
+      "ur name is going on my list"
+    ],
+    "unpredictable": [
+      "I smell burning hair.",
+      "my chair was wobbly thats all {speaker}"
+    ]
+  },
+  "bust": {
+    "balanced": [
+      "Good game, {speaker}.",
+      "See you at the next table {speaker}."
+    ],
+    "timid": [
+      "Ah, tis a shame.",
+      "sorry {speaker}"
+    ],
+    "aggressive": [
+      "another one bites the dust",
+      "cyaaaaaa {speaker}"
+    ],
+    "opportunist": [
+      "Until next time, {speaker}."
+    ],
+    "unpredictable": [
+      "Leave the chair, my dog can sit there lol",
+      "{speaker} has left and it already smells better",
+      "peace oooouuuttt!"
+    ]
+  }
+}

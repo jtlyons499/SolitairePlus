@@ -11,6 +11,11 @@ from solitaireplus.career.time_warp import WARP_OPTIONS
 class CareerHubControls:
     def __init__(self):
         self.font = pygame.font.Font(None, 20)
+        self.playoffs_result = None
+        self.playoffs_result_continue = pygame.Rect(533, 642, 300, 50)
+        self.playoffs_intro_open = False
+        self.playoffs_back_rect = pygame.Rect(350, 625, 285, 50)
+        self.playoffs_start_rect = pygame.Rect(731, 625, 285, 50)
         self.selected_day = None
         self.future_days = set()
         self.day_rects = {}
@@ -23,6 +28,14 @@ class CareerHubControls:
         self.warp_open = False
         self.warp_rect = pygame.Rect(0,0,0,0)
         self.warp_choices = {}
+        self.event_warp_open = False
+        self.event_warp_target = None
+        self.event_warp_rows = []
+        self.event_warp_buttons = {}
+        self.event_warp_rect = pygame.Rect(0,0,0,0)
+        self.event_warp_close = pygame.Rect(0,0,0,0)
+        self.event_warp_yes = pygame.Rect(0,0,0,0)
+        self.event_warp_no = pygame.Rect(0,0,0,0)
         self.toolbar_rects = {}
         x = 335
         for action, width in (
@@ -33,6 +46,12 @@ class CareerHubControls:
             x += width + 8
 
     def reset(self):
+        self.playoffs_result = None
+        self.event_warp_open = False
+        self.event_warp_target = None
+        self.event_warp_rows = []
+        self.event_warp_buttons = {}
+        self.playoffs_intro_open = False
         self.warp_open = False
         self.selected_day = None
         self.future_days.clear()
@@ -169,6 +188,8 @@ class CareerHubControls:
     def draw_time_warp(self,surface,header,draw_button,font):
         self.warp_rect=pygame.Rect(header.right-140,header.bottom-34,130,28)
         draw_button(self.warp_rect,'Time Warp',font=font)
+        self.event_warp_rect = self.warp_rect.move(0, -32)
+        draw_button(self.event_warp_rect,'Event Warp',font=font)
         self.warp_choices={}
         if self.warp_open:
             for index,(months,label) in enumerate(WARP_OPTIONS):

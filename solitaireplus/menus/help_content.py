@@ -651,3 +651,13 @@ for _history_page_id, _history_page in HISTORY_HELP_PAGES.items():
         "caption": _history_page.get("caption", ""),
         "history_page": True,
     }
+
+
+# Credits use the existing scrollable Help renderer. Edit data/credits.txt.
+from solitaireplus.app import paths
+HELP_NAVIGATION["credits"] = {"name": "Credits", "pages": [("credits_main", "Credits")]}
+try:
+    _credit_lines = paths.data("credits.txt").read_text(encoding="utf-8").splitlines()
+except (OSError, UnicodeError):
+    _credit_lines = ["Credits are not available."]
+HELP_CONTENT["credits_main"] = {"title": "CREDITS", "lines": _credit_lines}
