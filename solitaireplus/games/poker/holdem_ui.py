@@ -20,6 +20,7 @@ others import the same object. The first import block below is the original one,
 original order (this module is imported in start-up, app/startup.py).
 """
 from solitaireplus.app import paths
+from solitaireplus.career import poker_playoffs
 from solitaireplus.app import state
 from solitaireplus.career.session_summary import poker_session_status
 from solitaireplus.games.poker.core import collected_uncontested
@@ -36,6 +37,7 @@ from solitaireplus.games.poker.speech import (
 )
 from solitaireplus.games.poker.log_rows import log_rows, visible_log_rows
 from solitaireplus.games.poker.ui_assets import draw_poker_logo
+from solitaireplus.games.poker import ui_assets
 from solitaireplus.games.poker.quick_chat import (
     quick_chat_options_for_game,
     quick_chat_target_options,
@@ -1684,11 +1686,15 @@ def draw_texas_holdem(
     # Game logo
     # ==================================================
 
-    draw_poker_logo(
-        game_surface,
-        "texas_holdem",
-        pygame.Rect(32, 66, 280, 75)
-    )
+    if getattr(holdem_game, "playoff_period", None) is not None:
+        if getattr(holdem_game, "playoff_tracker_visible", True):
+            ui_assets.draw_playoff_tracker(game_surface, holdem_game, player_name)
+    else:
+        draw_poker_logo(
+            game_surface,
+            "texas_holdem",
+            pygame.Rect(32, 66, 280, 75)
+        )
 
     # ==================================================
     # Game log / Chat panel
@@ -1767,10 +1773,11 @@ def draw_texas_holdem(
     draw_modern_button(
         game_surface,
         holdem_exit_rect,
-        "EXIT",
+        "CASH OUT" if poker_playoffs.can_cash_out(holdem_game) else "EXIT",
         mouse_pos,
         holdem_small_font,
-        enabled=bool(holdem_game.hand_complete)
+        enabled=bool(holdem_game.hand_complete),
+        accent_color=(34, 111, 67) if poker_playoffs.can_cash_out(holdem_game) else None
     )
 
     # ==================================================

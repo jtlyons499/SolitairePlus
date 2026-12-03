@@ -6,58 +6,58 @@ from solitaireplus.games.poker.strategy import strategy_chat_line
 # Lines describe intent or visible events, never unseen opponent cards.
 TRAIT_CHAT = {
     "caution": {
-        "check": ("Let's keep this small.", "I'll wait."),
-        "fold": ("Too much risk.", "Keeping my chips."),
-        "call": ("Just a call.", "Carefully."),
-        "bet": ("A measured bet.",), "raise": ("I've thought this through.",),
-        "all_in": ("No chips left to hold back.",), "loss": ("That was costly.",),
+        "check": ("Let's keep this small.", "I'll wait.", "Staying neutral."),
+        "fold": ("Too much risk.", "Keeping my chips.", "Nah not this time."),
+        "call": ("Just a call.", "Carefully.", "I'll follow..."),
+        "bet": ("A measured bet.", "Guess I can give it a try."), "raise": ("I've thought this through.", "here we gooooo"),
+        "all_in": ("No chips left to hold back.",), "loss": ("That was costly.", "That wasn't worth it."),
     },
     "aggressiveness": {
-        "check": ("Your move.",), "bet": ("Let's put some chips in.", "Keep up."),
-        "raise": ("Make it bigger.", "I'm pushing back."), "call": ("You're on.",),
+        "check": ("Your move.", "Checks and Balances, Benny Franks."), "bet": ("Let's put some chips in.", "Keep up.", "keeping moving peeps"),
+        "raise": ("Price is going up.", "I'm pushing back.", "My turn."), "call": ("You're on.", "if u dare me..."),
         "all_in": ("All of it. Let's go.",), "win": ("That's how you do it.",),
     },
     "unpredictability": {
-        "check": ("Plot twist: I check.",), "bet": ("Feeling adventurous.",),
-        "raise": ("Didn't expect that, did you?",), "fold": ("Changed my mind.",),
-        "call": ("Let's see where this goes.",), "split": ("Well, that was weird.",),
+        "check": ("I check, believe it or not.", "What would life be without checks?"), "bet": ("Feeling adventurous.", "The gods compel me."),
+        "raise": ("Didn't expect that, did you?", "Surprise, raise time!"), "fold": ("Changed my mind.", "A bold fold."),
+        "call": ("Let's see where this goes.", "Coming along in the wagon.", "Skitching along like a skater."), "split": ("Well...good for us I guess.", "Oh...neat."),
     },
     "escalation": {
-        "raise": ("You push, I push back.", "Let's take it up a notch."),
-        "call": ("I'm not backing off yet.",), "bet": ("Let's turn up the pressure.",),
-        "player_raise": ("Oh, we're doing this?",), "player_bet": ("Challenge accepted.",),
+        "raise": ("You push, I push back.", "Let's take it up a notch.", "Go ahead and test me..."),
+        "call": ("I'm not backing off yet.",), "bet": ("Let's turn up the pressure.", "Time to cook with gas."),
+        "player_raise": ("Oh, we're doing this?", "You think you can hang?"), "player_bet": ("Challenge accepted.",),
     },
     "selectivity": {
-        "check": ("Waiting for my spot.",), "fold": ("This isn't my spot.",),
-        "bet": ("Time to commit.",), "raise": ("I like this spot.",),
-        "win": ("Patience pays.",), "call": ("Worth a look.",),
+        "check": ("Waiting for my time...",), "fold": ("This isn't my spot.", "Not worth it."),
+        "bet": ("Time to commit.",), "raise": ("I like this spot.", "Got some faith in this one."),
+        "win": ("Patience pays.", "Careful play makes my day."), "call": ("Worth a look.",),
     },
     "tenacity": {
-        "fold": ("I'm staying in this game.", "Live to play another hand."),
-        "check": ("Still here.",), "call": ("I'm not done yet.",),
-        "all_in": ("This is my last stand.",), "bust": ("I tried to hang on.",),
-        "loss": ("I've still got chips.",),
+        "fold": ("I'm staying in this game.", "Live to play another hand.", "Die another day..."),
+        "check": ("Still here.", "The dream is still alive."), "call": ("I'm not done yet.",),
+        "all_in": ("This is my last stand.", "Here we go!"), "bust": ("I tried to hang on.", "Wasn't cautious enough..."),
+        "loss": ("I've still got chips.", "Not dead yet."),
     },
     "pessimism": {
-        "fold": ("I don't see this improving.", "Already feels like trouble."),
-        "check": ("Not feeling hopeful.",), "call": ("This might end badly.",),
-        "win": ("Huh. Better than I expected.",), "loss": ("Saw that coming.",),
-        "player_raise": ("Of course it gets worse.",),
+        "fold": ("I don't see this improving.", "Already feels like trouble.", "I give up on everything..."),
+        "check": ("Not feeling hopeful.", "Ugh, let's see."), "call": ("This might end badly.",),
+        "win": ("Huh. Better than I expected.",), "loss": ("Saw that coming.", "Of course I lose...", "Stupid game.", "Rigged."),
+        "player_raise": ("Of course it gets worse.", "Couldn't help yourself?"),
     },
     "bitterness": {
-        "loss": ("I'll remember that.", "We're not finished."),
-        "win": ("That feels good.",), "raise": ("Let's settle this.",),
-        "bust": ("I'll remember this table.",),
+        "loss": ("I'll remember that.", "We're not finished.", "You..."),
+        "win": ("Alright that was nice.", "Pleasant."), "raise": ("Let's settle this.", "I'm feeling it."),
+        "bust": ("I'll remember this table.", "This isn't the last you'll hear of me...", "Your names are all going in my book."),
     },
 }
 NEUTRAL_CHAT = {
-    "check": ("Check.",), "call": ("I'll call.",), "bet": ("Let's play.",),
-    "raise": ("A little more.",), "fold": ("Next hand.",),
-    "all_in": ("All in.",), "win": ("Nice.",), "loss": ("Good hand.",),
-    "split": ("Fair enough.",), "bust": ("Good game.",),
-    "player_bet": ("Interesting.",), "player_raise": ("A raise, huh?",),
+    "check": ("Check.", "We check those."), "call": ("I'll call.", "Calling all cars."), "bet": ("Let's play.", "Let's have some fun."),
+    "raise": ("A little more.", "Spicing it up."), "fold": ("Next hand.","Next time.", "We go again..."),
+    "all_in": ("All in.", "Everything I've got."), "win": ("Nice.", "Slay.", "Sweet."), "loss": ("Good hand.", "Unfort."),
+    "split": ("Fair enough.", "Good for all of us."), "bust": ("Good game.",),
+    "player_bet": ("Interesting.", "I see you...", "Okey doke."), "player_raise": ("A raise, huh?", "Look at you."),
     "player_all_in": ("Everything on the line.",), "player_call": ("Let's see.",),
-    "player_fold": ("Next one.",), "player_check": ("Okay.",),
+    "player_fold": ("Next one.", "Y'all'll be ok."), "player_check": ("Okay.", "Clean check."),
 }
 
 
@@ -69,7 +69,7 @@ def trait_chat(npc, event, rng=None, grudge_target=None, grudge_intensity=0.0):
             and rng.random() < 0.65):
         target = str(grudge_target)
         if target.casefold() in ("you", "player"):
-            return rng.choice(("I haven't forgotten that hand.", "I'm coming for your chips."))
+            return rng.choice(("I haven't forgotten that hand.", "I'm coming for your chips.", "I live for revenge."))
         if event == "loss":
             return f"I'll remember that, {target}."
         return rng.choice((f"Your turn, {target}.", f"I'm not done with you, {target}."))

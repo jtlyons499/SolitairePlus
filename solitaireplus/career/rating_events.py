@@ -186,6 +186,14 @@ def settle_poker_session(ratings, results, states, game_key, game):
     except (TypeError, ValueError):
         starting_stack = 0
 
+    fixed = getattr(game, "playoff_rating_request", None) if getattr(game, "playoff_period", None) is not None else None
+    if fixed is not None and (not hands or stacks is None or starting_stack <= 0):
+        # Even a zero-hand voluntary exit is an unsuccessful consumed attempt.
+        game.session_rating_rewarded = True
+        actual = apply_rating_change(ratings, game_key, fixed, scale_rewards=False)
+        record_result(results, game_key, float(game.playoff_advanced), actual)
+        game.session_rating_change = actual
+        return actual
     if not hands or stacks is None or starting_stack <= 0:
         return 0
     if len(stacks) != len(npcs) + 1 or not npcs:
@@ -214,13 +222,17 @@ def settle_poker_session(ratings, results, states, game_key, game):
     if stacks[0] > starting_stack and all(stack == 0 for stack in stacks[1:]):
         requested += min(60, 20 + 10 * len(npcs))
 
-    actual = apply_rating_change(ratings, game_key, requested)
+    if fixed is not None:
+        requested = fixed
+    actual = apply_rating_change(ratings, game_key, requested, scale_rewards=fixed is None)
 
     # Career W/L bookkeeping follows the session's bankroll result.  A player
     # who cashes out ahead should not be recorded as having lost the session
     # merely because one or more NPCs ended with an even larger stack.
     player_net = int(stacks[0]) - starting_stack
     player_score = 1.0 if player_net > 0 else 0.0 if player_net < 0 else 0.5
+    if fixed is not None:
+        player_score = float(game.playoff_advanced)
     record_result(results, game_key, player_score, actual)
 
     # Preserve NPC ordering/skill signal from the pairwise model while
@@ -229,7 +241,7 @@ def settle_poker_session(ratings, results, states, game_key, game):
     # used to be a very large standings-only loss.
     raw_npc_total = sum(raw_deltas[1:])
     target_npc_total = -float(actual)
-    npc_offset = (target_npc_total - raw_npc_total) / len(npc_states)
+    npc_offset = 0.0 if fixed is not None else (target_npc_total - raw_npc_total) / len(npc_states)
 
     for npc, state, raw_delta, score in zip(npcs, npc_states, raw_deltas[1:], scores[1:]):
         npc_actual = update_npc_rating(state, npc, game_key, raw_delta + npc_offset)

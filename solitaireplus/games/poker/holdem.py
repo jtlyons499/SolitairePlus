@@ -74,6 +74,7 @@ from solitaireplus.games.poker.ai import (
 )
 
 # The topic mixins TexasHoldemGame is built from (see the docstring).
+from solitaireplus.games.poker import holdem_equity
 from solitaireplus.games.poker.holdem_seats import SeatsMixin
 from solitaireplus.games.poker.holdem_npc import NpcMixin
 from solitaireplus.games.poker.holdem_betting import BettingMixin
@@ -427,6 +428,7 @@ class TexasHoldemGame(
             ante
     ):
 
+        self.playoff_tracker_visible = True
         self.hand_number = 0
         self.opening_tempo_hands = 5
         self.blind_interval = 0
@@ -724,6 +726,8 @@ class TexasHoldemGame(
 
         self.player_model.start_hand()
 
+        if getattr(self, "playoff_period", None) is not None:
+            self.playoff_pre_hand_stacks = list(self.seat_stacks())
         self.hand_number += 1
         blinds_increased = self._advance_blind_level()
         self.last_hand_busted_indexes = []
@@ -1002,6 +1006,37 @@ class TexasHoldemGame(
             personality,
             context
         )
+
+        # Sample only the acting seat's cards and visible board.
+        if self.rating_game_key == "texas_holdem" and self.quick_chat_enabled:
+            samples = holdem_equity.sample_budget(
+                self.npcs[npc_index], context,
+                playoff=getattr(self, "playoff_period", None) is not None)
+            playoff_round = getattr(self, "playoff_round", 0) if getattr(self, "playoff_period", None) is not None else 0
+            if playoff_round:
+                samples = holdem_equity.playoff_budget(playoff_round)
+            if samples and 1 <= context.get("opponents_remaining", 0) <= 4:
+                ranges = None
+                if playoff_round or samples >= 128:
+                    bets = self.seat_round_bets()
+                    ranges = [holdem_equity.range_pressure(
+                        bets[seat], self.big_blind, seat == self.last_raiser,
+                        self.current_stage)
+                        for seat in self.get_active_player_indexes() if seat != npc_index + 1]
+                equity = holdem_equity.estimate_equity(
+                    self.npc_hands[npc_index], self.community_cards,
+                    context["opponents_remaining"], samples, ranges=ranges)
+                context["equity_weighted_ranges"] = bool(ranges and any(ranges))
+                context["equity_sidepot_risk"] = (
+                    any(self.npc_all_in) or self.player_all_in
+                    or context["amount_to_call"] > context["stack"])
+                decision = holdem_equity.refine_decision(decision, context, equity)
+                if playoff_round:
+                    # Include current street commitments in the public stack estimate.
+                    stacks = [a+b for a,b in zip(self.seat_stacks(), self.seat_round_bets())]
+                    decision = holdem_equity.tournament_decision(
+                        decision, context, equity, playoff_round, self.hand_number,
+                        stacks, npc_index+1, self.last_raiser)
 
         if len(self.npc_ai_last_decisions) != len(
                 self.npcs

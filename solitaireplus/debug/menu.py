@@ -69,7 +69,7 @@ ACTION_ACHIEVEMENT_TEST = "achievement_test"
 # The designer's instant win (was the Solitaire F8 key, D1). Works only when the menu was
 # opened from the Solitaire table; drawn disabled everywhere else.
 ACTION_WIN_SOLITAIRE_ROUND = "win_solitaire_round"
-WIN_SOLITAIRE_ROUND_LABEL = "Win this Solitaire round"
+WIN_SOLITAIRE_ROUND_LABEL = "Win Current Solitaire Round"
 
 ACTION_CLOSE = "close"
 
@@ -181,11 +181,21 @@ MINIGAME_CATEGORIES = (
         ),
     ),
     (
+        "playoffs",
+        "minigame_category_playoffs",
+        "Poker Playoffs",
+        tuple((f"playoff_practice_{r}", f"Round {r}") for r in range(1, 9)),
+    ),
+    (
         "standalone",
         ACTION_MINIGAME_CATEGORY_STANDALONE,
         "Standalone / Prototype",
         (
             (ACTION_DEAD_MANS_HAND, "Dead Man's Hand"),
+            ("dmh_Easy", "DMH: Easy"),
+            ("dmh_Medium", "DMH: Medium"),
+            ("dmh_Hard", "DMH: Hard"),
+            ("dmh_Nightmare", "DMH: Nightmare"),
         ),
     ),
 )
@@ -239,16 +249,19 @@ def _rebuild_action_rects():
     _ACTION_RECTS[ACTION_WIN_SOLITAIRE_ROUND] = _WIN_SOLITAIRE_ROUND_RECT
 
     y = _BUTTON_START_Y
+    compact = _ui.expanded_minigame_category == "playoffs"
+    header_h, header_gap = (34, 4) if compact else (_BUTTON_HEIGHT, _BUTTON_GAP)
+    child_h, child_gap = (32, 4) if compact else (_CHILD_HEIGHT, _CHILD_GAP)
     for category_id, category_action, _label, entries in MINIGAME_CATEGORIES:
         category_rect = pygame.Rect(
             _COLUMN_X[2],
             y,
             _COLUMN_WIDTH,
-            _BUTTON_HEIGHT,
+            header_h,
         )
         _CATEGORY_RECTS[category_action] = category_rect
         _ACTION_RECTS[category_action] = category_rect
-        y += _BUTTON_HEIGHT + _BUTTON_GAP
+        y += header_h + header_gap
 
         if _ui.expanded_minigame_category == category_id:
             for action, _entry_label in entries:
@@ -256,11 +269,11 @@ def _rebuild_action_rects():
                     _COLUMN_X[2] + _CHILD_INDENT,
                     y,
                     _COLUMN_WIDTH - _CHILD_INDENT,
-                    _CHILD_HEIGHT,
+                    child_h,
                 )
                 _ACTION_RECTS[action] = rect
                 _CHILD_ACTIONS.add(action)
-                y += _CHILD_HEIGHT + _CHILD_GAP
+                y += child_h + child_gap
             y += 3
 
     for row_index, (action, _label) in enumerate(PROGRESSION_ENTRIES):

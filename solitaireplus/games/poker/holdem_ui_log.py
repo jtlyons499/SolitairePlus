@@ -114,6 +114,10 @@ def _pump_holdem_quick_chat_responses():
         add_holdem_chat_message(speaker, message)
 
 
+def _playoff_tracker_button_rect():
+    return pygame.Rect(HOLDEM_LOG_RECT.x + 318, HOLDEM_LOG_RECT.y + 10, 80, 28)
+
+
 def handle_holdem_panel_click(
         mouse_pos
 ):
@@ -138,6 +142,10 @@ def handle_holdem_panel_click(
     )
 
     game = _ui.holdem_active_game
+    if (getattr(game, "playoff_period", None) is not None
+            and _playoff_tracker_button_rect().collidepoint(mouse_pos)):
+        game.playoff_tracker_visible = not getattr(game, "playoff_tracker_visible", True)
+        return True
     quick_toggle_rect, quick_popup_rect, quick_option_rects = (
         _get_holdem_quick_chat_rects(game, state.holdem_quick_chat_target_mode)
     )
@@ -576,6 +584,14 @@ def draw_holdem_log_panel(
         enabled=quick_enabled,
         selected=state.holdem_quick_chat_open
     )
+
+    game = _ui.holdem_active_game
+    if getattr(game, "playoff_period", None) is not None:
+        draw_holdem_glossy_button(
+            game_surface, _playoff_tracker_button_rect(), "S+TV",
+            mouse_pos, holdem_small_font, enabled=True,
+            selected=getattr(game, "playoff_tracker_visible", True),
+        )
 
     if state.holdem_quick_chat_open and quick_enabled:
         draw_translucent_panel(

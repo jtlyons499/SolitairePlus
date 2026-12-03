@@ -1,4 +1,4 @@
-# Changelog
+﻿# Changelog
 
 All notable changes to Solitaire+ are recorded here. The newest version is at the top.
 
@@ -9,6 +9,33 @@ How to use this file (maintainers and AI agents):
 * GitHub Release notes are copied from the matching section here automatically.
 
 ## [Unreleased]
+
+### Poker Playoffs
+- Added a recurring eight-round career poker tournament with permanent opponent fields, reserve opponents, retry progression, and round-specific introductions.
+- Added progressive stakes with equal 100-big-blind starting stacks, profit-only payouts, and fixed round-specific cash, fan, and rating rewards.
+- Added top-three, top-two, and winner-only qualification, with completed-hand windows of 15-25, 20-35, and 35-50 hands across successive rounds.
+- Added qualifying cash-out confirmation, natural-elimination qualification, and pre-hand stack tiebreaks.
+- Added round-specific S+TV broadcast artwork, a live qualification tracker, full-screen tournament results, and newspaper standings.
+- Added isolated F10 tournament practice and persistent career Hold'em table preferences.
+
+### Poker AI
+- Improved solo Hold'em opponents with Monte Carlo equity estimates, public wager-weighted hand ranges, pot-odds guardrails, and tournament-aware strategy.
+- Added optional personality-based NPC table banter with editable response pools and speed-aware reply pacing.
+
+### Dead Man's Hand
+- Added single-player Free Play access and scheduled career challenges with difficulty-based cash rewards and penalties.
+- Added Easy, Medium, Hard, and Nightmare difficulty presets with movement, enemy damage, and magazine capacity modifiers.
+- Added single-player pause, abandon confirmation, visible sprint and head-bob controls, and disabled head bob by default.
+- Added randomized single-player weather, including rain, snow, and fog.
+- Improved enemy navigation across ramps, reachable platforms, and bridges, including jumping and elevation-aware combat and rendering.
+
+### Career and Interface
+- Added Event Warp for upcoming career events through normal calendar progression.
+- Rebalanced upper-tier real estate prices.
+- Improved career calendar challenge title wrapping.
+- Added editable Help credits and moved Multiplayer above Quit.
+
+### Other improvements
 
 - Dead Man's Hand: traversable bridge decks and passages, slab-aware shots and sprite occlusion, overhead collision and footsteps on both layers; room protocol 12.
 
@@ -54,7 +81,7 @@ How to use this file (maintainers and AI agents):
 
 - Dead Man's Hand: configurable Free for All and Team Deathmatch, match timers, kill limits, weapon filters, host team assignments and friendly fire.
 
-- Dead Man's Hand multiplayer: host-started rooms for 2–6 players, individual respawns and scores, multi-opponent rendering, a room scoreboard, and rematches.
+- Dead Man's Hand multiplayer: host-started rooms for 2â€“6 players, individual respawns and scores, multi-opponent rendering, a room scoreboard, and rematches.
 
 - Dead Man's Hand PvP: improved opponent perspective and ADS scaling, plus host-selectable campaign arenas with overhead previews.
 
@@ -70,7 +97,7 @@ How to use this file (maintainers and AI agents):
 ### New
 - **A real installer.** `SolitairePlus-Setup-<version>.exe` installs the game for your Windows account only (no administrator prompt), adds Start Menu shortcuts (and an optional desktop shortcut), can bring over saves from an old unzipped copy, and uninstalls cleanly from Windows Settings. Your saves are only deleted if you say so.
 - Signed releases include a public publisher certificate for inspection. The updater checks publisher signatures without changing Windows certificate trust settings.
-- **In-game updates.** The game checks for a new version when it starts and shows an "Update to …" button on the main menu. Click it and the game saves, closes, updates only the files that changed, and reopens. You can also check by hand (Options → Updates → Check now), or turn the automatic check off.
+- **In-game updates.** The game checks for a new version when it starts and shows an "Update to â€¦" button on the main menu. Click it and the game saves, closes, updates only the files that changed, and reopens. You can also check by hand (Options â†’ Updates â†’ Check now), or turn the automatic check off.
 - Updates are checked for the developers' signature. If an update can't be verified, the updater warns you twice before it will install anything.
 - An interrupted update (for example a power cut) is undone automatically the next time you start the game.
 - Your Options choices (music, volume, sound effects, window size, fullscreen, double-click) are now remembered between launches.
@@ -100,7 +127,7 @@ How to use this file (maintainers and AI agents):
 - Restart after a Head-to-Head race deal now restores the race deal, not a different one.
 - In Head-to-Head, the 3-2-1 countdown no longer counts against your time, and the opponent no longer keeps racing while you're in Options (both clocks pick up where they left off).
 - Clicking the top row of the Career calendar no longer opens a free Solitaire round that paid career rewards without using a day.
-- After a career Solitaire round, "Leave table? → No" now returns to the Career hub instead of dealing an extra round that paid full rewards.
+- After a career Solitaire round, "Leave table? â†’ No" now returns to the Career hub instead of dealing an extra round that paid full rewards.
 - Leaving a career round from the pause menu, or backing out of the difficulty screen, no longer leaves the round's challenge rules on the next game.
 - Removed the Solitaire F7/F8 debug keys (the instant win moves to the F10 debug menu later).
 - The Career hub and leaderboards no longer rebuild the whole NPC roster several times a frame.
@@ -259,5 +286,3 @@ How to use this file (maintainers and AI agents):
     - Handful of custom skyboxes and floors
   - Added a very basic PVP multiplayer version of the game, 1v1, first to five kills   
   - Added dozens of missing assets
-
-

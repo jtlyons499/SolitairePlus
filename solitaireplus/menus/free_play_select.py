@@ -39,7 +39,7 @@ FREE_PLAY_GAME_IDS = (
     "cryptid_creatures",
     "solitaire",
     "score_four",
-    "crazy_eights",
+    "dead_mans_hand",
     "bango",
     "blackjack",
     "roulette",
@@ -133,6 +133,11 @@ def start_free_play_game(game_id):
         state.current_state = state_names.STATE_SCORE_FOUR_MODE_SELECT
         return True
 
+    if game_id == "dead_mans_hand":
+        from solitaireplus.games.dead_mans_hand import game_screen
+        game_screen.start_dead_mans_hand(return_state=state_names.STATE_FREE_PLAY_SELECT)
+        return True
+
     if game_id == "crazy_eights":
         crazy_eights_screen.start_crazy_eights_session()
         return True
@@ -219,7 +224,7 @@ def draw_free_play_select():
 
     for game_id in FREE_PLAY_GAME_IDS:
         rect = free_play_game_rects[game_id]
-        unlocked = (game_id == "solitaire" or leveling.is_game_unlocked(game_id))
+        unlocked = (game_id in ("solitaire", "dead_mans_hand") or leveling.is_game_unlocked(game_id))
         hovered = (
             unlocked
             and state.game_mouse_pos is not None
@@ -237,7 +242,7 @@ def draw_free_play_select():
             rect, 4 if hovered else 2, border_radius=10
         )
 
-        label = night.FREE_PLAY_GAME_NAMES.get(game_id, game_id)
+        label = "Dead Man's Hand" if game_id == "dead_mans_hand" else night.FREE_PLAY_GAME_NAMES.get(game_id, game_id)
         label_surface = fonts.option_label_font.render(
             label, True, (255, 255, 255)
         )
@@ -278,7 +283,7 @@ def handle_event(event):
             for game_id, free_rect in free_play_game_rects.items():
                 if not free_rect.collidepoint(state.game_mouse_pos):
                     continue
-                if game_id != "solitaire" and not leveling.is_game_unlocked(game_id):
+                if game_id not in ("solitaire", "dead_mans_hand") and not leveling.is_game_unlocked(game_id):
                     break
                 sounds.audio.play_sound("button_click")
                 start_free_play_game(game_id)

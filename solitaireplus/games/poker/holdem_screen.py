@@ -14,6 +14,7 @@ from solitaireplus.games.poker.holdem_ui import clear_holdem_manual_bet
 from solitaireplus.games.poker.holdem_ui import drag_holdem_bet_slider
 from solitaireplus.games.poker.holdem_ui import draw_texas_holdem
 from solitaireplus.games.poker.holdem_ui import draw_texas_holdem_buy_in
+from solitaireplus.games.poker import npc_banter, holdem_chat, holdem_ui_log
 from solitaireplus.games.poker.holdem_chat import generate_npc_action_chat
 from solitaireplus.games.poker.holdem_chat import generate_player_action_reaction
 from solitaireplus.games.poker.holdem_chat import generate_showdown_chat
@@ -23,6 +24,7 @@ from solitaireplus.games.poker.holdem_ui import get_holdem_next_hand_delay
 from solitaireplus.games.poker.holdem_ui import get_holdem_npc_delay
 from solitaireplus.games.poker.holdem_ui import get_holdem_street_delay
 from solitaireplus.npc.manager import get_random_npc
+from solitaireplus.npc import manager as npc_manager
 from solitaireplus.games.poker.holdem_ui import get_texas_holdem_action
 from solitaireplus.games.poker.holdem_ui import get_texas_holdem_buy_in_action
 from solitaireplus.games.poker.holdem_ui import handle_holdem_manual_bet_click
@@ -40,6 +42,8 @@ from solitaireplus.games.poker.table_timers import reset_table_timers
 import pygame
 import random
 from solitaireplus.career.rating_events import record_poker_showdown
+from solitaireplus.career import poker_playoffs
+from solitaireplus.games.poker import career_holdem_preferences
 from solitaireplus.games.poker.holdem_ui import scroll_holdem_log
 from solitaireplus.app import state
 from solitaireplus.app import state_names
@@ -60,6 +64,10 @@ leveling = lazy("solitaireplus.profile.leveling")
 fonts = lazy("solitaireplus.app.fonts")
 buttons = lazy("solitaireplus.ui.buttons")
 
+
+news_screen = lazy("solitaireplus.career.news_screen")
+calendar = lazy("solitaireplus.career.calendar")
+hub_screen = lazy("solitaireplus.career.hub_screen")
 
 texas_holdem_game = TexasHoldemGame()
 
@@ -120,7 +128,7 @@ def get_holdem_player_largest_pot(game=None):
 
 
 def post_texas_holdem_chat(
-        chat_entry
+        chat_entry, trigger=None
 ):
 
     if not chat_entry:
@@ -134,6 +142,14 @@ def post_texas_holdem_chat(
         speaker,
         message
     )
+    if trigger and state.holdem_table_chat_enabled:
+        game = texas_holdem_game
+        banter = getattr(game, "table_banter", None)
+        if banter is not None:
+            reply = banter.reply(game, speaker, trigger, pygame.time.get_ticks(),
+                                 get_holdem_npc_delay())
+            if reply:
+                holdem_ui_log._queue_holdem_quick_chat_responses([reply])
 
 def process_texas_holdem_showdown():
 
@@ -164,6 +180,15 @@ def process_texas_holdem_showdown():
         texas_holdem_game.hand_number
     )
     record_poker_showdown(texas_holdem_game)
+    if getattr(texas_holdem_game, "playoff_period", None) is not None:
+        poker_playoffs.remember_eliminations(texas_holdem_game)
+        hands, chips, opponents = poker_playoffs.settled_stacks(texas_holdem_game)
+        if poker_playoffs.evaluate_attempt(hands, chips, opponents, round_number=texas_holdem_game.playoff_round,
+                bust_rank=poker_playoffs.bust_rank_for_game(texas_holdem_game, chips, opponents)) is not None:
+            state.texas_holdem_next_hand_at = 0
+            state.texas_holdem_session_end_at = pygame.time.get_ticks() + TEXAS_HOLDEM_SESSION_END_DELAY
+            texas_holdem_game.result_text += " PLAYOFFS COMPLETE — Return to settle."
+            return
 
     # ==================================================
     # SHOWDOWN AUDIO
@@ -211,8 +236,10 @@ def process_texas_holdem_showdown():
 
     for chat_entry in showdown_messages:
 
+        busted_names = {texas_holdem_game.get_table_player_name(seat)
+                        for seat in texas_holdem_game.last_hand_busted_indexes if seat > 0}
         post_texas_holdem_chat(
-            chat_entry
+            chat_entry, trigger="bust" if chat_entry[0] in busted_names else "showdown"
         )
 
     # ==================================================
@@ -384,10 +411,129 @@ def get_texas_holdem_opponents():
 
     return opponents
 
+def start_poker_playoffs():
+    """Enter today's tournament, consuming the event before any hands are dealt."""
+    entry = state.career_event_entry
+    if not isinstance(entry, dict) or entry.get("event_id") != "poker_playoffs":
+        return False
+    period = poker_playoffs.event_period(state.career_year, state.career_month)
+    if state.career_month % 2 == 0 or not poker_playoffs.can_enter(state.career_poker_playoffs, period):
+        return False
+    round_number = poker_playoffs.normalize_progress(state.career_poker_playoffs)["round"]
+    opponents = poker_playoffs.round_opponents(round_number, npc_manager.NPCS, npc_manager.BASE_NPCS, state.career_poker_playoffs)
+    if len(opponents) < 4:
+        return False
+    previous = state.career_poker_playoffs
+    state.career_poker_playoffs = poker_playoffs.begin_attempt(previous, period)
+    poker_playoffs.record_retry_field(state.career_poker_playoffs, round_number, opponents, [])
+    state.current_game_mode = "career"
+    # Save the consumed entry before dealing. An interrupted session cannot be replayed.
+    try:
+        saved = career_saving.auto_save_career()
+    except OSError:
+        state.career_poker_playoffs = previous
+        return False
+    if not saved and not state.guest_mode:
+        state.career_poker_playoffs = previous
+        return False
+    chips, small, _big = poker_playoffs.round_stakes(round_number)
+    return start_texas_holdem_session(chips, opponents,
+                                     (small, 0, 2.0),
+                                     playoff_period=period)
+
+
+def start_debug_poker_playoffs(round_number):
+    """Practice a fixed field without consuming a career event or granting rewards."""
+    from solitaireplus.debug import game_mode
+    if state.texas_holdem_buy_in_active:
+        return False
+    opponents = poker_playoffs.round_opponents(round_number, npc_manager.NPCS, npc_manager.BASE_NPCS)
+    if len(opponents) != 4:
+        return False
+    chips, small, _big = poker_playoffs.round_stakes(round_number)
+    saved_night = game_mode.keep_night_context()
+    saved_mode = state.current_game_mode
+    state.current_game_mode = "debug"
+    try:
+        started = start_texas_holdem_session(chips, opponents, (small, 0, 2.0),
+            playoff_period=-1, debug_playoff_round=round_number)
+    except Exception:
+        state.current_game_mode = saved_mode
+        game_mode.restore_night_context(saved_night)
+        raise
+    if not started:
+        state.current_game_mode = saved_mode
+        game_mode.restore_night_context(saved_night)
+        return False
+    texas_holdem_game.playoff_debug_context = (saved_mode, saved_night)
+    return True
+
+
+def finish_poker_playoffs():
+    game = texas_holdem_game
+    if getattr(game, "playoff_debug_context", None) is not None:
+        from solitaireplus.debug import game_mode, menu
+        saved_mode, saved_night = game.playoff_debug_context
+        hands, chips, opponents = poker_playoffs.settled_stacks(game)
+        result = poker_playoffs.evaluate_attempt(hands, chips, opponents,
+            voluntary=True, round_number=game.playoff_round,
+            bust_rank=poker_playoffs.bust_rank_for_game(game, chips, opponents))
+        state.texas_holdem_buy_in_active = False
+        reset_table_timers("texas_holdem")
+        game.playoff_period = None
+        game.playoff_debug_context = None
+        game.playoff_cashout_confirm = False
+        state.current_game_mode = saved_mode
+        game_mode.restore_night_context(saved_night)
+        state.current_state = state_names.STATE_DEBUG_MENU
+        menu.show_debug_message(f"Practice R{game.playoff_round}: {result['outcome'].upper()} | no career rewards", duration=4500)
+        return
+    if not state.texas_holdem_buy_in_active:
+        return
+    hands, chips, opponents = poker_playoffs.settled_stacks(game)
+    settled = poker_playoffs.finish_attempt(state.career_poker_playoffs,
+        game.playoff_period, hands, chips, opponents, voluntary=True,
+        bust_rank=poker_playoffs.bust_rank_for_game(game, chips, opponents))
+    if settled is None:
+        # Never send a comped stack through the normal cash-out path.
+        state.texas_holdem_buy_in_active = False
+        reset_table_timers("texas_holdem")
+        state.current_state = state_names.STATE_CAREER_HUB
+        return
+    progress, result = settled
+    state.texas_holdem_buy_in_active = False
+    state.career_poker_playoffs = progress
+    state.career_cash += result["profit"] + result["bonus_cash"]
+    state.texas_holdem_session_net = result["profit"]
+    actual_fans = career_rewards.award_career_fans(result["bonus_fans"], "Poker Playoffs qualification") if result["bonus_fans"] else 0
+    game.playoff_rating_request = result["rating_request"]
+    game.playoff_advanced = result["outcome"] == "advanced"
+    actual_rating = career_rewards.rate_poker_cash_out("texas_holdem", game)
+    state.career_event_has_activity = True
+    names = [state.player_name, *(npc.get("name", "Opponent") for npc in game.npcs)]
+    rows = poker_playoffs.final_standings(names, [chips, *opponents],
+        game.playoff_eliminations, result["round"], result)
+    poker_playoffs.record_retry_field(progress, result["round"], game.npcs, rows)
+    result.update(standings=rows, actual_fans=actual_fans, actual_rating=actual_rating)
+    label = "CHAMPION" if result["champion"] else "ADVANCES" if game.playoff_advanced else "ELIMINATED"
+    news_screen.add_career_news(f"PLAYOFFS R{result['round']}: {state.player_name.upper()} {label}",
+        poker_playoffs.standings_news(result, rows, actual_fans, actual_rating), "poker")
+    career_holdem_preferences.capture()
+    reset_table_timers("texas_holdem")
+    game.playoff_period = None
+    # Finish this calendar day rather than returning to the ordinary Poker Night menu.
+    state.current_state = state_names.STATE_CAREER_HUB
+    calendar.advance_career_day()
+    career_saving.auto_save_career()
+    hub_screen.career_hub_controls.playoffs_result = result
+
+
 def start_texas_holdem_session(
         starting_stack=None,
         opponents=None,
-        blind_setup=None
+        blind_setup=None,
+        playoff_period=None,
+        debug_playoff_round=None
 ):
 
     # ==================================================
@@ -405,10 +551,8 @@ def start_texas_holdem_session(
         starting_stack
     )
 
-    starting_stack = min(
-        starting_stack,
-        state.career_cash
-    )
+    if playoff_period is None:
+        starting_stack = min(starting_stack, state.career_cash)
 
     if (
             starting_stack
@@ -461,9 +605,8 @@ def start_texas_holdem_session(
     # Career cash -> poker stack
     # ==================================================
 
-    state.career_cash -= (
-        starting_stack
-    )
+    if playoff_period is None:
+        state.career_cash -= starting_stack
 
     state.texas_holdem_starting_stack = (
         starting_stack
@@ -482,6 +625,7 @@ def start_texas_holdem_session(
 
     reset_table_session("texas_holdem")
     reset_texas_holdem_ui_session()
+    texas_holdem_game.table_banter = npc_banter.TableBanter()
 
     # ==================================================
     # Start poker session
@@ -494,6 +638,18 @@ def start_texas_holdem_session(
         starting_stack,
         ante
     )
+    texas_holdem_game.playoff_period = playoff_period
+    texas_holdem_game.playoff_cashout_confirm = False
+    texas_holdem_game.playoff_eliminations = {}
+    texas_holdem_game.playoff_rating_request = None
+    texas_holdem_game.playoff_advanced = False
+    if state.current_game_mode == "career":
+        career_holdem_preferences.restore()
+    texas_holdem_game.playoff_debug_context = None
+    texas_holdem_game.playoff_round = (debug_playoff_round if debug_playoff_round is not None else
+        poker_playoffs.normalize_progress(state.career_poker_playoffs)["round"] if playoff_period is not None else 0)
+    if playoff_period is not None:
+        texas_holdem_game.opening_tempo_hands = poker_playoffs.opening_hands(texas_holdem_game.playoff_round)
     if blind_setup is not None:
         texas_holdem_game.configure_blinds(interval, multiplier)
 
@@ -508,6 +664,8 @@ def start_texas_holdem_session(
     return True
 
 def finish_texas_holdem_session():
+    if getattr(texas_holdem_game, "playoff_period", None) is not None:
+        return finish_poker_playoffs()
 
     if state.texas_holdem_buy_in_active:
 
@@ -644,7 +802,52 @@ def loop_event_texas_holdem_buy_in(event):
                 start_configured_holdem(amount)
 
 
+def draw_playoff_cashout_confirmation():
+    from solitaireplus.ui import text as ui_text
+    game = texas_holdem_game
+    if not getattr(game, 'playoff_cashout_confirm', False):
+        return
+    surface = window.game_surface
+    shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+    shade.fill((0, 0, 0, 155))
+    surface.blit(shade, (0, 0))
+    panel = pygame.Rect(363, 230, 640, 305)
+    pygame.draw.rect(surface, (24, 43, 35), panel, border_radius=12)
+    pygame.draw.rect(surface, (140, 218, 157), panel, 2, border_radius=12)
+    hands, chips, opponents = poker_playoffs.settled_stacks(game)
+    cash, fans, gain, loss = poker_playoffs.round_rewards(game.playoff_round)
+    rank = 1 + sum(x > chips for x in opponents)
+    def line(text, y, size):
+        img = ui_text.get_font(['arial', 'dejavusans'], size, sysfont=True).render(text, True, (239, 245, 239))
+        surface.blit(img, img.get_rect(center=(683, y)))
+    line('CASH OUT AND ADVANCE?', 271, 31)
+    line(f'Round {game.playoff_round} | Place {rank} | {hands} hands', 320, 24)
+    line('No cash awarded in practice' if getattr(game, 'playoff_debug_context', None) is not None else f'Cash +${cash + max(0, chips-poker_playoffs.round_stakes(game.playoff_round)[0]):,}', 365, 25)
+    line('PRACTICE ONLY - no career rewards' if getattr(game, 'playoff_debug_context', None) is not None else f'Fans +{fans:,} | Poker rating +{gain:,}', 400, 24)
+    buttons.draw_button(pygame.Rect(405, 450, 265, 48), 'Cash Out', font=fonts.option_label_font)
+    buttons.draw_button(pygame.Rect(696, 450, 265, 48), 'Keep Playing', font=fonts.option_label_font)
+
+
+def handle_playoff_cashout_confirmation(event):
+    game = texas_holdem_game
+    if not getattr(game, 'playoff_cashout_confirm', False):
+        return False
+    cancel = event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
+    accept = event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN
+    if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and state.game_mouse_pos is not None:
+        accept = pygame.Rect(405, 450, 265, 48).collidepoint(state.game_mouse_pos)
+        cancel = pygame.Rect(696, 450, 265, 48).collidepoint(state.game_mouse_pos)
+    if cancel or accept:
+        sounds.audio.play_sound('button_click')
+        game.playoff_cashout_confirm = False
+        if accept and poker_playoffs.can_cash_out(game):
+            finish_texas_holdem_session()
+    return True
+
+
 def loop_event_texas_holdem(event):
+    if handle_playoff_cashout_confirmation(event):
+        return
     """Old main-loop event branch for STATE_TEXAS_HOLDEM."""
 
     if getattr(texas_holdem_game, "recap_open", False):
@@ -739,6 +942,8 @@ def loop_event_texas_holdem(event):
             )
 
             if option_changed:
+                if state.current_game_mode == "career":
+                    career_holdem_preferences.capture()
                 sounds.audio.play_sound(
                     "button_click"
                 )
@@ -821,7 +1026,9 @@ def loop_event_texas_holdem(event):
                 ):
 
                     if (
-                            texas_holdem_game.all_npcs_busted()
+                            (texas_holdem_game.all_npcs_busted()
+                            or (getattr(texas_holdem_game, "playoff_period", None) is not None
+                                and texas_holdem_game.hand_number >= poker_playoffs.hand_limits(texas_holdem_game.playoff_round)[1]))
                             and not texas_holdem_game.player_busted
                     ):
                         sounds.audio.play_sound(
@@ -994,7 +1201,10 @@ def loop_event_texas_holdem(event):
                         "button_click"
                     )
 
-                    finish_texas_holdem_session()
+                    if poker_playoffs.can_cash_out(texas_holdem_game):
+                        texas_holdem_game.playoff_cashout_confirm = True
+                    else:
+                        finish_texas_holdem_session()
 
                 # ------------------------------------------
                 # Options
@@ -1060,8 +1270,12 @@ def loop_draw_texas_holdem():
         )
     )
 
+    draw_playoff_cashout_confirmation()
+
 
 def loop_late_texas_holdem():
+    if getattr(texas_holdem_game, "playoff_cashout_confirm", False):
+        return
     """Old timed-NPC branch for STATE_TEXAS_HOLDEM (runs after drawing, as before)."""
 
     now = pygame.time.get_ticks()
@@ -1117,6 +1331,16 @@ def loop_late_texas_holdem():
         state.texas_holdem_session_end_at = 0
 
     # ==================================================
+    if (getattr(texas_holdem_game, "playoff_period", None) is not None
+            and texas_holdem_game.hand_complete
+            and not getattr(texas_holdem_game, "recap_open", False)):
+        hands, chips, opponents = poker_playoffs.settled_stacks(texas_holdem_game)
+        if poker_playoffs.evaluate_attempt(hands, chips, opponents, round_number=texas_holdem_game.playoff_round,
+                bust_rank=poker_playoffs.bust_rank_for_game(texas_holdem_game, chips, opponents)) is not None:
+            state.texas_holdem_next_hand_at = 0
+            if not state.texas_holdem_session_end_at:
+                state.texas_holdem_session_end_at = pygame.time.get_ticks() + TEXAS_HOLDEM_SESSION_END_DELAY
+
     # Start next-hand countdown after showdown
     # ==================================================
 
@@ -1183,7 +1407,8 @@ def loop_late_texas_holdem():
                 generate_npc_action_chat(
                     texas_holdem_game,
                     acting_npc_index
-                )
+                ),
+                trigger=holdem_chat.get_action_type(texas_holdem_game, acting_npc_index)
             )
 
         # ------------------------------------------

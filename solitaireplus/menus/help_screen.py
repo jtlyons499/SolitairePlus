@@ -25,6 +25,7 @@ help_expanded_categories = {
     "horse_races": False,
     "niche_games": False,
     "career": False,
+    "credits": False,
 }
 
 help_category_rects = {}

@@ -14,6 +14,9 @@ from pathlib import Path
 import random
 
 import pygame
+from dataclasses import field
+from solitaireplus.games.dead_mans_hand import enemy_navigation
+from solitaireplus.games.dead_mans_hand import difficulty
 
 from solitaireplus.games.dead_mans_hand.levels import (
     FOV,
@@ -45,6 +48,12 @@ class CardEnemy:
     alive: bool = True
     attack_cooldown: float = 0.0
     hit_flash: float = 0.0
+    z: float = 0.0
+    nav_initialized: bool = False
+    nav_edges: list = field(default_factory=list)
+    nav_retry: float = 0.0
+    nav_time: float = 0.0
+    nav_target: tuple = (0., 0., 0.)
 
 
 @dataclass
@@ -334,7 +343,7 @@ class DeadMansHandGame:
         self.is_moving = False
         self.current_weapon_id = "pistol"
         self.owned_weapons = {"pistol"}
-        self.weapon_ammo = {weapon_id: int(cfg["mag_size"]) for weapon_id, cfg in WEAPON_DEFINITIONS.items()}
+        self.weapon_ammo = {weapon_id: difficulty.magazine(self, cfg["mag_size"]) for weapon_id, cfg in WEAPON_DEFINITIONS.items()}
         self.reload_timer = 0.0
         self.reloading = False
         self.bolt_timer = 0.0
@@ -346,6 +355,7 @@ class DeadMansHandGame:
     # Run / level lifecycle
     # ------------------------------------------------------------------
     def start_run(self):
+        self.elapsed = 0.0
         self.score = 0
         self.total_kills = 0
         self.health = 100
@@ -364,7 +374,7 @@ class DeadMansHandGame:
         self.is_moving = False
         self.current_weapon_id = "pistol"
         self.owned_weapons = {"pistol"}
-        self.weapon_ammo = {weapon_id: int(cfg["mag_size"]) for weapon_id, cfg in WEAPON_DEFINITIONS.items()}
+        self.weapon_ammo = {weapon_id: difficulty.magazine(self, cfg["mag_size"]) for weapon_id, cfg in WEAPON_DEFINITIONS.items()}
         self.reload_timer = 0.0
         self.reloading = False
         self.bolt_timer = 0.0
@@ -425,6 +435,9 @@ class DeadMansHandGame:
         return ENEMY_ARCHETYPES["pip"]
 
     def _load_level(self, index, preserve_health=True):
+        if getattr(self, "singleplayer_weather_enabled", False):
+            import random
+            self.weather = difficulty.choose_weather(random.random())
         self.level_index = int(index)
         self.level = LEVELS[self.level_index]
         px, py, angle = self.level["player"]
@@ -589,7 +602,7 @@ class DeadMansHandGame:
         if self.game_over or self.prototype_complete or self.bolt_timer > 0.0:
             return False
         cfg = self.current_weapon_config()
-        if self.reloading or self.current_ammo() >= int(cfg["mag_size"]):
+        if self.reloading or self.current_ammo() >= difficulty.magazine(self, cfg["mag_size"]):
             return False
         self.reloading = True
         self.reload_timer = float(cfg["reload_seconds"])
@@ -692,7 +705,7 @@ class DeadMansHandGame:
             delta = normalize_angle(math.atan2(dy, dx) - self.player_angle)
             angular_radius = min(0.20, 0.28 / max(0.6, distance))
             if abs(delta) <= angular_radius and distance < best_distance:
-                if aimed_shot_clear(self.level,self.player_x,self.player_y,self.player_z,self.player_angle,getattr(self,"player_pitch",0.0),enemy.x,enemy.y,0.0,.65):
+                if aimed_shot_clear(self.level,self.player_x,self.player_y,self.player_z,self.player_angle,getattr(self,"player_pitch",0.0),enemy.x,enemy.y,enemy.z,enemy.z+.65):
                     best = enemy
                     best_distance = distance
 
@@ -715,7 +728,7 @@ class DeadMansHandGame:
 
     def _apply_player_damage(self, amount):
         """Apply incoming damage to overshield first, then normal health."""
-        remaining = max(0, int(round(amount)))
+        remaining = max(0, int(round(amount * difficulty.tuning(self)[2])))
         if remaining <= 0:
             return
         if self.shield > 0:
@@ -739,7 +752,7 @@ class DeadMansHandGame:
                 return False
             self.owned_weapons.add(pickup_id)
             cfg = WEAPON_DEFINITIONS[pickup_id]
-            self.weapon_ammo[pickup_id] = int(cfg["mag_size"])
+            self.weapon_ammo[pickup_id] = difficulty.magazine(self, cfg["mag_size"])
             self.switch_weapon(pickup_id)
         elif pickup_type == "healthkit":
             if self.health >= 100:
@@ -764,6 +777,14 @@ class DeadMansHandGame:
         return True
 
     def _move_enemy(self, enemy, dt):
+        if getattr(self, "singleplayer_navigation_enabled", False):
+            if not enemy.nav_initialized:
+                initial = support_height(self.level,enemy.x,enemy.y,enemy.radius,0.)
+                if math.isfinite(initial):
+                    enemy.z = initial
+                enemy.nav_initialized = True
+            enemy_navigation.update(self,enemy,dt,enemy.speed*difficulty.tuning(self)[1],JUMP_IMPULSE,JUMP_GRAVITY)
+            return
         # Invisibility breaks enemy targeting for the full effect duration. Cards
         # remain visible but stop chasing/attacking until the player reappears.
         if self.invisibility_timer > 0.0:
@@ -789,7 +810,7 @@ class DeadMansHandGame:
             return
         ux = dx / distance
         uy = dy / distance
-        step = enemy.speed * dt
+        step = enemy.speed * dt * difficulty.tuning(self)[1]
         # Axis-separated collision lets cards slide around simple corners.
         nx = enemy.x + ux * step
         ny = enemy.y + uy * step
@@ -849,7 +870,7 @@ class DeadMansHandGame:
             if self.reload_timer <= 0.0:
                 self.reloading = False
                 cfg = self.current_weapon_config()
-                self.weapon_ammo[self.current_weapon_id] = int(cfg["mag_size"])
+                self.weapon_ammo[self.current_weapon_id] = difficulty.magazine(self, cfg["mag_size"])
 
         for enemy in self.enemies:
             enemy.hit_flash = max(0.0, enemy.hit_flash - dt)
@@ -884,7 +905,7 @@ class DeadMansHandGame:
             ca = math.cos(self.player_angle)
             sa = math.sin(self.player_angle)
             # ADS trims movement slightly and damps viewmodel bob.
-            move_scale = self._movement_scale(keys, forward)
+            move_scale = self._movement_scale(keys, forward) * difficulty.tuning(self)[0]
             dx = (ca * forward * self.MOVE_SPEED * dt + (-sa) * strafe * self.STRAFE_SPEED * dt) * move_scale
             dy = (sa * forward * self.MOVE_SPEED * dt + ca * strafe * self.STRAFE_SPEED * dt) * move_scale
             self._try_move(dx, dy)
@@ -1474,7 +1495,7 @@ class DeadMansHandGame:
         width = max(8, int(height * card.get_width() / max(1, card.get_height())))
         horizon = self.camera_horizon()
         floor_drop = max(8, min(78, int((92.0 / corrected) * zoom_scale)))
-        bottom_y = horizon + floor_drop + vertical_projection_offset(self.player_z, corrected, zoom_scale)
+        bottom_y = horizon + floor_drop + vertical_projection_offset(self.player_z - enemy.z, corrected, zoom_scale)
         top_y = bottom_y - height
         left_x = center_x - width // 2
 
@@ -1892,7 +1913,7 @@ class DeadMansHandGame:
             fallback = self._dmh_font("ui", 26, True).render(f"KILLS {kill_count_value}", True, (235, 224, 202))
             target.blit(fallback, fallback.get_rect(topright=(width - 18, 14)))
 
-        ammo_ratio = self.current_ammo() / max(1, int(self.current_weapon_config()["mag_size"]))
+        ammo_ratio = self.current_ammo() / max(1, difficulty.magazine(self, self.current_weapon_config()["mag_size"]))
         self._draw_meter_widget(
             target,
             width - 392,
@@ -1911,7 +1932,7 @@ class DeadMansHandGame:
         self._draw_weapon_sidebar(target)
 
         controls = small_font.render(
-            "WASD move   SPACE jump   Mouse aim   LMB fire   RMB aim   1-4 weapons   R reload   ESC exit",
+            "WASD move  SHIFT sprint  SPACE jump  Mouse aim  LMB fire  RMB aim  1-4 weapons  R reload  B bob  ESC pause",
             True,
             (225, 225, 225),
         )
@@ -1954,7 +1975,7 @@ class DeadMansHandGame:
                 detail = f"You were dealt out  -  Score {self.score:,}"
             title = title_font.render(headline, True, (225, 61, 61))
             info = self._font(28, True).render(detail, True, (245, 235, 214))
-            hint = small_font.render("Press R to restart or ESC to return", True, (220, 220, 220))
+            hint = small_font.render(("Press ESC for results / return" if getattr(self, "singleplayer_career", False) else "Press R to restart or ESC for menu"), True, (220, 220, 220))
             target.blit(title, title.get_rect(center=(width // 2, height // 2 - 54)))
             target.blit(info, info.get_rect(center=(width // 2, height // 2 + 8)))
             target.blit(hint, hint.get_rect(center=(width // 2, height // 2 + 56)))

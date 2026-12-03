@@ -343,7 +343,314 @@ career_fast_skip_no_rect = pygame.Rect(
 )
 
 
+
+def draw_playoffs_intro():
+    from solitaireplus.career import poker_playoffs as p
+    details = p.intro_details(state.career_poker_playoffs, state.career_year, state.career_month)
+    surface = window.game_surface
+    surface.fill((16, 29, 26))
+    panel = pygame.Rect(253, 65, 860, 638)
+    pygame.draw.rect(surface, (25, 45, 39), panel, border_radius=14)
+    pygame.draw.rect(surface, (194, 159, 80), panel, 2, border_radius=14)
+    def line(text, y, size=28, color=(227, 231, 222)):
+        font = ui_text.get_font(None, size)
+        image = font.render(text, True, color)
+        surface.blit(image, image.get_rect(center=(683, y)))
+    gold = (225, 191, 112)
+    line("POKER PLAYOFFS", 118, 64, gold)
+    line("CHAMPION" if details["champion"] else
+         f"CURRENT ROUND  {details['round']} OF {p.ROUND_COUNT}", 183, 38)
+    for i in range(p.ROUND_COUNT):
+        rect = pygame.Rect(443 + i * 61, 215, 53, 34)
+        completed = details["champion"] or i + 1 < details["round"]
+        current = not details["champion"] and i + 1 == details["round"]
+        pygame.draw.rect(surface, (154, 119, 53) if current else (48, 95, 68) if completed else (48, 57, 53), rect, border_radius=5)
+        image = ui_text.get_font(None, 25).render(str(i+1), True, (255,255,255))
+        surface.blit(image, image.get_rect(center=rect.center))
+    from solitaireplus.npc import manager as npc_manager
+    from solitaireplus.npc import game_portraits
+    roster = p.round_opponents(details["round"], npc_manager.NPCS, npc_manager.BASE_NPCS, state.career_poker_playoffs)
+    chips, small, big = p.round_stakes(details["round"])
+    line(f"FREE ENTRY   |   ${chips:,} in chips   |   ${small:,}/${big:,} blinds", 280, 28, gold)
+    cutoff = p.qualifying_places(details["round"])
+    line("Finish first to advance." if cutoff == 1 else f"Finish in the top {cutoff} to advance.", 313, 29)
+    for i, npc in enumerate(roster):
+        x = 373 + i * 207
+        portrait = game_portraits.get_npc_portrait_surface(npc, 84)
+        surface.blit(portrait, portrait.get_rect(center=(x, 378)))
+        name = ui_text.get_font(None, 23).render(npc["name"], True, (227,231,222))
+        surface.blit(name, name.get_rect(center=(x, 435)))
+        rating = npc.get("career_ratings", {}).get("texas_holdem")
+        saved = state.career_leaderboard_state.get(npc["id"], {}).get("ratings", {})
+        rating = saved.get("texas_holdem", rating)
+        label = f"Hold'em {rating:,}" if isinstance(rating, int) else npc.get("skill_tier", "").title()
+        image = ui_text.get_font(None, 22).render(label, True, gold)
+        surface.blit(image, image.get_rect(center=(x, 459)))
+    minimum, maximum = p.hand_limits(details["round"])
+    line(f"Cash out after {minimum} hands or finish at {maximum}; early exits are DNF.", 496, 26)
+    line("Natural elimination in a qualifying place also advances you.", 526, 26)
+    cash, fans, gain, loss = p.round_rewards(details["round"])
+    line(f"Qualify: +${cash:,} and {fans:,} fans, plus table profit.", 556, 25, gold)
+    line(f"Poker rating: {gain:+,} if qualified / {loss:+,} if unsuccessful.", 582, 24)
+    if not details["available"] or len(roster) != 4:
+        line("Championship complete." if details["champion"] else "Entry unavailable for this event.", 607, 23, gold)
+    for rect, label, enabled in ((career_hub_controls.playoffs_back_rect, "Back to Hub", True),
+                                  (career_hub_controls.playoffs_start_rect, "Start Tournament", details["available"] and len(roster) == 4)):
+        hover = (
+                enabled
+                and state.game_mouse_pos is not None
+                and rect.collidepoint(state.game_mouse_pos)
+        )
+        pygame.draw.rect(surface, (173, 140, 65) if hover else (105, 88, 49) if enabled else (62, 65, 62), rect, border_radius=7)
+        image = ui_text.get_font(None, 30).render(label, True, (255,255,255) if enabled else (160,160,160))
+        surface.blit(image, image.get_rect(center=rect.center))
+
+
+def handle_playoffs_intro(event):
+    """Consume modal input without passing clicks through to the hub."""
+    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+        career_hub_controls.playoffs_intro_open = False
+        state.career_event_entry = None
+    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+        if state.game_mouse_pos is None:
+            return
+        if career_hub_controls.playoffs_back_rect.collidepoint(state.game_mouse_pos):
+            sounds.audio.play_sound("button_click")
+            career_hub_controls.playoffs_intro_open = False
+            state.career_event_entry = None
+        elif career_hub_controls.playoffs_start_rect.collidepoint(state.game_mouse_pos):
+            from solitaireplus.career import poker_playoffs as p
+            details = p.intro_details(state.career_poker_playoffs, state.career_year, state.career_month)
+            entry = current_career_schedule_entry()
+            if not details["available"] or not entry or entry.get("event_id") != "poker_playoffs" or entry.get("completed"):
+                return
+            from solitaireplus.games.poker import holdem_screen
+            sounds.audio.play_sound("button_click")
+            state.career_event_entry = entry
+            if holdem_screen.start_poker_playoffs():
+                career_hub_controls.playoffs_intro_open = False
+            else:
+                career_hub_controls.playoffs_intro_open = False
+                state.career_event_entry = None
+                career_hub_controls.show_message("Playoffs entry unavailable.", pygame.time.get_ticks())
+
+
+def _event_warp_date():
+    return state.career_year, state.career_month, state.career_day_of_month
+
+
+def _event_warp_status(key):
+    from solitaireplus.career import poker_playoffs
+    if key == "bigfoot_night" and state.career_bigfoot_story.get("finished"):
+        return "Completed"
+    if key == "alien_night":
+        if state.career_alien_story.get("finished"):
+            return "Completed"
+        if not state.career_bigfoot_story.get("finished"):
+            return "Locked: finish Bigfoot Night"
+    if key == "poker_playoffs" and poker_playoffs.normalize_progress(state.career_poker_playoffs)["round"] > poker_playoffs.ROUND_COUNT:
+        return "Completed"
+    return None
+
+
+def _event_warp_available(key, year, month, entry):
+    from solitaireplus.career import poker_playoffs
+    if _event_warp_status(key):
+        return False
+    activity = entry.get("career_activity")
+    if isinstance(activity, dict) and activity.get("claimed"):
+        return False
+    if key == "poker_playoffs":
+        return month % 2 == 1 and poker_playoffs.can_enter(
+            state.career_poker_playoffs, poker_playoffs.event_period(year, month))
+    return True
+
+
+def _event_warp_rows():
+    from solitaireplus.career import event_warp
+    calendar.ensure_career_schedule()
+    date = _event_warp_date()
+    # One shared preview per month, not one calendar generation per event.
+    previews = {}
+    def build(year, month):
+        if (year, month) not in previews:
+            previews[year, month] = calendar.build_default_career_schedule(year, month, 1)
+        return previews[year, month]
+    rows = []
+    for key, label in event_warp.EVENTS:
+        status = _event_warp_status(key)
+        target = None if status else event_warp.find_next(key, date,
+            state.career_current_schedule, build, _event_warp_available)
+        rows.append((key, label, status, target))
+    return rows
+
+
+def _open_event_warp():
+    controls = career_hub_controls
+    controls.warp_open = False
+    controls.event_warp_open = True
+    controls.event_warp_target = None
+    controls.event_warp_rows = _event_warp_rows()
+
+
+def _draw_event_warp():
+    from solitaireplus.ui import text as text_ui
+    controls = career_hub_controls
+    surface = window.game_surface
+    overlay = pygame.Surface((BASE_WIDTH, BASE_HEIGHT), pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, 140))
+    surface.blit(overlay, (0, 0))
+    panel = pygame.Rect(350, 72, 666, 624)
+    pygame.draw.rect(surface, (248, 250, 247), panel, border_radius=10)
+    pygame.draw.rect(surface, (38, 93, 64), panel, 2, border_radius=10)
+    title = text_ui.get_font("Arial", 26, bold=True, sysfont=True)
+    font = text_ui.get_font("Arial", 18, sysfont=True)
+    small = text_ui.get_font("Arial", 15, sysfont=True)
+    def label(value, x, y, color=(25, 34, 29), f=font):
+        surface.blit(f.render(value, True, color), (x, y))
+    def button(rect, value):
+        pygame.draw.rect(surface, (45, 103, 72), rect, border_radius=4)
+        img = font.render(value, True, (255, 255, 255))
+        surface.blit(img, img.get_rect(center=rect.center))
+    label("Event Warp", 373, 86, f=title)
+    controls.event_warp_close = pygame.Rect(906, 84, 90, 32)
+    button(controls.event_warp_close, "Close")
+    controls.event_warp_buttons = {}
+    if controls.event_warp_target is not None:
+        key, name, _, target = controls.event_warp_target
+        y, m, d, skip = target
+        label(f"Warp to {name}?", 373, 180, f=title)
+        label(f"{y:04d}-{m:02d} / Day {d}   |   Skip {skip} career days", 373, 230)
+        label("Earlier activities will be skipped without rewards.", 373, 270)
+        controls.event_warp_yes = pygame.Rect(730, 340, 245, 44)
+        controls.event_warp_no = pygame.Rect(390, 340, 245, 44)
+        button(controls.event_warp_yes, "Confirm Warp")
+        button(controls.event_warp_no, "Cancel")
+        return
+    label("Choose the next available event. No rewards for skipped days.", 373, 125, f=small)
+    for index, row in enumerate(controls.event_warp_rows):
+        key, name, status, target = row
+        top = 150 + index * 44
+        label(name, 373, top, f=font)
+        if target is None:
+            label(status or "Not scheduled in next 3 months", 373, top + 21, (100, 105, 100), small)
+        else:
+            y, m, d, skip = target
+            label(f"{y:04d}-{m:02d} / Day {d}  |  {'Today' if not skip else str(skip) + ' days ahead'}", 373, top + 21, (65, 85, 72), small)
+            rect = pygame.Rect(878, top + 2, 116, 32)
+            controls.event_warp_buttons[key] = (rect, row)
+            button(rect, "Today" if not skip else "Warp")
+
+
+def _handle_event_warp(event):
+    from solitaireplus.career import event_warp
+    controls = career_hub_controls
+    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+        controls.event_warp_open = False
+        controls.event_warp_target = None
+        return
+    if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1 or state.game_mouse_pos is None:
+        return
+    mouse = state.game_mouse_pos
+    if controls.event_warp_close.collidepoint(mouse):
+        sounds.audio.play_sound("button_click")
+        controls.event_warp_open = False
+        controls.event_warp_target = None
+        return
+    if controls.event_warp_target is not None:
+        if controls.event_warp_no.collidepoint(mouse):
+            sounds.audio.play_sound("button_click")
+            controls.event_warp_target = None
+        elif controls.event_warp_yes.collidepoint(mouse):
+            sounds.audio.play_sound("button_click")
+            key, name, _, expected = controls.event_warp_target
+            row = next((r for r in _event_warp_rows() if r[0] == key), None)
+            if not row or row[3] != expected:
+                _open_event_warp()
+                return
+            calendar.reset_career_hub_runtime()
+            skipped = event_warp.advance_to(expected[:3], _event_warp_date, calendar.advance_career_day)
+            entry = current_career_schedule_entry()
+            found = event_warp.matches(entry, key) and _event_warp_available(key, *expected[:2], entry)
+            career_saving.auto_save_career()
+            controls.show_message(f"{name}: skipped {skipped} days." if found else "Event changed; check calendar.", pygame.time.get_ticks(), duration=5000)
+        return
+    for rect, row in controls.event_warp_buttons.values():
+        if rect.collidepoint(mouse):
+            sounds.audio.play_sound("button_click")
+            if row[3][3] == 0:
+                controls.event_warp_open = False
+                controls.show_message("Today's event is ready to play.", pygame.time.get_ticks())
+            else:
+                controls.event_warp_target = row
+            return
+
+
+def draw_playoffs_result():
+    result = career_hub_controls.playoffs_result
+    if not result:
+        return
+    surface = window.game_surface
+    surface.fill((16, 29, 26))
+    panel = pygame.Rect(253, 38, 860, 692)
+    advanced = result['outcome'] == 'advanced'
+    accent = (231, 194, 109) if result['champion'] else (126, 218, 158) if advanced else (242, 143, 132)
+    pygame.draw.rect(surface, (25, 45, 39), panel, border_radius=14)
+    pygame.draw.rect(surface, accent, panel, 2, border_radius=14)
+    def line(text, y, size=25, color=(232, 237, 232), x=683, align='center', max_width=800):
+        font = ui_text.get_font(['arial', 'dejavusans'], size, sysfont=True)
+        image = font.render(str(text), True, color)
+        while image.get_width() > max_width and size > 13:
+            size -= 1
+            image = ui_text.get_font(['arial', 'dejavusans'], size, sysfont=True).render(str(text), True, color)
+        rect = image.get_rect()
+        if align == 'left':
+            rect.midleft = (x, y)
+        elif align == 'right':
+            rect.midright = (x, y)
+        else:
+            rect.center = (x, y)
+        surface.blit(image, rect)
+    line('POKER PLAYOFFS  |  S+TV', 66, 23)
+    line('POKER PLAYOFFS CHAMPION' if result['champion'] else f"ROUND {result['round']} COMPLETE", 108, 40, accent)
+    subtitle = 'ALL EIGHT ROUNDS WON' if result['champion'] else f"QUALIFIED FOR ROUND {result['round']+1}" if advanced else 'DID NOT QUALIFY - RETRY NEXT EVENT'
+    line(subtitle, 153, 29, accent)
+    line(f"{result['hands']} completed hands  |  {'Qualified' if advanced else result['outcome'].upper()}", 187, 22)
+    line('FINAL STANDINGS', 224, 25, accent)
+    for i, row in enumerate(result['standings']):
+        y = 262 + 42*i
+        color = (141, 226, 167) if row['status'] == 'ADV' else (194, 200, 196)
+        if row['player']:
+            pygame.draw.rect(surface, (42, 74, 63), pygame.Rect(290, y-20, 786, 40), border_radius=5)
+        line(str(row['rank'])+'.', y, 23, color, 315, 'left', 45)
+        line(row['name'] + (' (You)' if row['player'] else ''), y, 23, color, 365, 'left', 410)
+        line(f"${row['chips']:,}", y, 23, color, 952, 'right', 155)
+        line(row['status'], y, 21, color, 1030, 'right', 75)
+    pygame.draw.line(surface, accent, (295, 461), (1071, 461), 1)
+    line('ROUND REWARDS', 485, 25, accent)
+    line(f"Table profit +${result['profit']:,}   |   Round bonus +${result['bonus_cash']:,}", 520, 24)
+    line(f"Total cash +${result['profit']+result['bonus_cash']:,}", 555, 29, accent)
+    line(f"Fans +{result['actual_fans']:,}   |   Poker rating {result['actual_rating']:+,}", 594, 26, accent)
+    rect = career_hub_controls.playoffs_result_continue
+    buttons.draw_button(rect, 'Continue', font=career_hub_controls.font)
+
+
+def handle_playoffs_result(event):
+    if (event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_ESCAPE)
+            or event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+            and state.game_mouse_pos is not None
+            and career_hub_controls.playoffs_result_continue.collidepoint(state.game_mouse_pos)):
+        sounds.audio.play_sound('button_click')
+        career_hub_controls.playoffs_result = None
+
+
 def draw_career_hub():
+    if career_hub_controls.playoffs_result is not None:
+        draw_playoffs_result()
+        return
+    if career_hub_controls.playoffs_intro_open:
+        draw_playoffs_intro()
+        return
 
     # ==================================================
     # SHARED PAGE GEOMETRY
@@ -1339,7 +1646,7 @@ def draw_career_hub():
                 activity_type
                 == night.CAREER_ACTIVITY_CHALLENGE
         ):
-            line_1 = "Challenge Round:"
+            line_1 = "Action Challenge:" if entry.get("challenge_id") == "dead_mans_hand" else "Challenge Round:"
 
             line_2 = entry.get(
                 "challenge_name",
@@ -1372,31 +1679,30 @@ def draw_career_hub():
                 title_rect
             )
 
-            challenge_surface = (
-                fonts.option_label_font.render(
-                    line_2,
-                    True,
-                    (
-                        0,
-                        0,
-                        0
-                    )
-                )
-            )
-
-            challenge_rect = (
-                challenge_surface.get_rect(
-                    center=(
-                        cell_rect.centerx,
-                        cell_rect.y + 78
-                    )
-                )
-            )
-
-            window.game_surface.blit(
-                challenge_surface,
-                challenge_rect
-            )
+            font = fonts.option_label_font
+            words = line_2.split()
+            lines = []
+            line = ""
+            available = cell_rect.width - 18
+            for word in words:
+                candidate = (line + " " + word).strip()
+                if line and font.size(candidate)[0] > available:
+                    lines.append(line)
+                    line = word
+                else:
+                    line = candidate
+            if line:
+                lines.append(line)
+            old_clip = window.game_surface.get_clip()
+            window.game_surface.set_clip(cell_rect.inflate(-8, -4))
+            for i, line in enumerate(lines):
+                if cell_rect.y + 78 + i * 23 > cell_rect.bottom - 38:
+                    break
+                surf = font.render(line, True, (0, 0, 0))
+                if surf.get_width() > available:
+                    surf = pygame.transform.smoothscale(surf, (available, surf.get_height()))
+                window.game_surface.blit(surf, surf.get_rect(center=(cell_rect.centerx, cell_rect.y + 78 + i * 23)))
+            window.game_surface.set_clip(old_clip)
 
         # ----------------------------------------------
         # Everything else
@@ -1487,7 +1793,7 @@ def draw_career_hub():
                     activity_type
                     == night.CAREER_ACTIVITY_CHALLENGE
             ):
-                action_text = "Play Challenge"
+                action_text = "Play DMH" if entry.get("challenge_id") == "dead_mans_hand" else "Play Challenge"
 
 
             elif (
@@ -2027,6 +2333,22 @@ def start_sign_autographs_event():
 
 def handle_event(event):
     """Old main-loop event branch for STATE_CAREER_HUB."""
+    if career_hub_controls.playoffs_result is not None:
+        handle_playoffs_result(event)
+        return
+    if career_hub_controls.event_warp_open:
+        _handle_event_warp(event)
+        return
+    if (not career_hub_controls.playoffs_intro_open
+            and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+            and state.game_mouse_pos is not None
+            and career_hub_controls.event_warp_rect.collidepoint(state.game_mouse_pos)):
+        sounds.audio.play_sound("button_click")
+        _open_event_warp()
+        return
+    if career_hub_controls.playoffs_intro_open:
+        handle_playoffs_intro(event)
+        return
 
     if (
             event.type
@@ -2152,6 +2474,12 @@ def handle_event(event):
                         )
                     )
 
+                    if state.pending_career_challenge_id == "dead_mans_hand":
+                        from solitaireplus.games.dead_mans_hand import game_screen
+                        state.current_game_mode = "career"
+                        game_screen.start_dead_mans_hand(return_state=state_names.STATE_CAREER_HUB)
+                        return
+
                     state.current_game_mode = (
                         "career"
                     )
@@ -2217,6 +2545,10 @@ def handle_event(event):
                         state.career_event_has_activity = False
 
                         event_id = state.career_event_entry.get("event_id")
+
+                        if event_id == "poker_playoffs":
+                            career_hub_controls.playoffs_intro_open = True
+                            return
 
                         if event_id == "press_interview_01":
                             start_press_interview_event()
@@ -2291,3 +2623,5 @@ def draw():
     """Old draw-chain branch for STATE_CAREER_HUB."""
 
     draw_career_hub()
+    if career_hub_controls.event_warp_open:
+        _draw_event_warp()
