@@ -10,6 +10,8 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+## [0.0.8] - 2026-12-03
+
 ### Poker Playoffs
 - Added a recurring eight-round career poker tournament with permanent opponent fields, reserve opponents, retry progression, and round-specific introductions.
 - Added progressive stakes with equal 100-big-blind starting stacks, profit-only payouts, and fixed round-specific cash, fan, and rating rewards.
