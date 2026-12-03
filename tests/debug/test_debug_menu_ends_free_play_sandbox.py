@@ -215,8 +215,31 @@ class DebugMenuEndsFreePlaySandboxTests(unittest.TestCase):
                 self.reset_to_career()
                 self.start_free_play_cash_game()
                 self.choose_debug_action(action)
-                self.assertNotEqual(self.state.current_state, self.state_names.STATE_DEBUG_MENU)
-                self.assert_sandbox_ended()
+                if action.startswith("playoff_practice_"):
+                    # Practice is deliberately unavailable from an active game.
+                    self.assertEqual(self.state.current_state, self.state_names.STATE_DEBUG_MENU)
+                    self.assertEqual(self.state.current_game_mode, "free")
+                    self.assertIsNotNone(self.state.free_play_snapshot)
+                    self.assertEqual(self.state.career_cash, self.free_play_select.FREE_PLAY_STARTING_CASH)
+                    self.assertFalse(self.saved_cash)
+                else:
+                    self.assertNotEqual(self.state.current_state, self.state_names.STATE_DEBUG_MENU)
+                    self.assert_sandbox_ended()
+
+    def test_playoff_practice_dispatch_from_allowed_screens(self):
+        from solitaireplus.games.poker import holdem_screen
+        for previous in (self.state_names.STATE_MENU, self.state_names.STATE_CAREER_HUB):
+            for round_number in range(1, 9):
+                with self.subTest(previous=previous, round_number=round_number):
+                    self.reset_to_career()
+                    self.state.current_state = previous
+                    with patch.object(holdem_screen.texas_holdem_game, "playoff_debug_context", None, create=True), \
+                         patch.object(holdem_screen, "start_debug_poker_playoffs", return_value=True) as launch:
+                        self.choose_debug_action(f"playoff_practice_{round_number}")
+                        launch.assert_called_once_with(round_number)
+                    self.assertIsNone(self.state.free_play_snapshot)
+                    self.assertEqual(self.state.career_cash, REAL_CASH)
+                    self.assertFalse(self.saved_cash)
 
     def test_debug_game_exit_to_the_event_select_return_saves_the_real_cash(self):
         menu = self.menu

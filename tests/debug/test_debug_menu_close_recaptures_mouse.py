@@ -170,7 +170,7 @@ class BothWaysBackShareOneFunction(unittest.TestCase):
 
         # ... and the menu's Close button.
         close_branches = [node for node in ast.walk(locate.function_node('handle_event', path=MENU_SCREEN_FILE))
-                          if isinstance(node, ast.If) and 'ACTION_CLOSE' in ast.unparse(node.test)]
+                          if isinstance(node, ast.If) and ast.unparse(node.test) == 'debug_action == ACTION_CLOSE']
         self.assertTrue(close_branches, 'no Close branch found in the debug menu screen')
         close_body = ast.Module(body=close_branches[0].body, type_ignores=[])
         self.assertIn('close_debug_menu', called_names(close_body))

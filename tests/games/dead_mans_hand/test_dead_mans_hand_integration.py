@@ -14,7 +14,7 @@ def test_debug_menu_exposes_dead_mans_hand_as_standalone_prototype():
 def test_main_has_isolated_dead_mans_hand_state_and_launcher():
     source = locate.source()
     assert 'STATE_DEAD_MANS_HAND = "dead_mans_hand"' in source
-    assert 'def start_dead_mans_hand(return_state=None):' in source
+    assert 'def start_dead_mans_hand(return_state=None, difficulty_name=None):' in source
     assert 'start_dead_mans_hand(return_state=state_names.STATE_DEBUG_MENU)' in source
     assert 'dead_mans_hand_game.draw(window.game_surface)' in source
 

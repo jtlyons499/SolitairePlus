@@ -12,7 +12,7 @@ from solitaireplus.career.activities import reconcile_story_cosmetics
 from solitaireplus.app import state
 from solitaireplus.career.event_progress import store_event_progress
 from solitaireplus.career import poker_playoffs
-from solitaireplus.games.poker import career_holdem_preferences
+from solitaireplus.games.poker import career_holdem_preferences as holdem_preferences_store
 from solitaireplus.app.lazy import lazy
 score_four_screen = lazy("solitaireplus.games.cards.score_four_screen")
 leaderboard_engine = lazy("solitaireplus.career.leaderboard_engine")
@@ -154,7 +154,7 @@ def build_profile_save_data():
     career_data["rating_schema_version"] = 2
     career_data["rating_results"] = copy.deepcopy(state.career_rating_results)
     career_data["poker_playoffs"] = poker_playoffs.normalize_progress(state.career_poker_playoffs)
-    career_data["holdem_preferences"] = career_holdem_preferences.normalize(state.career_holdem_preferences)
+    career_data["holdem_preferences"] = holdem_preferences_store.normalize(state.career_holdem_preferences)
     career_data["npc_world"] = copy.deepcopy(state.career_npc_world)
 
     career_data[
@@ -536,8 +536,8 @@ def apply_profile_save_data(
     ]
     state.career_rating_results = copy.deepcopy(career_data.get("rating_results", {}))
     state.career_poker_playoffs = poker_playoffs.normalize_progress(career_data.get("poker_playoffs"))
-    state.career_holdem_preferences = career_holdem_preferences.normalize(career_data.get("holdem_preferences"))
-    career_holdem_preferences.restore()
+    state.career_holdem_preferences = holdem_preferences_store.normalize(career_data.get("holdem_preferences"))
+    holdem_preferences_store.restore()
 
     state.career_cash = career_data.get(
         "cash",
