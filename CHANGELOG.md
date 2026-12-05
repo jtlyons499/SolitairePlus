@@ -10,6 +10,8 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+## [0.0.9] - 2026-12-05
+
 ### Beyond the Cards
 
 Silver Spring RPG joins Solitaire+, alongside a new career game library, expanded Dead Man's Hand multiplayer, repeatable Poker Playoffs and new Score-Four challenges.
