@@ -6,12 +6,15 @@ from solitaireplus.games.cards.score_four_difficulty import puzzle_pool
 
 # Hint text when even the original four cards cannot make 24.
 NO_HINT = "No hint: these cards can't make 24."
+BONUS_TARGETS = (12, 36, 48, 100)
+BONUS_FALLBACKS = {12: (1, 1, 3, 4), 36: (1, 1, 4, 9), 48: (1, 1, 6, 8), 100: (1, 1, 10, 10)}
 
 
 class ScoreFourGame:
 
     def __init__(self):
 
+        self.target = 24
         self.layout = "compact"
         self.timed_preference = False
         self.timed_run = False
@@ -297,20 +300,21 @@ class ScoreFourGame:
                         )
 
         active = [value for value in self.values if value is not None]
-        if len(active) == 1 and active[0] == 24:
-            return "Solved: 24!"
+        no_hint = f"No hint: these cards can't make {self.target}."
+        if len(active) == 1 and active[0] == self.target:
+            return f"Solved: {self.target}!"
         # A dead end gets a concrete first step from the original puzzle.
         # The reset is tried once: an unsolvable original has no hint.
         if _reset_depth:
-            return NO_HINT
+            return no_hint
         saved_values = self.values
         self.values = [Fraction(number) for number in self.original_numbers]
         try:
             first_step = self.get_hint_step(_reset_depth=_reset_depth + 1)
         finally:
             self.values = saved_values
-        if first_step == NO_HINT:
-            return NO_HINT
+        if first_step == no_hint:
+            return no_hint
         return "Reset to the original four cards. " + first_step
 
     def solo_hint_progress(self, now=None):
@@ -358,7 +362,7 @@ class ScoreFourGame:
 
         if len(values) == 1:
 
-            if values[0] == 24:
+            if values[0] == self.target:
                 return expressions[0]
 
             return None
@@ -489,7 +493,10 @@ class ScoreFourGame:
         now = time.monotonic() if now is None else now
         return self.timed_elapsed + max(0.0, now - self.puzzle_start_time)
 
-    def start_solo_session(self, difficulty=None, *, timed=False):
+    def start_solo_session(self, difficulty=None, *, timed=False, target=24):
+        if type(target) is not int or target not in (24, *BONUS_TARGETS):
+            raise ValueError("Unsupported Score-Four target")
+        self.target = target
         if difficulty is not None:
             puzzle_pool(difficulty)
             self.difficulty = difficulty
@@ -519,6 +526,7 @@ class ScoreFourGame:
     ):
 
         self.mode = "competitive"
+        self.target = 24
         self.timed_run = False
         self.timed_elapsed = 0.0
         self.timed_assisted = False
@@ -663,9 +671,24 @@ class ScoreFourGame:
 
     def new_puzzle(self):
 
-        numbers = list(random.choice(puzzle_pool(self.difficulty if self.mode == "solo" else "standard")))
-        random.shuffle(numbers)
-        solution = self.solve_numbers([Fraction(number) for number in numbers])
+        if self.target == 24:
+            numbers = list(random.choice(puzzle_pool(self.difficulty if self.mode == "solo" else "standard")))
+            random.shuffle(numbers)
+            solution = self.solve_numbers([Fraction(number) for number in numbers])
+        else:
+            # Sample actual card values, accepting only puzzles the exact solver verifies.
+            # A bounded search prevents an unlucky deal from hanging the UI.
+            for _ in range(24):
+                numbers = [random.randint(1, 10) for _ in range(4)]
+                if sorted(numbers) == sorted(self.original_numbers):
+                    continue
+                solution = self.solve_numbers([Fraction(number) for number in numbers])
+                if solution is not None:
+                    break
+            else:
+                numbers = list(BONUS_FALLBACKS[self.target])
+                random.shuffle(numbers)
+                solution = self.solve_numbers([Fraction(number) for number in numbers])
         if solution is None:
             raise ValueError(f"Unsolvable ranked Score-Four puzzle: {numbers}")
 
@@ -944,7 +967,7 @@ class ScoreFourGame:
 
         return (
             len(remaining_values) == 1
-            and remaining_values[0] == 24
+            and remaining_values[0] == self.target
         )
 
 

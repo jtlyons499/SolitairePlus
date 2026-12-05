@@ -75,6 +75,8 @@ Invoke-Step "Self-test: multiplayer modules in the packaged game" {
     $global:LASTEXITCODE = $p.ExitCode
 }
 
+Invoke-Step "Self-test: packaged Silver Spring RPG" { & $python tools/check_packaged_rpg.py --exe (Join-Path $dist "SolitairePlus.exe") }
+
 Invoke-Step "Writing manifest.json" { & $python tools/make_manifest.py manifest --dist $dist --out (Join-Path $dist "manifest.json") }
 
 Write-Host "`n=== Packaging ZIP ===" -ForegroundColor Cyan

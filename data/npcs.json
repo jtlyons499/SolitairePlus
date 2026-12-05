@@ -286,6 +286,28 @@
     }
   },
   {
+    "id": "weesharkie",
+    "name": "Mark the Shark",
+    "bio": "A shaman living in the hills and forests of Caledonia.",
+    "country": "SCO",
+    "age": 36,
+    "hometown": "Aberdeen, Scotland",
+    "favorite_suit": "Clubs",
+    "skill_tier": "elite",
+    "portrait": "assets/npcs/weesharkie.png",
+    "game_personality": "timid",
+    "personality_traits": {
+      "caution": 8,
+      "aggressiveness": 3,
+      "unpredictability": 3,
+      "escalation": 5,
+      "selectivity": 7,
+      "tenacity": 7,
+      "pessimism": 6,
+      "bitterness": 5
+    }
+  },
+  {
     "id": "rupert_craft",
     "name": "Rupert Craft",
     "bio": "Favorite hobby is polishing dinnerware by candlelight.",
@@ -975,18 +997,18 @@
     "age": 22,
     "hometown": "Yorkshire, England",
     "favorite_suit": "Hearts",
-    "skill_tier": "strong",
+    "skill_tier": "elite",
     "portrait": "assets/npcs/ami_amica.png",
     "game_personality": "timid",
     "personality_traits": {
       "caution": 5,
-      "aggressiveness": 2,
+      "aggressiveness": 4,
       "unpredictability": 6,
       "escalation": 3,
       "selectivity": 4,
       "tenacity": 6,
       "pessimism": 3,
-      "bitterness": 6
+      "bitterness": 7
     }
   },
   {
@@ -1069,12 +1091,12 @@
     "personality_traits": {
       "caution": 5,
       "aggressiveness": 5,
-      "unpredictability": 3,
-      "escalation": 6,
-      "selectivity": 9,
-      "tenacity": 4,
+      "unpredictability": 9,
+      "escalation": 9,
+      "selectivity": 7,
+      "tenacity": 7,
       "pessimism": 4,
-      "bitterness": 7
+      "bitterness": 3
     }
   },
   {

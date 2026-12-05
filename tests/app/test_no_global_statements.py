@@ -6,10 +6,27 @@ and fails on any ast.Global node or any call to globals(), and checks that the r
 (the last module-level 'global' to go) still loads the pool once.
 """
 import ast
+from collections import Counter
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+# Silver Spring RPG is an imported standalone game, launched in a separate process.
+# Preserve its existing global-state architecture for this release only. Keep scanning
+# every source file, and fail on any increase in the existing exception counts.
+LEGACY_RPG_GLOBALS = {
+    "solitaireplus/games/silver_spring_rpg/main.py": Counter({
+        "globals()": 14,
+        "global _LIBERATE_LINES": 1,
+        "global SFX_CH, _AUDIO_READY, _SFX_LOADED": 1,
+        "global _music_prev_vol": 1,
+        "global TITLE_DRAWN_ONCE": 1,
+        "global SKIP_LOAD_PROMPT_ONCE": 1,
+        "global state, player, class_key": 1,
+        "global TITLE_DRAWN_ONCE, SKIP_LOAD_PROMPT_ONCE": 1,
+    }),
+}
 
 
 def scanned_files():
@@ -59,7 +76,13 @@ class NoGlobalStatementsTests(unittest.TestCase):
         problems = []
         for path in scanned_files():
             relative = path.relative_to(ROOT).as_posix()
-            problems.extend(global_uses(path.read_text(encoding="utf-8"), relative))
+            allowed = LEGACY_RPG_GLOBALS.get(relative, Counter()).copy()
+            for problem in global_uses(path.read_text(encoding="utf-8"), relative):
+                signature = problem.split(":", 2)[2].strip()
+                if allowed[signature] > 0:
+                    allowed[signature] -= 1
+                else:
+                    problems.append(problem)
         self.assertEqual(problems, [])
 
 

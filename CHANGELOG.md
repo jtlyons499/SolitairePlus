@@ -10,6 +10,42 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+### Beyond the Cards
+
+Silver Spring RPG joins Solitaire+, alongside a new career game library, expanded Dead Man's Hand multiplayer, repeatable Poker Playoffs and new Score-Four challenges.
+
+### Silver Spring RPG and AceGames
+- Play a complete singleplayer role-playing adventure with five classes, quests, followers, equipment, abilities and boss encounters.
+- Explore Silver Spring, liberate locations and challenge the Meter Lord.
+- Launch the RPG from Free Play or the new AceGames library in Career Central, without spending career cash, days or arcade tokens.
+- Share RPG character saves and preferences between both entry points, with independent storage for each profile and temporary guest saves.
+- Added a dark interface, resizable display, health and resource HUDs, categorized inventory, interactive travel map, quest journal, character selection and adjustable audio and dialogue settings.
+- Added enemy attack telegraphs, heavy attacks, defensive counterattacks, class-specific combat combinations, special resources, cooldowns and situational enemy AI.
+- Improved follower support, added unique boss mechanics and a three-phase final boss encounter.
+- Fixed damage scaling, healing, status effects, loot distribution, liberation checks, save/load progression and duplicate campaign rewards; restored the retro computer terminal.
+- Solitaire+ music pauses while the RPG runs and resumes on return.
+- Case Opening remains available in Career mode; its Free Play slot is now occupied by the RPG.
+
+### Dead Man's Hand
+- Added configurable multiplayer bots, difficulty settings, randomized appearances and names, tactical combat, team coordination and objective-aware behavior.
+- Improved bot traversal of elevated terrain, stuck recovery, elimination search, respawn selection and grouped team starting positions.
+- Expanded arena cover and furnishings, added skyboxes, sprite variants, medal sounds and configurable killfeed content.
+- Improved multiplayer HUD, shield displays, teammate identification, weapon indicators, sensitivity controls, audio and lobby navigation.
+- Improved rendering and navigation performance.
+- Reduced multiplayer movement speed by 10% and weapon damage by approximately 17.5%; adjusted sniper and Thompson magazines and sniper firing cooldown.
+- Added configurable shield capacities of 0, 100 or 200 HP.
+- Multiplayer room protocol updated. All participants should update before playing together.
+
+### Poker Playoffs and Score-Four
+- Poker Playoffs now supports repeatable eight-round championship seasons with refreshed opponent rosters, championship history and continued career calendar participation.
+- Added four solo Score-Four bonus targets: 12, 36, 48 and 100, with independent assisted and unassisted records. Classic Score-Four remains available.
+
+### General and release improvements
+- Updated career navigation with a compact Statistics panel and a dedicated Games section.
+- Updated splash artwork for v0.0.9.
+- Added regression coverage for multiplayer matches, RPG mechanics, profile compatibility and packaged RPG startup.
+- Improved release checks for bundled RPG assets and startup compatibility.
+
 ## [0.0.8] - 2026-12-03
 
 ### Poker Playoffs

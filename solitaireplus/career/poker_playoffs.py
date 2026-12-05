@@ -21,14 +21,23 @@ def _integer(value, default, low, high):
 def normalize_progress(raw=None):
     raw = raw if isinstance(raw, dict) else {}
     round_number = _integer(raw.get("round"), 1, 1, ROUND_COUNT + 1)
+    championships = _integer(raw.get("championships"), 0, 0, 10**9)
+    legacy_complete = round_number == ROUND_COUNT + 1
+    if legacy_complete:
+        championships = max(1, championships)
+        round_number = 1
     last_period = _integer(raw.get("last_period"), -1, -1, 10**9)
     active = raw.get("active")
-    if not isinstance(active, dict) or active.get("period") != last_period or active.get("round") != round_number or round_number > ROUND_COUNT or last_period < 0:
+    if legacy_complete or not isinstance(active, dict) or active.get("period") != last_period or active.get("round") != round_number or round_number > ROUND_COUNT or last_period < 0:
         active = None
     else:
         active = {"period": last_period, "round": round_number}
     return {"round": round_number, "last_period": last_period, "active": active,
-            "retry_history": normalize_retry_history(raw.get("retry_history"))}
+            "championships": championships,
+            "season_roster": normalize_season_roster(raw.get("season_roster")),
+            "previous_roster": normalize_season_roster(raw.get("previous_roster")),
+            "championship_periods": [v for v in raw.get("championship_periods", []) if type(v) is int and 0 <= v <= 10**9] if isinstance(raw.get("championship_periods"), list) else [],
+            "retry_history": {} if legacy_complete else normalize_retry_history(raw.get("retry_history"))}
 
 
 def can_enter(progress, period):
@@ -118,9 +127,17 @@ def finish_attempt(progress, period, hands, player_chips, opponent_chips, *, vol
     if result is None:
         return None
     result["round"] = p["round"]
+    result["season"] = p["championships"] + 1
     if result["outcome"] == "advanced":
         p["round"] += 1
     result["champion"] = p["round"] > ROUND_COUNT
+    if result["champion"]:
+        p["championships"] += 1
+        p["championship_periods"].append(period)
+        p["previous_roster"] = p["season_roster"] or [list(row) for row in ROUND_ROSTERS]
+        p["season_roster"] = []
+        p["retry_history"] = {}
+        p["round"] = 1
     result.update(attempt_rewards(result["round"], result["outcome"] == "advanced"))
     p["active"] = None
     return p, result
@@ -155,7 +172,8 @@ def intro_details(progress, year, month):
     """Read-only preview; opening the screen never consumes an attempt."""
     p = normalize_progress(progress)
     return {"round": min(p["round"], ROUND_COUNT),
-            "champion": p["round"] > ROUND_COUNT,
+            "champion": False, "season": p["championships"] + 1,
+            "championships": p["championships"],
             "available": month % 2 == 1 and can_enter(p, event_period(year, month))}
 
 
@@ -171,13 +189,61 @@ ROUND_ROSTERS = (
 )
 
 
+def normalize_season_roster(raw):
+    if not isinstance(raw, (list, tuple)) or len(raw) != ROUND_COUNT:
+        return []
+    if any(not isinstance(row, (list, tuple)) or len(row) != 4 for row in raw):
+        return []
+    ids = [i for row in raw for i in row]
+    if any(not isinstance(i, str) or not i for i in ids) or len(set(ids)) != 32:
+        return []
+    return [list(row) for row in raw]
+
+
+def season_roster(progress, live, original):
+    """Stable tier-matched field; prefer opponents absent from the prior season."""
+    import hashlib
+    p = normalize_progress(progress)
+    if p['championships'] == 0:
+        return [list(row) for row in ROUND_ROSTERS]
+    if p['season_roster']:
+        return p['season_roster']
+    previous = p['previous_roster'] or ROUND_ROSTERS
+    previous_ids = {i for row in previous for i in row}
+    base = {n['id']: n for n in original}
+    pool = dict(base)
+    pool.update({n['id']: n for n in live if n['id'] in base})
+    if len(pool) < 32:
+        return []
+    live_ids = {n['id'] for n in live}
+    def tier(n):
+        value = n.get('skill_tier', 'mid')
+        return TIER_ORDER.index(value) if value in TIER_ORDER else 1
+    def tie(i, r, seat):
+        return hashlib.sha256(f"{p['championships']}:{r}:{seat}:{i}".encode()).digest()
+    used = set()
+    result = []
+    for r, template in enumerate(ROUND_ROSTERS):
+        row = []
+        for seat, old in enumerate(template):
+            target = tier(base.get(old, pool.get(old, {})))
+            candidates = [i for i in pool if i not in used]
+            choice = min(candidates, key=lambda i: (
+                abs(tier(pool[i]) - target), i in previous[r], i in previous_ids,
+                bool(pool[i].get('playoff_reserve')), i not in live_ids, tie(i, r, seat)))
+            used.add(choice)
+            row.append(choice)
+        result.append(row)
+    return result
+
+
 def round_opponents(round_number, live, original, progress=None):
     """Keep fixed identities; use original metadata if a career NPC has retired."""
     qualifying_places(round_number)
     by_id = {npc['id']: npc for npc in original}
     by_id.update({npc['id']: npc for npc in live})
     ids = retry_field(round_number, live, original, progress)
-    return [by_id[i] for i in ids] if all(i in by_id for i in ids) else []
+    return [by_id[i] for i in ids] if len(ids) == 4 and all(i in by_id for i in ids) else []
 
 
 def elimination_rank(opponent_chips, pre_hand_stacks=None):
@@ -298,13 +364,14 @@ def retry_field(round_number, live, original, progress=None):
     saved = history.get(str(round_number))
     # Preserve the first encounter exactly, regardless of other rounds.
     if saved is None:
-        return list(ROUND_ROSTERS[round_number-1])
+        roster = season_roster(progress, live, original)
+        return list(roster[round_number-1]) if roster else []
     base = {npc['id']: npc for npc in original}
     by_id = dict(base)
     by_id.update({npc['id']: npc for npc in live})
     field = saved['field']
     excluded = set(saved['excluded'])
-    all_original = {i for roster in ROUND_ROSTERS for i in roster}
+    all_original = {i for roster in season_roster(progress, live, original) for i in roster}
     used = {i for i in field if i not in excluded and i in by_id}
     result = []
     def tier(npc):

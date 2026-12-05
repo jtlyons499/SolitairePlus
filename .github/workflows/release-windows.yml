@@ -124,6 +124,12 @@ jobs:
           if (Test-Path $report) { Get-Content $report } else { Write-Warning "No self-test report was written." }
           if ($p.ExitCode -ne 0) { throw "Packaged multiplayer self-test failed (exit code $($p.ExitCode))" }
 
+      - name: Self-test packaged Silver Spring RPG
+        shell: pwsh
+        run: |
+          python tools/check_packaged_rpg.py --exe "dist\SolitairePlus\SolitairePlus.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Packaged RPG self-test failed" }
+
       # Tag builds only: reuse the previous release's copy of every part whose source did not
       # change, so players only download what really changed (tools/make_manifest.py).
       - name: Fetch previous release

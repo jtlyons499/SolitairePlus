@@ -5,6 +5,7 @@ import time
 import math
 import pygame
 from solitaireplus.games.cards.score_four_difficulty import DIFFICULTIES
+from solitaireplus.games.cards.score_four import BONUS_TARGETS
 from solitaireplus.ui import text as ui_text
 
 WHITE = (241, 247, 255)
@@ -13,6 +14,7 @@ CYAN = (105, 220, 244)
 DIFFICULTY_RECTS = {key: pygame.Rect(273, 205 + index*105, 820, 88) for index, key in enumerate(DIFFICULTIES)}
 BACK_RECT = pygame.Rect(583, 660, 200, 48)
 TIMED_RECT = pygame.Rect(845, 660, 248, 48)
+BONUS_RECTS = {target: pygame.Rect(303 + i*190, 550, 170, 48) for i, target in enumerate(BONUS_TARGETS)}
 LAYOUT_RECT = pygame.Rect(1070, 22, 270, 46)
 _LOGOS = {}
 _BACKGROUND = {}
@@ -125,6 +127,14 @@ def draw_mode_select(surface, game, mouse, namespace):
         # Separate description rows keep both choices readable.
     text(surface, 'Solo: three puzzles, four difficulty levels', (683, 453), 29, MUTED, True)
     text(surface, 'Competitive: race a rival to three wins', (683, 495), 29, MUTED, True)
+    from solitaireplus.profile import achievements
+    text(surface, 'Bonus targets: three timed puzzles • no rating changes', (683, 528), 24, CYAN, True)
+    for target, rect in BONUS_RECTS.items():
+        button(surface, rect, f'Make {target}', mouse)
+        records = namespace.get('achievement_state', {})
+        clean = format_timed_ms(achievements.score_four_best_ms(records, f'target_{target}'))
+        assisted = format_timed_ms(achievements.score_four_best_ms(records, f'target_{target}', True))
+        text(surface, f'{clean} / {assisted}', (rect.centerx, 616), 19, MUTED, True)
     namespace['score_four_mode_return_rect'].update(583, 638, 200, 50)
     button(surface, namespace['score_four_mode_return_rect'], 'Return', mouse)
     layout_button(surface, game, mouse)
@@ -205,7 +215,8 @@ def draw_score_four_table(surface, game, mouse, namespace):
     logo(surface)
     layout_button(surface, game, mouse)
     if game.mode == 'solo':
-        status = f'{DIFFICULTIES[game.difficulty][0]}  •  Solved {game.puzzles_completed}/{game.puzzles_required}'
+        label = f'Bonus: Make {getattr(game, "target", 24)}' if getattr(game, "target", 24) != 24 else DIFFICULTIES[game.difficulty][0]
+        status = f'{label}  •  Solved {game.puzzles_completed}/{game.puzzles_required}'
     else:
         opponent = (namespace.get('score_four_opponent_npc') or {}).get('name', 'Opponent')
         status = f'You {game.player_score} : {game.npc_score} {opponent}  •  Round {game.round_number}'
@@ -227,7 +238,7 @@ def draw_score_four_table(surface, game, mouse, namespace):
         else:
             panel(surface, rect, (232, 238, 245, 245), (167, 190, 218))
             text(surface, rank, rect.center, 62, (19, 30, 48), True)
-    text(surface, 'Combine two values at a time to make 24', (683, 334), 29, MUTED, True)
+    text(surface, f'Combine two values at a time to make {getattr(game, "target", 24)}', (683, 334), 29, MUTED, True)
     namespace['score_four_number_rects'].clear()
     for index, value in enumerate(game.values):
         rect = pygame.Rect(505 + (index % 2)*186, 358 + (index // 2)*80, 170, 68) if compact else pygame.Rect(298+index*198, 358, 177, 96)
@@ -284,7 +295,7 @@ def draw_score_four_table(surface, game, mouse, namespace):
         if getattr(game, 'timed_run', False):
             label = 'NEW PERSONAL BEST' if game.timed_new_record else ('Assisted' if game.timed_assisted else 'Unassisted')
             text(surface, f'{format_timed_ms(round(game.timed_seconds() * 1000))}  •  {label}', (683, 453), 28, CYAN, True)
-        if namespace.get('current_game_mode') == 'free':
+        if getattr(game, "target", 24) != 24 or namespace.get('current_game_mode') == 'free':
             text(surface, 'Practice complete • No rating changes', (683, 502), 28, MUTED, True)
         else:
             change = getattr(game, 'last_rating_change', None)
@@ -326,7 +337,7 @@ def hint_meter_surface(size, progress):
 
 
 def draw_round_solution(surface, game, center):
-    expression = str(game.solution) + ' = 24'
+    expression = str(game.solution) + f' = {getattr(game, "target", 24)}'
     size = 34
     while size > 22 and ui_text.get_font(None, size).size(expression)[0] > 580:
         size -= 1

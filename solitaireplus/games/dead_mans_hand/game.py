@@ -16,7 +16,8 @@ import random
 import pygame
 from dataclasses import field
 from solitaireplus.games.dead_mans_hand import enemy_navigation
-from solitaireplus.games.dead_mans_hand import difficulty
+from solitaireplus.games.dead_mans_hand import saloon_furnishings
+from solitaireplus.games.dead_mans_hand import difficulty, performance, local_controls
 
 from solitaireplus.games.dead_mans_hand.levels import (
     FOV,
@@ -203,7 +204,7 @@ class DMHEnvironmentAudio:
     def _step(self,game,left,right):
         names=[f"dmh_footstep_{i}" for i in range(1,5)]
         available=[name for name in names if self._sound(game,name) is not None]
-        if available: self._play(game,self.rng.choice(available),left,right)
+        if available: self._play(game,self.rng.choice(available),left*.5,right*.5)
 
     def _sync_loops(self,game,wanted):
         for name,(channel,sound,gain) in list(self.loops.items()):
@@ -277,6 +278,23 @@ class DMHEnvironmentAudio:
         elif step: self._step(game,left,right)
 
 
+def merge_bridge_hits(hits):
+    """Combine contiguous same-slab DDA intervals, in near-to-far order.
+
+    Keep the entry face of each run. Never bridge an empty gap or another
+    cover tile. The original ray traversal and collision queries stay intact.
+    """
+    merged = []
+    for near, far, tile, side in hits:
+        if (tile == "7" and merged and merged[-1][2] == "7"
+                and near == merged[-1][1]):
+            start, _, _, entry_side = merged[-1]
+            merged[-1] = (start, far, tile, entry_side)
+        else:
+            merged.append((near, far, tile, side))
+    return merged
+
+
 class DeadMansHandGame:
     PLAYER_RADIUS = 0.20
     MOVE_SPEED = 2.55
@@ -291,6 +309,7 @@ class DeadMansHandGame:
     def __init__(self, asset_root=str(paths.asset())):
         self.asset_root = Path(asset_root)
         self.environment_audio = DMHEnvironmentAudio()
+        self.performance = performance.Performance()
         self.render_surface = pygame.Surface((RENDER_WIDTH, RENDER_HEIGHT)).convert()
         self._font_cache = {}
         self._dmh_font_cache = {}
@@ -335,6 +354,7 @@ class DeadMansHandGame:
         self.aiming_down_sights = False
         self.ads_blend = 0.0
         self.walk_phase = 0.0
+        self.mouse_sensitivity = local_controls.load()
         self.head_bob_enabled = True
         self.head_bob_offset = 0.0
         self._bob_key_was_down = False
@@ -354,7 +374,9 @@ class DeadMansHandGame:
     # ------------------------------------------------------------------
     # Run / level lifecycle
     # ------------------------------------------------------------------
-    def start_run(self):
+    def start_run(self, level_index=0, debug_loadout=False):
+        if type(level_index) is not int or not 0 <= level_index < len(LEVELS):
+            raise ValueError("Invalid DMH starting level")
         self.elapsed = 0.0
         self.score = 0
         self.total_kills = 0
@@ -367,19 +389,19 @@ class DeadMansHandGame:
         self._jump_key_was_down = False
         self.game_over = False
         self.prototype_complete = False
-        self.level_index = 0
+        self.level_index = level_index
         self.aiming_down_sights = False
         self.ads_blend = 0.0
         self.walk_phase = 0.0
         self.is_moving = False
         self.current_weapon_id = "pistol"
-        self.owned_weapons = {"pistol"}
+        self.owned_weapons = set(WEAPON_DEFINITIONS) if debug_loadout else {"pistol"}
         self.weapon_ammo = {weapon_id: difficulty.magazine(self, cfg["mag_size"]) for weapon_id, cfg in WEAPON_DEFINITIONS.items()}
         self.reload_timer = 0.0
         self.reloading = False
         self.bolt_timer = 0.0
         self.trigger_held = False
-        self._load_level(0, preserve_health=False)
+        self._load_level(level_index, preserve_health=False)
 
     def current_weapon_config(self):
         return WEAPON_DEFINITIONS[self.current_weapon_id]
@@ -438,6 +460,7 @@ class DeadMansHandGame:
         if getattr(self, "singleplayer_weather_enabled", False):
             import random
             self.weather = difficulty.choose_weather(random.random())
+        self.navigation_budget = enemy_navigation.RouteBudget()
         self.level_index = int(index)
         self.level = LEVELS[self.level_index]
         px, py, angle = self.level["player"]
@@ -584,7 +607,7 @@ class DeadMansHandGame:
     def handle_mouse_motion(self, dx, dy=0):
         if self.game_over or self.prototype_complete:
             return
-        sensitivity = self.MOUSE_SENSITIVITY * (0.72 if self.ads_blend > 0.5 else 1.0)
+        sensitivity = self.MOUSE_SENSITIVITY * getattr(self, "mouse_sensitivity", local_controls.DEFAULT) * (0.72 if self.ads_blend > 0.5 else 1.0)
         self.player_angle = normalize_angle(
             self.player_angle + float(dx) * sensitivity
         )
@@ -845,6 +868,7 @@ class DeadMansHandGame:
         fov = FOV + (float(self.current_weapon_config()["ads_fov"])-FOV)*self.ads_blend
         return RENDER_HEIGHT // 2 + round(self.head_bob_offset) + pitch_offset(pitch,fov)
 
+    @performance.measure_update
     def update(self, dt, keys):
         dt = max(0.0, min(0.05, float(dt)))
         self.elapsed += dt
@@ -926,11 +950,19 @@ class DeadMansHandGame:
         if self.trigger_held and self.current_weapon_config().get("automatic"):
             self.fire()
 
+        perf = performance.for_game(self)
+        if getattr(self, "singleplayer_navigation_enabled", False):
+            self.navigation_budget.begin_frame()
+        enemy_start = perf.clock() if perf.enabled else None
+        if perf.enabled and getattr(self, "singleplayer_navigation_enabled", False):
+            perf.begin_enemy_sample(sum(1 for enemy in self.enemies if enemy.alive))
         for enemy in self.enemies:
             if enemy.alive:
                 self._move_enemy(enemy, dt)
                 if self.game_over:
                     break
+        if enemy_start is not None:
+            perf.record("enemies", perf.clock() - enemy_start)
 
         if not self.game_over and all(not enemy.alive for enemy in self.enemies):
             # Weapon pickups never gate room completion. If the player leaves one
@@ -1146,12 +1178,27 @@ class DeadMansHandGame:
         self.render_surface.blit(overlay, (0, 0))
 
     def _render_world(self):
+        perf = performance.for_game(self)
+        profiling = perf.enabled
         surface = self.render_surface
         horizon = self.camera_horizon()
         self._draw_environment_background(surface, horizon)
 
         current_fov = FOV + (float(self.current_weapon_config()["ads_fov"]) - FOV) * self.ads_blend
         zoom_scale = FOV / max(0.001, current_fov)
+        # These values are constant for the duration of a world draw.
+        theme = self.level.get("theme") or {}
+        wall_palette = theme.get("walls") or {}
+        style = str(theme.get("wall_style", "boards"))
+        eye = .5 + self.player_z
+        projection_numerator = RENDER_HEIGHT * .92 * zoom_scale
+        projection_cap = RENDER_HEIGHT * 3
+        # Asset lookup already caches loads; avoid repeated filename/key work.
+        frame_textures = {}
+        def texture_for(tile):
+            if tile not in frame_textures:
+                frame_textures[tile] = self._level_asset(f"wall_{tile}.png")
+            return frame_textures[tile]
         for column in range(RENDER_WIDTH):
             camera = (column / max(1, RENDER_WIDTH - 1)) - 0.5
             ray_angle = self.player_angle + camera * current_fov
@@ -1159,12 +1206,13 @@ class DeadMansHandGame:
             covers.clear()
             hits = []
             raw_distance, material, edge, phase, frac = self._cast_ray(ray_angle, hits)
-            corrected = max(0.055, raw_distance * math.cos(ray_angle - self.player_angle))
+            ray_cos = math.cos(ray_angle - self.player_angle)
+            corrected = max(0.055, raw_distance * ray_cos)
             self._z_buffer[column] = corrected
             wall_height = min(RENDER_HEIGHT * 3, int(((RENDER_HEIGHT * 0.92) / corrected) * zoom_scale))
             y0 = horizon - wall_height // 2 + vertical_projection_offset(self.player_z, corrected, zoom_scale)
 
-            authored_texture = self._level_asset(f"wall_{material}.png")
+            authored_texture = texture_for(material)
             shade = max(0.24, min(1.0, 1.08 - corrected / 16.0))
             if edge < 0.035:
                 shade *= 0.72
@@ -1181,9 +1229,7 @@ class DeadMansHandGame:
                 surface.blit(stripe, (column, y0))
             else:
                 # Fast procedural wall styling keeps the stock build lightweight.
-                theme = self.level.get("theme") or {}
-                base = (theme.get("walls") or {}).get(str(material), WALL_COLORS.get(material, WALL_COLORS["1"]))
-                style = str(theme.get("wall_style", "boards"))
+                base = wall_palette.get(str(material), WALL_COLORS.get(material, WALL_COLORS["1"]))
                 stripe_index = int(frac * 16.0)
                 pattern = 1.0
                 if style in ("boards", "saloon"):
@@ -1207,81 +1253,169 @@ class DeadMansHandGame:
                 pygame.draw.line(surface, color, (column, y0), (column, y0 + wall_height))
 
             # Partial-height blocks are layered over the full wall behind them.
+            if profiling:
+                for _, _, tile, _ in hits:
+                    perf.geometry_hit(tile)
+            # Only bridge runs can be merged: ramps retain cell-local heights.
+            if len(hits) > 1 and any(hit[2] == "7" for hit in hits):
+                hits = merge_bridge_hits(hits)
+            # Lazily compute the world-space ray direction only for ramps
+            # or textured cover; multiple hits share the same direction.
+            rx = ry = None
             for near, far, tile, side in reversed(hits):
-                depth = max(.055, near * math.cos(ray_angle-self.player_angle))
-                end_depth = max(depth, far * math.cos(ray_angle-self.player_angle))
+                depth = near * ray_cos
+                if depth < .055:
+                    depth = .055
+                end_depth = far * ray_cos
+                if end_depth < depth:
+                    end_depth = depth
                 if tile == "7":
+                    if profiling:
+                        perf.counts["bridge runs"] = perf.counts.get("bridge runs", 0) + 1
                     self._render_bridge_column(surface,column,depth,end_depth,horizon,zoom_scale,side,covers)
                     continue
                 h = COVER_HEIGHTS[tile]
                 far_h = h
                 if tile == "6":
                     # The DDA interval is within one ramp cell. Use its near/far ends.
-                    rx=math.cos(ray_angle)
+                    if rx is None:
+                        rx = math.cos(ray_angle)
                     cell_x=math.floor(self.player_x+rx*(near+far)*.5)
-                    h=.36*max(0,min(1,self.player_x+rx*near-cell_x))
-                    far_h=.36*max(0,min(1,self.player_x+rx*far-cell_x))
-                eye = .5 + self.player_z
-                bottom = horizon + vertical_projection_offset(eye, depth, zoom_scale)
-                top = horizon + vertical_projection_offset(eye-h, depth, zoom_scale)
-                far_top = horizon + vertical_projection_offset(eye-far_h, end_depth, zoom_scale)
+                    ramp_near = self.player_x+rx*near-cell_x
+                    ramp_far = self.player_x+rx*far-cell_x
+                    h = .36*(0 if ramp_near < 0 else 1 if ramp_near > 1 else ramp_near)
+                    far_h = .36*(0 if ramp_far < 0 else 1 if ramp_far > 1 else ramp_far)
+                # Identical arithmetic and rounding to vertical_projection_offset;
+                # near top and bottom share a single perspective scale.
+                # Both depths are already clamped above. Keep the arithmetic
+                # order and rounding of the original projection.
+                near_scale = projection_numerator / depth
+                if near_scale > projection_cap:
+                    near_scale = projection_cap
+                far_scale = projection_numerator / end_depth
+                if far_scale > projection_cap:
+                    far_scale = projection_cap
+                bottom = horizon + round(eye * near_scale)
+                top = horizon + round((eye-h) * near_scale)
+                far_top = horizon + round((eye-far_h) * far_scale)
                 # Show the top only when the camera is above it.
-                first = min(top, far_top) if eye > min(h,far_h) else top
-                lo, hi = max(0, first), min(RENDER_HEIGHT, bottom+1)
+                first = far_top if far_top < top and eye > (h if h < far_h else far_h) else top
+                lo = 0 if first < 0 else first
+                hi = bottom+1
+                if hi > RENDER_HEIGHT:
+                    hi = RENDER_HEIGHT
                 if lo >= hi:
                     continue
                 covers.append((depth, lo, hi))
                 material = COVER_MATERIALS[tile]
-                theme = self.level.get("theme") or {}
-                base = (theme.get("walls") or {}).get(material, WALL_COLORS[material])
-                shade = max(.24, min(1.0, 1.08-depth/16)) * (.82 if side else 1.0)
-                face = tuple(min(255, int(c*shade)) for c in base)
-                cap = tuple(min(255, int(c*shade*1.25+12)) for c in base)
-                face_start = max(lo, top)
+                base = wall_palette.get(material, WALL_COLORS[material])
+                furnishing = None
+                if self.level.get("name") == "Skull Saloon" and tile in ("4", "5"):
+                    if rx is None:
+                        rx = math.cos(ray_angle)
+                    if ry is None:
+                        ry = math.sin(ray_angle)
+                    middle = (near + far) * .5
+                    furnishing = saloon_furnishings.furnishing_at(
+                        self.level, tile, math.floor(self.player_x + rx * middle),
+                        math.floor(self.player_y + ry * middle))
+                    if furnishing:
+                        base = saloon_furnishings.TOP_COLORS[furnishing]
+                shade = 1.08-depth/16
+                shade = (.24 if shade < .24 else 1.0 if shade > 1.0 else shade) * (.82 if side else 1.0)
+                face_start = top if top > lo else lo
                 if face_start < hi:
-                    texture = self._level_asset(f"wall_{tile}.png")
+                    texture = texture_for(tile)
+                    if furnishing and texture is None:
+                        key = ("saloon_furnishing", self.level_index, furnishing)
+                        if key not in self._level_surfaces:
+                            self._level_surfaces[key] = saloon_furnishings.make_texture(furnishing)
+                        texture = self._level_surfaces[key]
                     if texture is not None:
-                        hit_x = self.player_x + math.cos(ray_angle)*near
-                        hit_y = self.player_y + math.sin(ray_angle)*near
+                        if rx is None:
+                            rx = math.cos(ray_angle)
+                        if ry is None:
+                            ry = math.sin(ray_angle)
+                        hit_x = self.player_x + rx*near
+                        hit_y = self.player_y + ry*near
                         u = (hit_x if side else hit_y) % 1.0
                         tex_x = min(texture.get_width()-1, int(u*texture.get_width()))
                         stripe = pygame.transform.scale(texture.subsurface((tex_x,0,1,texture.get_height())), (1,max(1,bottom-top+1)))
-                        byte = min(255,int(255*shade))
+                        # Shade is bounded to [0.24*0.82, 1].
+                        byte = int(255*shade)
                         stripe.fill((byte,byte,byte),special_flags=pygame.BLEND_RGB_MULT)
                         surface.blit(stripe,(column,top))
                     else:
+                        # Compute only the color that is actually painted.
+                        r, g, b = base
+                        r, g, b = int(r*shade), int(g*shade), int(b*shade)
+                        face = (255 if r > 255 else r, 255 if g > 255 else g, 255 if b > 255 else b)
                         surface.fill(face,(column,face_start,1,hi-face_start))
-                if lo < min(hi,top):
-                    surface.fill(cap,(column,lo,1,min(hi,top)-lo))
+                cap_end = hi if hi < top else top
+                if lo < cap_end:
+                    r, g, b = base
+                    r, g, b = int(r*shade*1.25+12), int(g*shade*1.25+12), int(b*shade*1.25+12)
+                    cap = (255 if r > 255 else r, 255 if g > 255 else g, 255 if b > 255 else b)
+                    surface.fill(cap,(column,lo,1,cap_end-lo))
 
     def _render_bridge_column(self,surface,column,depth,end_depth,horizon,zoom,side,covers):
-        """Draw the slab face and whichever horizontal face is visible.
-
-        Use bounded depth bands on horizontal faces so a sprite inside the
-        passage is not treated as if it stood behind the whole deck.
-        """
-        eye=.5+self.player_z
-        def project(height,d):
-            return horizon+vertical_projection_offset(eye-height,d,zoom)
-        top,bottom=project(BRIDGE_TOP,depth),project(BRIDGE_BOTTOM,depth)
-        theme=self.level.get("theme") or {}
-        base=(theme.get("walls") or {}).get("3",WALL_COLORS["3"])
-        shade=max(.24,min(1.,1.08-depth/16))*(.82 if side else 1.)
-        face=tuple(min(255,int(c*shade)) for c in base)
-        cap=tuple(min(255,int(c*shade*(1.25 if eye>BRIDGE_TOP else .60))) for c in base)
-        def paint(a,b,d,color):
-            lo,hi=max(0,min(a,b)),min(RENDER_HEIGHT,max(a,b))
-            if hi>lo:
-                surface.fill(color,(column,lo,1,hi-lo))
-                covers.append((d,lo,hi))
-        if eye>BRIDGE_TOP or eye<BRIDGE_BOTTOM:
-            plane=BRIDGE_TOP if eye>BRIDGE_TOP else BRIDGE_BOTTOM
-            # Eight bands, far to near. Depth is conservative within each band.
-            for i in range(7,-1,-1):
-                a=depth+(end_depth-depth)*i/8
-                b=depth+(end_depth-depth)*(i+1)/8
-                paint(project(plane,a),project(plane,b),a,cap)
-        paint(top,bottom+1,depth,face)
+        """Draw bridge faces with the original eight occlusion bands."""
+        eye = .5 + self.player_z
+        height = RENDER_HEIGHT
+        numerator = height * .92 * zoom
+        limit = height * 3
+        denominator = depth if depth >= .055 else .055
+        scale = numerator / denominator
+        if scale > limit:
+            scale = limit
+        top_delta = eye - BRIDGE_TOP
+        bottom_delta = eye - BRIDGE_BOTTOM
+        top = horizon + round(top_delta * scale)
+        bottom = horizon + round(bottom_delta * scale)
+        theme = self.level.get("theme") or {}
+        base = (theme.get("walls") or {}).get("3", WALL_COLORS["3"])
+        shade = 1.08-depth/16
+        shade = (.24 if shade < .24 else 1. if shade > 1. else shade) * (.82 if side else 1.)
+        if eye > BRIDGE_TOP or eye < BRIDGE_BOTTOM:
+            above = eye > BRIDGE_TOP
+            delta = top_delta if above else bottom_delta
+            near_edge = top if above else bottom
+            span = end_depth-depth
+            far_depth = depth+span*8/8
+            scale = numerator / (far_depth if far_depth >= .055 else .055)
+            if scale > limit:
+                scale = limit
+            far_y = horizon + round(delta * scale)
+            lo, hi = (far_y, near_edge) if far_y <= near_edge else (near_edge, far_y)
+            lo = 0 if lo < 0 else lo
+            hi = height if hi > height else hi
+            if hi > lo:
+                factor = 1.25 if above else .60
+                cap = tuple(min(255, int(c*shade*factor)) for c in base)
+                surface.fill(cap, (column, lo, 1, hi-lo))
+                for i in range(7,-1,-1):
+                    a = depth+span*i/8
+                    if i:
+                        scale = numerator / (a if a >= .055 else .055)
+                        if scale > limit:
+                            scale = limit
+                        near_y = horizon + round(delta * scale)
+                    else:
+                        near_y = near_edge
+                    lo, hi = (near_y, far_y) if near_y <= far_y else (far_y, near_y)
+                    lo = 0 if lo < 0 else lo
+                    hi = height if hi > height else hi
+                    if hi > lo:
+                        covers.append((a,lo,hi))
+                    far_y = near_y
+        b = bottom+1
+        lo, hi = (top,b) if top <= b else (b,top)
+        lo = 0 if lo < 0 else lo
+        hi = height if hi > height else hi
+        if hi > lo:
+            face = tuple(min(255, int(c*shade)) for c in base)
+            surface.fill(face, (column,lo,1,hi-lo))
+            covers.append((depth,lo,hi))
 
     def visible_column_spans(self, column, depth, top, bottom):
         """Visible half-open screen intervals after full walls and low cover."""
@@ -1817,7 +1951,10 @@ class DeadMansHandGame:
         pygame.draw.line(self.render_surface, color, (cx, cy + 2), (cx, cy + 7), 1)
 
     def draw(self, target_surface):
+        perf = performance.for_game(self)
+        perf.begin_draw((self.level_index, self.weather))
         self._render_world()
+        perf.mark("world")
         visible = [enemy for enemy in self.enemies if enemy.alive]
         visible.sort(
             key=lambda enemy: math.hypot(enemy.x - self.player_x, enemy.y - self.player_y),
@@ -1827,13 +1964,19 @@ class DeadMansHandGame:
             self._render_enemy(enemy)
         for pickup in self.pickups:
             self._render_pickup(pickup)
+        perf.mark("sprites")
         self._render_weather()
+        perf.mark("weather")
         self._render_weapon()
         self._render_crosshair()
+        perf.mark("viewmodel")
 
         scaled = pygame.transform.scale(self.render_surface, target_surface.get_size())
         target_surface.blit(scaled, (0, 0))
         self._draw_hud(target_surface)
+        perf.mark("hud")
+        perf.finish_draw()
+        perf.overlay(target_surface, self)
 
     def _draw_hud(self, target):
         width, height = target.get_size()

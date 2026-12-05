@@ -18,7 +18,7 @@ class PlayoffStakesTests(unittest.TestCase):
             progress, result = p.finish_attempt(active,100,p.hand_limits(r)[0],2*chips,[chips,chips,chips,0],voluntary=True)
             self.assertEqual(result['profit'],chips)
             self.assertEqual(result['bonus_cash'],p.round_rewards(r)[0])
-            self.assertEqual(progress['round'],r+1)
+            self.assertEqual(progress['round'],r+1 if r < 8 else 1)
             with self.assertRaises(ValueError):
                 p.evaluate_attempt(1, chips+1, [chips]*4, round_number=r)
 

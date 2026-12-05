@@ -1,0 +1,63 @@
+
+{
+    "settings": {
+        "duration_seconds": 5.0,
+        "max_entries": 5,
+        "team_colored_names": true,
+        "colors": {
+            "red": "#E65A5A",
+            "blue": "#6495ED",
+            "neutral": "#FFFFFF",
+            "message": "#F2E8D1"
+        }
+    },
+    "default": [
+        "{killer} eliminated {victim}",
+        "{killer} capped {victim}",
+        "{killer} deleted {victim}",
+        "{killer} wiped {victim}"
+    ],
+    "pistol": [
+        "{killer} outdrew {victim}",
+        "{killer} glocked {victim}",
+        "{killer} popped {victim}",
+        "{killer} pistoled {victim}",
+        "{killer} handgunned {victim}"
+    ],
+    "kar98k": [
+        "{killer} kar'd {victim}",
+        "{killer} went WW2 on {victim}",
+        "{killer} picked off {victim}",
+        "{killer} rifled {victim}",
+        "{killer} unchambered one at {victim}"
+    ],
+    "thompson": [
+        "{killer} melted {victim}",
+        "{killer} mowed down {victim}",
+        "{killer} went Al Capone on {victim}",
+        "{killer} sprayed down {victim}",
+        "{killer} massacred {victim}"
+    ],
+    "scar20": [
+        {
+            "text": "{killer} sniped {victim}",
+            "weight": 25
+        },
+        {
+            "text": "{killer} scoped in on {victim}",
+            "weight": 25
+        },
+        {
+            "text": "{killer} sharpshot {victim}",
+            "weight": 25
+        },
+        {
+            "text": "{killer} lasered {victim}",
+            "weight": 25
+        },
+        {
+            "text": "{killer} picked off {victim}",
+            "weight": 25
+        }
+    ]
+}

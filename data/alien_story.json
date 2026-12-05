@@ -225,7 +225,7 @@
     "brass_other": {
       "title": "CHAPTER 2 — EARTH IN NEED, ALL OTHER CASES",
       "location": "Board Room",
-      "intro": "You follow the agents into the meeting room. There are nearly a dozen old people who seem concerned or anxious, either sitting and fidgeting, or pacing back and forth. You are motioned to sit in a big office chair. An old fellow wearing lots of military medals sighs and then speaks. “Listen, buster, we know you’ve seen the supernatural, the paranormal, the foots most big…Well, we need your insight with something much bigger, and more than your insight…we need your strength.",
+      "intro": "You follow the agents into the meeting room. There are nearly a dozen old people who seem concerned or anxious, either sitting and fidgeting, or pacing back and forth. You are motioned to sit in a big office chair. An old fellow wearing lots of military medals sighs and then speaks. “Listen, buster, we know you’ve seen the supernatural, the paranormal, the foots most big…Well, we need your insight with something much bigger, and more than your insight…we need your strength.\"",
       "options": [
         {
           "id": "brass_other_1",

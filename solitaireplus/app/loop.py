@@ -50,6 +50,7 @@ SCREENS = {
     state_names.STATE_FREE_PLAY_SELECT: "solitaireplus.menus.free_play_select",
     state_names.STATE_CAREER_ACTIVITY: "solitaireplus.career.activity_screen",
     state_names.STATE_CAREER_HUB: "solitaireplus.career.hub_screen",
+    state_names.STATE_ACEGAMES: "solitaireplus.career.acegames_screen",
     state_names.STATE_SCORE_FOUR_MODE_SELECT: "solitaireplus.games.cards.score_four_screen:score_four_mode_select",
     state_names.STATE_SCORE_FOUR_OPPONENT_SELECT: "solitaireplus.games.cards.score_four_screen:score_four_opponent_select",
     state_names.STATE_SEVEN_CARD_STUD_BUY_IN: "solitaireplus.games.poker.seven_card_stud_screen:seven_card_stud_buy_in",

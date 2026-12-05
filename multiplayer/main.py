@@ -21,7 +21,24 @@ from mp_assets import TableView
 from mp_toast import LeaveToast
 from net_client import open_peer
 from solitaireplus.games.dead_mans_hand import pvp
+from solitaireplus.games.dead_mans_hand.local_controls import weapon_gain
 from solitaireplus.games.poker.holdem_ui import draw_holdem_glossy_button
+
+
+def _sound_key(path):
+    # Namespace medal clips so their stems cannot collide with other games.
+    if tuple(part.lower() for part in path.parts[-3:-1]) == ("dead_mans_hand", "medals"):
+        return "dmh_medal_" + path.stem.lower()
+    return path.stem
+
+
+def _resolve_sound_key(key, sounds):
+    aliases = {"chip_move": "chips_1", "win": "hand_win"}
+    if key in sounds:
+        return key
+    if key.startswith("dmh_medal_"):
+        return "dmh_medal" if "dmh_medal" in sounds else "dmh_medal_generic"
+    return aliases.get(key, key)
 
 
 def make_duel(name, relay_address, sound):
@@ -77,15 +94,19 @@ def main():
         for path in paths.asset("sounds").rglob("*"):
             if path.suffix.lower() not in (".wav", ".ogg", ".mp3"):
                 continue
-            try: sounds[path.stem] = pygame.mixer.Sound(path)
-            except pygame.error: continue
+            try: sounds[_sound_key(path)] = pygame.mixer.Sound(path)
+            except (pygame.error, OSError): continue
 
-    def sound(key):
-        aliases = {"chip_move": "chips_1", "win": "hand_win"}
-        key = key if key in sounds else aliases.get(key, key)
-        if key in sounds and options.values["sound"]:
+    def sound(key, gain=1.):
+        gain *= weapon_gain(key)
+        key = _resolve_sound_key(key, sounds)
+        if key in sounds and options.values["sound"] and gain > .005:
             sounds[key].set_volume(options.values["volume"] / 100)
-            sounds[key].play()
+            channel = sounds[key].play()
+            if channel is not None:
+                channel.set_volume(max(0.,min(1.,gain)))
+
+    sound.spatial = sound
 
     room_view.presentation.sound = sound
     party_view.sound = sound
