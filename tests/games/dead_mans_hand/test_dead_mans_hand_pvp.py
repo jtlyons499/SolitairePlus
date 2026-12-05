@@ -420,11 +420,12 @@ class HostChecksGuestDataTests(PvPCase):
             clock.advance(5.0)
             send_pose(mode, peer, pose(*death))
             self.assertEqual((mode.remote_pose["x"], mode.remote_pose["y"]), death)
-            # The host kills it there with three pistol shots.
+            # The host kills it there using the current multiplayer pistol damage.
             hx, hy = spot_in_front_of(death[0], death[1], 0.0, level)
             mode.game.player_x, mode.game.player_y = hx, hy
             mode.game.player_angle = math.atan2(death[1] - hy, death[0] - hx)
-            for _ in range(3):
+            damage = PVP_DAMAGE["pistol"]
+            for _ in range((mode.authority[1]["health"] + damage - 1) // damage):
                 mode.game.shot_timer = 0.0
                 self.assertTrue(mode.game.fire())
                 mode.update(0.0)
@@ -498,7 +499,8 @@ class HostChecksGuestDataTests(PvPCase):
             clock.advance(pvp.WEAPON_DEFINITIONS["pistol"]["fire_interval"])
             send_shot(mode, peer, dict(shot))
             self.assertEqual(len(shot_events(mode)), 3)
-            self.assertEqual(mode.authority[0]["health"], 0)
+            self.assertEqual(len(hit_events(mode)), 3)
+            self.assertEqual(mode.authority[0]["health"], max(0, 100 - 3 * PVP_DAMAGE["pistol"]))
 
     def shots_accepted(self, mode, peer, clock, plan):
         """Send (weapon, wait) shots that all miss; returns how many the host accepted."""

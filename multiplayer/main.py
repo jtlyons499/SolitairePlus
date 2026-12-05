@@ -21,6 +21,7 @@ from mp_assets import TableView
 from mp_toast import LeaveToast
 from net_client import open_peer
 from solitaireplus.games.dead_mans_hand import pvp
+from solitaireplus.games.dead_mans_hand.local_controls import weapon_gain
 from solitaireplus.games.poker.holdem_ui import draw_holdem_glossy_button
 
 
@@ -95,8 +96,6 @@ def main():
                 continue
             try: sounds[_sound_key(path)] = pygame.mixer.Sound(path)
             except (pygame.error, OSError): continue
-
-    from solitaireplus.games.dead_mans_hand.local_controls import weapon_gain
 
     def sound(key, gain=1.):
         gain *= weapon_gain(key)

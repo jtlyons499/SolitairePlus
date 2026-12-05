@@ -49,7 +49,8 @@ class MatchSettingsTests(unittest.TestCase):
         self.assertIsNotNone(pvp._clean_room_snapshot(a.snapshot(1,420),1))
 
     def test_friendly_fire_modes(self):
-        for ff,health in ((0,100),(50,83),(100,66)):
+        damage = pvp.PVP_DAMAGE["pistol"]
+        for ff,health in ((0,100),(50,100 - (damage + 1) // 2),(100,100 - damage)):
             a=room("tdm",friendly_fire=ff,kills=15)
             a.assign_team(1,"red"); a.start(100)
             shot=shot_at(a)

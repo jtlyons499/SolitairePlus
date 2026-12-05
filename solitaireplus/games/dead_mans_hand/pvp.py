@@ -1404,9 +1404,6 @@ class DeadMansHandPvPMode:
                 self.last_sync = now
 
     def handle_event(self, event, mouse):
-        if self.game and self.connected and not self.finished and event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
-            self.game.performance.toggle()
-            return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self.close(); return
         if self.finished:

@@ -364,9 +364,6 @@ def handle_event(event):
         else:
             _handle_difficulty(event)
         return
-    if event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
-        dead_mans_hand_game.performance.toggle()
-        return
     if getattr(dead_mans_hand_game, "singleplayer_paused", False):
         _handle_pause(event)
         return
