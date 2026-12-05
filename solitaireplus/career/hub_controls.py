@@ -36,6 +36,9 @@ class CareerHubControls:
         self.event_warp_close = pygame.Rect(0,0,0,0)
         self.event_warp_yes = pygame.Rect(0,0,0,0)
         self.event_warp_no = pygame.Rect(0,0,0,0)
+        self.stats_panel_rect = pygame.Rect(0, 615, 320, 94)
+        self.games_panel_rect = pygame.Rect(0, 709, 320, 59)
+        self.acegames_rect = pygame.Rect(12, 735, 296, 26)
         self.toolbar_rects = {}
         x = 335
         for action, width in (
@@ -119,6 +122,8 @@ class CareerHubControls:
                     self.warp_open = False
                     return "warp:" + str(months)
             self.warp_open = False
+        if self.acegames_rect.collidepoint(position):
+            return "acegames"
         for action, rect in self.toolbar_rects.items():
             if rect.collidepoint(position):
                 if action == "skip_to_day" and self.selected_day not in self.future_days:

@@ -1,19 +1,20 @@
 DESIGN/ART/MUSIC/SOUND/ANYTHING NOT PYTHON
 - j.l.
-PYTHON CODE (5%)
+PYTHON CODE (10%)
 - j.l.
-PYTHON CODE (95%)
+PYTHON CODE (90%)
 - d.f., LLMs (shame acknowledged)
+VOICE ACTING
+- WhiskeyMan
 SOFTWARE
 - PyCharm
 - FL Studio
 - Photoshop
 - Audacity
 SPECIAL THANKS
-- Anyone who's played <3
+- Anyone who's even reading this
 - NPC Personality Review Committee
 - SoundJay.com for select SFX (which were then remixed)
 - Pixabay.com for weapon SFX (which were then remixed)
 - Halo 3 for Sniper SFX
 - COD: WAW for Kar98k SFX
-- Random stock images for some game previews (which were then edited in PS)

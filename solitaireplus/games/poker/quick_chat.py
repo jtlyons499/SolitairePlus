@@ -127,18 +127,20 @@ EASY_WIN_AFTER_LOSS_REPLIES = (
     "idk if u won tho?",
     "yea looked easy for you",
     "easy yap more like",
+    "yall tweakin",
+    "??? check again"
 )
 
 
 HOW_GOING_REPLIES = {
-    "caution": ("meh", "buh", "eh", "aight"),
-    "aggressiveness": ("i am v angry", "i feel but rage", "shush", "dont ask"),
-    "unpredictability": ("i feel electric", "good just ripped my bong", "trash day", "im tired"),
-    "escalation": ("none of your business", "who cares really", "how YOU doin lol", "idk"),
-    "selectivity": ("doin good", "just chillin", "going is going", "it be like it is"),
+    "caution": ("meh", "buh", "eh", "aight", "trash"),
+    "aggressiveness": ("i am v angry", "i feel but rage", "shush", "dont ask", "im sure you care"),
+    "unpredictability": ("i feel electric", "good just ripped my bong", "trash day", "im tired", "noone knows how bad things really are"),
+    "escalation": ("none of your business", "who cares really", "how YOU doin lol", "idk", "bleh"),
+    "selectivity": ("doin good", "just chillin", "going is going", "it be like it is", "waiting to see i guess"),
     "tenacity": ("good, love me some poker", "vibing like a Friday", "tis whatever", "bored and sad"),
-    "pessimism": ("going terribly thanks", "u dont rly care about me", "u fake", "im depressed"),
-    "bitterness": ("going painfully buddy", "stop talking RIGHT now", "pfff idk", "buzzed and crunchy"),
+    "pessimism": ("going terribly thanks", "u dont rly care about me", "u fake", "im depressed", "my therapist moved"),
+    "bitterness": ("going painfully buddy", "stop talking RIGHT now", "pfff idk", "buzzed and crunchy", "waiting to die"),
 }
 
 CRUSH_REPLIES = {
@@ -160,7 +162,7 @@ DESPISE_REPLIES = {
     "selectivity": ("who even r u", "ok?", "...making me sad", "i dont feel happy anymore"),
     "tenacity": ("please stop being mean", "i hate u too", "my tears will drown me", "but I liked you..."),
     "pessimism": ("u were my hero once...", "go away", "im calling a referee", "yap yap yap"),
-    "bitterness": ("i despise me 2", "same", "join the list loser", "gonna remember that"),
+    "bitterness": ("i despise me 2", "same", "join the list loser", "gonna remember that", "thanks :("),
 }
 
 ANYTHING_GOING_REPLIES = {

@@ -425,6 +425,7 @@ def start_poker_playoffs():
         return False
     previous = state.career_poker_playoffs
     state.career_poker_playoffs = poker_playoffs.begin_attempt(previous, period)
+    state.career_poker_playoffs['season_roster'] = poker_playoffs.season_roster(previous, npc_manager.NPCS, npc_manager.BASE_NPCS)
     poker_playoffs.record_retry_field(state.career_poker_playoffs, round_number, opponents, [])
     state.current_game_mode = "career"
     # Save the consumed entry before dealing. An interrupted session cannot be replayed.
@@ -513,10 +514,11 @@ def finish_poker_playoffs():
     names = [state.player_name, *(npc.get("name", "Opponent") for npc in game.npcs)]
     rows = poker_playoffs.final_standings(names, [chips, *opponents],
         game.playoff_eliminations, result["round"], result)
-    poker_playoffs.record_retry_field(progress, result["round"], game.npcs, rows)
+    if not result["champion"]:
+        poker_playoffs.record_retry_field(progress, result["round"], game.npcs, rows)
     result.update(standings=rows, actual_fans=actual_fans, actual_rating=actual_rating)
     label = "CHAMPION" if result["champion"] else "ADVANCES" if game.playoff_advanced else "ELIMINATED"
-    news_screen.add_career_news(f"PLAYOFFS R{result['round']}: {state.player_name.upper()} {label}",
+    news_screen.add_career_news(f"PLAYOFFS S{result['season']} R{result['round']}: {state.player_name.upper()} {label}",
         poker_playoffs.standings_news(result, rows, actual_fans, actual_rating), "poker")
     career_holdem_preferences.capture()
     reset_table_timers("texas_holdem")

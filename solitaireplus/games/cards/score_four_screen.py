@@ -361,6 +361,15 @@ def settle_score_four_session_result():
     if score_four_game.reward_claimed:
         return
     if score_four_game.mode == "solo" and score_four_game.session_complete:
+        if score_four_game.target != 24:
+            score_four_game.timed_new_record = achievements.record_score_four_time(
+                state.achievement_state, f"target_{score_four_game.target}",
+                score_four_game.timed_seconds(), score_four_game.timed_assisted)
+            score_four_game.reward_claimed = True
+            score_four_game.last_rating_change = 0
+            if score_four_game.timed_new_record and state.current_game_mode != "free":
+                career_saving.auto_save_career()
+            return
         if score_four_game.timed_run:
             score_four_game.timed_new_record = achievements.record_score_four_time(
                 state.achievement_state, score_four_game.difficulty,
@@ -457,6 +466,14 @@ def loop_event_score_four_mode_select(event):
             and event.button == 1
             and state.menu_mouse_pos is not None
     ):
+
+        from solitaireplus.games.cards.score_four_ui import BONUS_RECTS
+        for target, rect in BONUS_RECTS.items():
+            if rect.collidepoint(state.menu_mouse_pos):
+                score_four_game.start_solo_session("standard", timed=True, target=target)
+                sounds.audio.play_sound("button_click")
+                state.current_state = state_names.STATE_SCORE_FOUR
+                return
 
         # ------------------------------------------
         # Solo

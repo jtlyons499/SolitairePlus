@@ -34,8 +34,10 @@ career_saving = lazy("solitaireplus.career.career_saving")
 # FREE PLAY SELECT
 # ==================================================
 
+from solitaireplus.games.silver_spring_rpg.menu_panel import panel as rpg_panel
+
 FREE_PLAY_GAME_IDS = (
-    "case_opening",
+    "silver_spring_rpg",
     "cryptid_creatures",
     "solitaire",
     "score_four",
@@ -102,6 +104,9 @@ def begin_free_play_sandbox(use_cash=False):
 
 
 def start_free_play_game(game_id):
+    if game_id == "silver_spring_rpg":
+        rpg_panel.open()
+        return True
 
     state.current_game_mode = "free"
 
@@ -201,6 +206,9 @@ def start_free_play_game(game_id):
     return False
 
 def draw_free_play_select():
+    if rpg_panel.active:
+        rpg_panel.draw()
+        return
     window.game_surface.blit(state.play_background_image, (0, 0))
 
     overlay = pygame.Surface((BASE_WIDTH, BASE_HEIGHT), pygame.SRCALPHA)
@@ -224,7 +232,7 @@ def draw_free_play_select():
 
     for game_id in FREE_PLAY_GAME_IDS:
         rect = free_play_game_rects[game_id]
-        unlocked = (game_id in ("solitaire", "dead_mans_hand") or leveling.is_game_unlocked(game_id))
+        unlocked = (game_id in ("solitaire", "dead_mans_hand", "silver_spring_rpg") or leveling.is_game_unlocked(game_id))
         hovered = (
             unlocked
             and state.game_mouse_pos is not None
@@ -243,6 +251,8 @@ def draw_free_play_select():
         )
 
         label = "Dead Man's Hand" if game_id == "dead_mans_hand" else night.FREE_PLAY_GAME_NAMES.get(game_id, game_id)
+        if game_id == "silver_spring_rpg":
+            label = "Silver Spring RPG"
         label_surface = fonts.option_label_font.render(
             label, True, (255, 255, 255)
         )
@@ -270,6 +280,9 @@ def draw_free_play_select():
 
 def handle_event(event):
     """Old main-loop event branch for STATE_FREE_PLAY_SELECT."""
+    if rpg_panel.active:
+        rpg_panel.handle_event(event)
+        return
     if (
             event.type == pygame.MOUSEBUTTONDOWN
             and event.button == 1
@@ -283,7 +296,7 @@ def handle_event(event):
             for game_id, free_rect in free_play_game_rects.items():
                 if not free_rect.collidepoint(state.game_mouse_pos):
                     continue
-                if game_id not in ("solitaire", "dead_mans_hand") and not leveling.is_game_unlocked(game_id):
+                if game_id not in ("solitaire", "dead_mans_hand", "silver_spring_rpg") and not leveling.is_game_unlocked(game_id):
                     break
                 sounds.audio.play_sound("button_click")
                 start_free_play_game(game_id)

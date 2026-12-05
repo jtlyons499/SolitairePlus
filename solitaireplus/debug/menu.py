@@ -48,6 +48,7 @@ ACTION_BATTLE_BOSSES = "battle_bosses"
 ACTION_ACE_INVADERS = "ace_invaders"
 ACTION_SUIT_SNAKE = "suit_snake"
 ACTION_DEAD_MANS_HAND = "dead_mans_hand"
+ACTION_DEAD_MANS_HAND_DEBUG = "dead_mans_hand_debug"
 
 ACTION_MINIGAME_CATEGORY_ARCADE = "minigame_category_arcade"
 ACTION_MINIGAME_CATEGORY_CASUAL = "minigame_category_casual"
@@ -192,10 +193,7 @@ MINIGAME_CATEGORIES = (
         "Standalone / Prototype",
         (
             (ACTION_DEAD_MANS_HAND, "Dead Man's Hand"),
-            ("dmh_Easy", "DMH: Easy"),
-            ("dmh_Medium", "DMH: Medium"),
-            ("dmh_Hard", "DMH: Hard"),
-            ("dmh_Nightmare", "DMH: Nightmare"),
+            (ACTION_DEAD_MANS_HAND_DEBUG, "Dead Man's Hand Debug"),
         ),
     ),
 )

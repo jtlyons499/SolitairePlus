@@ -477,7 +477,8 @@ def normalize_achievement_state(value):
 
 
 def score_four_time_key(difficulty, assisted=False):
-    if difficulty not in ("easy", "standard", "difficult", "extreme"):
+    if difficulty not in ("easy", "standard", "difficult", "extreme",
+                          "target_12", "target_36", "target_48", "target_100"):
         raise ValueError("Unknown Score-Four difficulty")
     return f"score_four_best_ms_{difficulty}_{'assisted' if assisted else 'unassisted'}"
 

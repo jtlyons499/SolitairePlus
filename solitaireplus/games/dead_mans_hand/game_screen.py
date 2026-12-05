@@ -1,7 +1,8 @@
 """Dead Man's Hand screen (moved out of legacy.py)."""
 from solitaireplus.games.dead_mans_hand.game import DeadMansHandGame
+from solitaireplus.games.dead_mans_hand.levels import LEVELS
 import pygame
-from solitaireplus.games.dead_mans_hand import difficulty
+from solitaireplus.games.dead_mans_hand import difficulty, local_controls
 from solitaireplus.app import state
 from solitaireplus.app import state_names
 from solitaireplus.app.lazy import lazy
@@ -16,12 +17,14 @@ def start_dead_mans_hand(return_state=None, difficulty_name=None):
     """Launch the isolated raycaster prototype without attaching it to a Night."""
 
     state.dead_mans_hand_return_state = return_state or state_names.STATE_DEBUG_MENU
+    dead_mans_hand_game.mouse_sensitivity = local_controls.load()
     dead_mans_hand_game.singleplayer_paused = False
     dead_mans_hand_game.singleplayer_career = (state.current_game_mode == "career"
         and state.dead_mans_hand_return_state == state_names.STATE_CAREER_HUB)
     dead_mans_hand_game.head_bob_enabled = False
     dead_mans_hand_game.head_bob_offset = 0.0
     dead_mans_hand_game.singleplayer_selecting = True
+    dead_mans_hand_game.singleplayer_debug_selecting = False
     dead_mans_hand_game.singleplayer_result = None
     dead_mans_hand_game.release_mouse()
     if difficulty_name is not None:
@@ -52,7 +55,80 @@ def exit_dead_mans_hand():
 
 
 
-def _begin_difficulty(name):
+def start_dead_mans_hand_debug():
+    """Open a local level picker, with no career event or rewards."""
+    start_dead_mans_hand(return_state=state_names.STATE_DEBUG_MENU)
+    game = dead_mans_hand_game
+    game.singleplayer_debug_selecting = True
+    game.singleplayer_debug_difficulty = "Easy"
+
+
+def _debug_level_rects():
+    return [(index, pygame.Rect(255 + (index % 2) * 440,
+                                222 + (index // 2) * 70, 416, 58))
+            for index in range(len(LEVELS))]
+
+
+def _debug_difficulty_rect():
+    return pygame.Rect(423, 143, 520, 56)
+
+
+def _draw_debug_levels():
+    game = dead_mans_hand_game
+    surface = window.game_surface
+    surface.fill((20, 24, 29))
+    title = game._font(40, True).render("DEAD MAN'S HAND DEBUG", True, (245, 228, 191))
+    surface.blit(title, title.get_rect(center=(683, 61)))
+    font = game._font(25, True)
+    small = game._font(19, False)
+
+    def button(rect, label):
+        hover = state.game_mouse_pos is not None and rect.collidepoint(state.game_mouse_pos)
+        pygame.draw.rect(surface, (65, 85, 73) if hover else (38, 48, 51), rect, border_radius=8)
+        pygame.draw.rect(surface, (173, 170, 150), rect, 2, border_radius=8)
+        text = font.render(label, True, (240, 235, 218))
+        surface.blit(text, text.get_rect(center=rect.center))
+
+    hint = small.render("Choose any campaign level | All weapons | No career rewards", True, (220, 225, 220))
+    surface.blit(hint, hint.get_rect(center=(683, 110)))
+    button(_debug_difficulty_rect(), "Difficulty: " + game.singleplayer_debug_difficulty + " (click to change)")
+    for index, rect in _debug_level_rects():
+        button(rect, f"{index + 1}. {LEVELS[index]['name']}")
+    hint = small.render("ESC: Back | F3 during gameplay: Performance diagnostics", True, (220, 225, 220))
+    surface.blit(hint, hint.get_rect(center=(683, 650)))
+
+
+def _begin_debug_level(index):
+    game = dead_mans_hand_game
+    if not getattr(game, "singleplayer_debug_selecting", False) or type(index) is not int or not 0 <= index < len(LEVELS):
+        return False
+    game.singleplayer_career = False
+    return _begin_difficulty(game.singleplayer_debug_difficulty, debug_level=index)
+
+
+def _handle_debug_levels(event):
+    game = dead_mans_hand_game
+    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+        game.singleplayer_selecting = False
+        game.singleplayer_debug_selecting = False
+        game.singleplayer_career = False
+        exit_dead_mans_hand()
+        return
+    if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1 or state.game_mouse_pos is None:
+        return
+    if _debug_difficulty_rect().collidepoint(state.game_mouse_pos):
+        names = list(difficulty.PRESETS)
+        game.singleplayer_debug_difficulty = names[(names.index(game.singleplayer_debug_difficulty) + 1) % len(names)]
+        sounds.audio.play_sound("button_click")
+        return
+    for index, rect in _debug_level_rects():
+        if rect.collidepoint(state.game_mouse_pos):
+            if _begin_debug_level(index):
+                sounds.audio.play_sound("button_click")
+            return
+
+
+def _begin_difficulty(name, debug_level=None):
     game = dead_mans_hand_game
     if name not in difficulty.PRESETS:
         return False
@@ -63,9 +139,13 @@ def _begin_difficulty(name):
     game.singleplayer_abandon_confirm = False
     game.singleplayer_difficulty = name
     game.singleplayer_selecting = False
+    game.singleplayer_debug_selecting = False
     game.singleplayer_result = None
     game.elapsed = 0.0
-    game.start_run()
+    if debug_level is None:
+        game.start_run()
+    else:
+        game.start_run(level_index=debug_level, debug_loadout=True)
     game.capture_mouse()
     return True
 
@@ -137,6 +217,7 @@ def _pause_run():
 
 def _resume_run():
     game = dead_mans_hand_game
+    local_controls.finish_slider(game)
     game.singleplayer_paused = False
     game._bob_key_was_down = bool(pygame.key.get_pressed()[pygame.K_b])
     game._jump_key_was_down = bool(pygame.key.get_pressed()[pygame.K_SPACE])
@@ -151,7 +232,7 @@ def _pause_buttons():
     return [("resume", "Resume Game", pygame.Rect(503, 310, 360, 54)),
             ("bob", "Head Bobbing: " + ("ON" if game.head_bob_enabled else "OFF"),
              pygame.Rect(503, 380, 360, 54)),
-            ("abandon", "Abandon Game", pygame.Rect(503, 450, 360, 54))]
+            ("abandon", "Abandon Game", pygame.Rect(503, 438, 360, 42))]
 
 
 def _draw_pause():
@@ -163,7 +244,7 @@ def _draw_pause():
     if getattr(game, "singleplayer_abandon_confirm", False):
         _draw_abandon_confirmation()
         return
-    panel = pygame.Rect(453, 210, 460, 350)
+    panel = pygame.Rect(453, 210, 460, 365)
     pygame.draw.rect(surface, (24, 28, 32), panel, border_radius=12)
     pygame.draw.rect(surface, (205, 187, 147), panel, 2, border_radius=12)
     title = game._font(40, True).render("RUN COMPLETE" if game.prototype_complete else
@@ -188,6 +269,9 @@ def _draw_pause():
         text = font.render(label, True, (245, 245, 240))
         surface.blit(text, text.get_rect(center=rect.center))
 
+    if not (game.game_over or game.prototype_complete):
+        local_controls.draw_slider(surface, game._font(20, True), getattr(game,"mouse_sensitivity",local_controls.DEFAULT))
+
 
 def _handle_pause(event):
     game = dead_mans_hand_game
@@ -200,6 +284,10 @@ def _handle_pause(event):
             exit_dead_mans_hand()
         else:
             _resume_run()
+        return
+    if terminal:
+        local_controls.finish_slider(game)
+    elif local_controls.handle_slider(game,state.game_mouse_pos,event):
         return
     if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1 or state.game_mouse_pos is None:
         return
@@ -271,7 +359,13 @@ def handle_event(event):
     """Old main-loop event branch for STATE_DEAD_MANS_HAND."""
 
     if getattr(dead_mans_hand_game, "singleplayer_selecting", False):
-        _handle_difficulty(event)
+        if getattr(dead_mans_hand_game, "singleplayer_debug_selecting", False):
+            _handle_debug_levels(event)
+        else:
+            _handle_difficulty(event)
+        return
+    if event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
+        dead_mans_hand_game.performance.toggle()
         return
     if getattr(dead_mans_hand_game, "singleplayer_paused", False):
         _handle_pause(event)
@@ -293,17 +387,15 @@ def handle_event(event):
     elif event.type == pygame.MOUSEMOTION:
         dead_mans_hand_game.handle_mouse_motion(*event.rel)
     elif event.type == pygame.MOUSEWHEEL:
-        dead_mans_hand_game.cycle_weapon(1 if event.y < 0 else -1)
+        # SDL also emits legacy button 4/5 events; only consume modern wheel input.
+        if event.y:
+            dead_mans_hand_game.cycle_weapon(1 if event.y < 0 else -1)
     elif event.type == pygame.MOUSEBUTTONDOWN:
         if event.button == 1:
             dead_mans_hand_game.set_trigger_held(True)
             dead_mans_hand_game.fire()
         elif event.button == 3:
             dead_mans_hand_game.set_aiming(True)
-        elif event.button == 4:
-            dead_mans_hand_game.cycle_weapon(-1)
-        elif event.button == 5:
-            dead_mans_hand_game.cycle_weapon(1)
     elif event.type == pygame.MOUSEBUTTONUP:
         if event.button == 1:
             dead_mans_hand_game.set_trigger_held(False)
@@ -315,7 +407,10 @@ def draw():
     """Old draw-chain branch for STATE_DEAD_MANS_HAND."""
 
     if getattr(dead_mans_hand_game, "singleplayer_selecting", False):
-        _draw_difficulty()
+        if getattr(dead_mans_hand_game, "singleplayer_debug_selecting", False):
+            _draw_debug_levels()
+        else:
+            _draw_difficulty()
         return
     if getattr(dead_mans_hand_game, "singleplayer_paused", False):
         if dead_mans_hand_game._mouse_captured:

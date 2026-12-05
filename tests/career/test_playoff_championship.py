@@ -1,4 +1,4 @@
-﻿import unittest
+import unittest
 from solitaireplus.career import poker_playoffs as p
 
 
@@ -11,10 +11,11 @@ class ChampionshipPrizeTests(unittest.TestCase):
         self.assertEqual(result['bonus_cash'], 500000)
         self.assertEqual(result['bonus_fans'], 150000)
         self.assertEqual(result['profit'], 250000)
-        self.assertEqual(progress['round'], 9)
+        self.assertEqual((progress['round'], progress['championships']), (1, 1))
         self.assertIsNone(p.finish_attempt(progress, 100, 35, 50000,
             [30000, 20000, 15000, 10000], voluntary=True))
-        self.assertFalse(p.can_enter(p.normalize_progress(progress), 101))
+        self.assertTrue(p.can_enter(p.normalize_progress(progress), 101))
+        self.assertFalse(p.can_enter(progress, 100))
 
     def test_other_round_no_prize(self):
         active = p.begin_attempt({'round': 7}, 100)

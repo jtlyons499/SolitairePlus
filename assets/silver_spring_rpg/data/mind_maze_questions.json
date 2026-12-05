@@ -1,0 +1,73 @@
+[
+  {
+  "type": "trivia",
+  "difficulty": 1,
+  "question": "What planet is known as the Red Planet?",
+  "options": ["Venus", "Mars", "Jupiter", "Mercury"],
+  "answer": "Mars"
+  },
+  {
+  "type": "riddle",
+  "difficulty": 1,
+  "question": "What has keys but can't open locks?",
+  "options": ["A piano", "A map", "A clock", "A river"],
+  "answer": "A piano"
+  },
+  {
+  "type": "trivia",
+  "difficulty": 1,
+  "question": "What bird lays the largest eggs?",
+  "options": ["Megapode", "Ostritch", "Kiwi", "Emu"],
+  "answer": "Ostritch"
+  },
+  {
+  "type": "trivia",
+  "difficulty": 1,
+  "question": "Which planet rotates the fastest?",
+  "options": ["Neptune", "Venus", "Jupiter", "Saturn"],
+  "answer": "Jupiter"
+  },
+  {
+  "type": "trivia",
+  "difficulty": 1,
+  "question": "What is the marching-band equivalent of the tuba?",
+  "options": ["Fanfare Tuba", "Sousaphone", "Megaphone", "Brass Horn"],
+  "answer": "Sousaphone"
+  },
+  {
+  "type": "trivia",
+  "difficulty": 1,
+  "question": "Who composed Eine Kleine Nachtmusk?",
+  "options": ["Frederic Chopin", "Gustav Holst", "Richard Wagner", "Wolfgang Amadeus Mozart"],
+  "answer": "Wolfgang Amadeus Mozart"
+  },
+  {
+  "type": "trivia",
+  "difficulty": 1,
+  "question": "Sostretus of Cnidus designed which marvel of the world?",
+  "options": ["Lighthouse of Alexandria", "The Hanging Gardens", "Circus Maximus", "Library of Alexandria"],
+  "answer": "Lighthouse of Alexandria"
+  },
+  {
+  "type": "trivia",
+  "difficulty": 1,
+  "question": "Who discovered blood types in 1901?",
+  "options": ["Karl Landsteiner", "William Harvey", "Winifred Ashby", "Janet Vaughan"],
+  "answer": "Karl Landsteiner"
+  },
+  {
+  "type": "trivia",
+  "difficulty": 1,
+  "question": "Which president first dyed the White House water fountains green for St. Patrick's Day?",
+  "options": ["Trump", "Biden", "Obama", "Cleveland"],
+  "answer": "Obama"
+  },
+  {
+  "type": "trivia",
+  "difficulty": 1,
+  "question": "F.W. de Klerk became president of which country in 1989?",
+  "options": ["South Africa", "The Netherlands", "Belgium", "Norway"],
+  "answer": "South Africa"
+  }
+ 
+]

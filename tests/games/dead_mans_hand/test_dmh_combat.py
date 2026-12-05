@@ -11,7 +11,7 @@ class CombatTests(unittest.TestCase):
         self.assertEqual(pvp.room_damage(0,5,34),(0,0,5))
 
     def test_shields_settings_and_snapshot(self):
-        for enabled in (False,True):
+        for enabled in (False,True,200):
             room=pvp.DMHRoomAuthority("Host")
             room.join(1,"Guest")
             self.assertFalse(room.configure(shields=1))
@@ -19,8 +19,8 @@ class CombatTests(unittest.TestCase):
             self.assertTrue(room.start(100))
             self.assertFalse(room.configure(shields=not enabled))
             snap=room.snapshot(1,102)
-            self.assertEqual(pvp._clean_room_snapshot(snap,1)["players"][1]["shield"],100 if enabled else 0)
-            snap["players"][0]["shield"]=101
+            self.assertEqual(pvp._clean_room_snapshot(snap,1)["players"][1]["shield"],pvp.shield_capacity(enabled))
+            snap["players"][0]["shield"]=pvp.shield_capacity(enabled)+1
             self.assertIsNone(pvp._clean_room_snapshot(snap,1))
 
     def test_shield_absorbs_host_shot(self):
@@ -34,7 +34,7 @@ class CombatTests(unittest.TestCase):
         shooter["pose"].update(x=x+.5,y=y+.5,angle=0,z=0,weapon="pistol")
         target["pose"].update(x=x+1.5,y=y+.5,z=0)
         self.assertTrue(room.accept_shot(0,dict(shooter["pose"]),102,room.match,0))
-        self.assertEqual((target["shield"],target["health"]),(66,100))
+        self.assertEqual((target["shield"],target["health"]),(72,100))
         self.assertEqual(room.events[-1]["kind"],"hit")
         self.assertIn("bearing",room.events[-1])
 

@@ -358,8 +358,7 @@ def draw_playoffs_intro():
         surface.blit(image, image.get_rect(center=(683, y)))
     gold = (225, 191, 112)
     line("POKER PLAYOFFS", 118, 64, gold)
-    line("CHAMPION" if details["champion"] else
-         f"CURRENT ROUND  {details['round']} OF {p.ROUND_COUNT}", 183, 38)
+    line(f"SEASON {details['season']}  |  ROUND {details['round']} OF {p.ROUND_COUNT}  |  TITLES {details['championships']}", 183, 30)
     for i in range(p.ROUND_COUNT):
         rect = pygame.Rect(443 + i * 61, 215, 53, 34)
         completed = details["champion"] or i + 1 < details["round"]
@@ -448,8 +447,6 @@ def _event_warp_status(key):
             return "Completed"
         if not state.career_bigfoot_story.get("finished"):
             return "Locked: finish Bigfoot Night"
-    if key == "poker_playoffs" and poker_playoffs.normalize_progress(state.career_poker_playoffs)["round"] > poker_playoffs.ROUND_COUNT:
-        return "Completed"
     return None
 
 
@@ -613,7 +610,7 @@ def draw_playoffs_result():
         surface.blit(image, rect)
     line('POKER PLAYOFFS  |  S+TV', 66, 23)
     line('POKER PLAYOFFS CHAMPION' if result['champion'] else f"ROUND {result['round']} COMPLETE", 108, 40, accent)
-    subtitle = 'ALL EIGHT ROUNDS WON' if result['champion'] else f"QUALIFIED FOR ROUND {result['round']+1}" if advanced else 'DID NOT QUALIFY - RETRY NEXT EVENT'
+    subtitle = f"SEASON {result['season']} WON - NEXT SEASON AT NEXT EVENT" if result['champion'] else f"QUALIFIED FOR ROUND {result['round']+1}" if advanced else 'DID NOT QUALIFY - RETRY NEXT EVENT'
     line(subtitle, 153, 29, accent)
     line(f"{result['hands']} completed hands  |  {'Qualified' if advanced else result['outcome'].upper()}", 187, 22)
     line('FINAL STANDINGS', 224, 25, accent)
@@ -1062,86 +1059,31 @@ def draw_career_hub():
             )
         )
 
-    # Statistics panel
-
-    stats_panel_rect = pygame.Rect(
-        0,
-        615,
-        320,
-        153
-    )
-
-    pygame.draw.rect(
-        window.game_surface,
-        (
-            255,
-            255,
-            255
-        ),
-        stats_panel_rect
-    )
-
-    pygame.draw.rect(
-        window.game_surface,
-        (
-            20,
-            60,
-            220
-        ),
-        stats_panel_rect,
-        5
-    )
-
-    stats_heading = fonts.option_label_font.render(
-        "STATISTICS",
-        True,
-        (
-            0,
-            0,
-            0
-        )
-    )
-
-    stats_heading_rect = stats_heading.get_rect(
-        center=(
-            stats_panel_rect.centerx,
-            stats_panel_rect.y + 25
-        )
-    )
-
-    window.game_surface.blit(
-        stats_heading,
-        stats_heading_rect
-    )
-
+    # Compact statistics and separate Games panel.
+    stats_panel_rect = career_hub_controls.stats_panel_rect
+    pygame.draw.rect(window.game_surface, (255, 255, 255), stats_panel_rect)
+    pygame.draw.rect(window.game_surface, (20, 60, 220), stats_panel_rect, 5)
+    heading = fonts.option_value_font.render("STATISTICS", True, (0, 0, 0))
+    window.game_surface.blit(heading, heading.get_rect(center=(stats_panel_rect.centerx, stats_panel_rect.y + 16)))
     stats_lines = [
         f"Rounds Won: {state.career_rounds_won:,}",
         f"Challenges Won: {state.career_challenges_won:,}",
         f"Total Moves: {state.career_total_moves:,}",
     ]
+    for index, text in enumerate(stats_lines):
+        line = fonts.difficulty_detail_font.render(text, True, (0, 0, 0))
+        # Large career totals must stay inside the sidebar.
+        if line.get_width() > 290:
+            line = pygame.transform.smoothscale(line, (290, line.get_height()))
+        window.game_surface.blit(line, (15, stats_panel_rect.y + 29 + index * 19))
 
-    for index, text in enumerate(
-        stats_lines
-    ):
-        line = fonts.option_value_font.render(
-            text,
-            True,
-            (
-                0,
-                0,
-                0
-            )
-        )
-
-        window.game_surface.blit(
-            line,
-            (
-                18,
-                stats_panel_rect.y
-                + 52
-                + index * 26
-            )
-        )
+    games_rect = career_hub_controls.games_panel_rect
+    pygame.draw.rect(window.game_surface, (255, 255, 255), games_rect)
+    pygame.draw.rect(window.game_surface, (50, 110, 75), games_rect, 5)
+    heading = fonts.option_value_font.render("GAMES", True, (0, 0, 0))
+    window.game_surface.blit(heading, heading.get_rect(center=(games_rect.centerx, games_rect.y + 15)))
+    buttons.draw_button(career_hub_controls.acegames_rect, "Visit AceGames.biz",
+                        font=fonts.difficulty_detail_font)
 
 
     # ==================================================
@@ -2386,6 +2328,8 @@ def handle_event(event):
                 career_saving.save_career_from_hub()
             elif hub_action == "switch":
                 begin_career_profile_switch()
+            elif hub_action == "acegames":
+                state.current_state = state_names.STATE_ACEGAMES
             elif hub_action == "cases":
                 start_career_cases()
             elif hub_action == "cryptid":

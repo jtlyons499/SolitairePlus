@@ -40,7 +40,7 @@ class PokerPlayoffsTests(unittest.TestCase):
         a = p.begin_attempt({"round": 8}, 100)
         b, r = p.finish_attempt(a, 100, 50, (30000) * (p.round_stakes(8)[0] // 25000), [x * (p.round_stakes(8)[0] // 25000) for x in [20000]])
         self.assertTrue(r["champion"])
-        self.assertFalse(p.can_enter(b, 101))
+        self.assertTrue(p.can_enter(b, 101))
 
     def test_bad_data(self):
         self.assertEqual(p.normalize_progress({"round": True, "last_period": "bad"}), p.normalize_progress())
@@ -79,15 +79,15 @@ class PlayoffsIntroTests(unittest.TestCase):
         progress = p.normalize_progress({"round": 3})
         before = dict(progress)
         self.assertEqual(p.intro_details(progress, 2026, 1),
-                         {"round": 3, "champion": False, "available": True})
+                         {"round": 3, "champion": False, "available": True, "season": 1, "championships": 0})
         self.assertEqual(progress, before)
 
     def test_consumed_and_champion(self):
         progress = p.begin_attempt({}, p.event_period(2026, 1))
         self.assertFalse(p.intro_details(progress, 2026, 1)["available"])
         self.assertFalse(p.intro_details({}, 2026, 2)["available"])
-        self.assertTrue(p.intro_details({"round": 9}, 2026, 3)["champion"])
-        self.assertFalse(p.intro_details({"round": 9}, 2026, 3)["available"])
+        self.assertEqual(p.intro_details({"round": 9}, 2026, 3)["season"], 2)
+        self.assertTrue(p.intro_details({"round": 9}, 2026, 3)["available"])
 
 
 class RevisedQualificationTests(unittest.TestCase):

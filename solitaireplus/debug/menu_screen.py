@@ -22,7 +22,7 @@ from solitaireplus.debug.menu import ACTION_CHALLENGE_NO_HINTS
 from solitaireplus.debug.menu import ACTION_CHALLENGE_NO_UNDO
 from solitaireplus.debug.menu import ACTION_CLOSE
 from solitaireplus.debug.menu import ACTION_CRAZY_EIGHTS
-from solitaireplus.debug.menu import ACTION_DEAD_MANS_HAND
+from solitaireplus.debug.menu import ACTION_DEAD_MANS_HAND, ACTION_DEAD_MANS_HAND_DEBUG
 from solitaireplus.debug.menu import ACTION_FARO
 from solitaireplus.debug.menu import ACTION_FIVE_CARD_DRAW
 from solitaireplus.debug.menu import ACTION_FIVE_O_POKER
@@ -234,9 +234,9 @@ def handle_event(event):
             sounds.audio.play_sound("button_click")
             actions.debug_open_suit_snake()
 
-        elif debug_action in ("dmh_Easy", "dmh_Medium", "dmh_Hard", "dmh_Nightmare"):
+        elif debug_action == ACTION_DEAD_MANS_HAND_DEBUG:
             sounds.audio.play_sound("button_click")
-            game_screen.start_dead_mans_hand(return_state=state_names.STATE_DEBUG_MENU, difficulty_name=debug_action[4:])
+            game_screen.start_dead_mans_hand_debug()
 
         elif debug_action == ACTION_DEAD_MANS_HAND:
             sounds.audio.play_sound("button_click")

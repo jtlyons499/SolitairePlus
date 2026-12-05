@@ -77,6 +77,7 @@ STATE_CAREER_EVENT_SUMMARY = (
 )
 
 STATE_CAREER_HUB = "career_hub"
+STATE_ACEGAMES = "acegames"
 STATE_CAREER_JOBS = "career_jobs"
 STATE_CAREER_ACTIVITY = "career_activity"
 STATE_CAREER_REAL_ESTATE = "career_real_estate"

@@ -40,6 +40,29 @@ class DMHAudioTests(unittest.TestCase):
         self.assertEqual(game.dmh_audio_pan(20,0,0),(0.,0.))
         self.assertGreater(game.dmh_audio_pan(1,0,0)[0],game.dmh_audio_pan(4,0,0)[0])
 
+    def test_footsteps_use_half_gain_and_preserve_pan(self):
+        from unittest.mock import patch
+        audio = game.DMHEnvironmentAudio()
+        source = object()
+        with patch.object(audio, "_sound", return_value=object()), \
+                patch.object(audio, "_play") as play:
+            for left, right in ((1., 1.), (.2, .8), (.0, .4)):
+                audio._step(source, left, right)
+                target, name, actual_left, actual_right = play.call_args.args
+                self.assertIs(target, source)
+                self.assertIn(name, [f"dmh_footstep_{i}" for i in range(1, 5)])
+                self.assertAlmostEqual(actual_left, left * .5)
+                self.assertAlmostEqual(actual_right, right * .5)
+
+    def test_landing_gain_is_unchanged(self):
+        from unittest.mock import patch
+        audio = game.DMHEnvironmentAudio()
+        source = object()
+        with patch.object(audio, "_play") as play:
+            audio._track(source, "local", 1., 1., False, 0, .75, .4, .8)
+            audio._track(source, "local", 1., 1., True, 0, .75, .4, .8)
+            play.assert_called_once_with(source, "dmh_land", .4, .8)
+
     def test_stop_without_mixer(self):
         audio=game.DMHEnvironmentAudio()
         audio.stop(); audio.stop()

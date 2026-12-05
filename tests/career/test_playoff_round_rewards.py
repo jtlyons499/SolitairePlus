@@ -11,7 +11,7 @@ class PlayoffRoundRewardTests(unittest.TestCase):
             progress, result = p.finish_attempt(active, 100, p.hand_limits(r)[0], (50000) * (p.round_stakes(r)[0] // 25000),
                 [x * (p.round_stakes(r)[0] // 25000) for x in [30000, 20000, 15000, 10000]], voluntary=True)
             self.assertEqual((result['bonus_cash'], result['bonus_fans'], result['rating_request']), expected[:3])
-            self.assertEqual(progress['round'], r+1)
+            self.assertEqual(progress['round'], r+1 if r < 8 else 1)
             self.assertEqual(result['profit'], p.round_stakes(r)[0])
             self.assertIsNone(p.finish_attempt(progress, 100, p.hand_limits(r)[0], 50000,
                 [30000, 20000, 15000, 10000], voluntary=True))
