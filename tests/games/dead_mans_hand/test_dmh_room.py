@@ -211,7 +211,11 @@ class DMHRoomViewTests(unittest.TestCase):
         self.assertEqual(game.generation,1)
         host_pose = room.players[1]["pose"]
         self.assertEqual((game.player_x,game.player_y),(host_pose["x"],host_pose["y"]))
-        self.assertAlmostEqual(game.player_angle,host_pose["angle"])
+        self.assertAlmostEqual(
+            (game.player_angle - host_pose["angle"] + math.pi)
+            % (2 * math.pi) - math.pi,
+            0.0,
+        )
         self.assertAlmostEqual(game.player_z,host_pose["z"])
         self.assertNotEqual((game.player_x,game.player_y),game.spawns[1][:2])
         room.finish(0)
