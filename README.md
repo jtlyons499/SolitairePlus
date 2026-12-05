@@ -1,6 +1,6 @@
 # Solitaire+
 
-A game about card games. Dynamic career progression, streamlined multiplayer, intelligent NPCs, minigames, and aliens.
+A game about card games. Dynamic career progression, streamlined multiplayer, intelligent NPCs, minigames, and aliens. Now featuring a complete role-playing adventure and an expanded multiplayer action game.
 
 ![](https://i.imgur.com/jR7gUMW.png)
 
@@ -23,6 +23,16 @@ This application has been verified Stuxnet free since September 2026.
 
 - [Latest release](https://github.com/jtlyons499/SolitairePlus/releases/latest)
 - [Full changelog](CHANGELOG.md)
+
+### Beyond the Cards
+
+- **Silver Spring RPG:** A standalone role-playing adventure with five character classes, quests, followers and tactical combat. Available in Free Play and through AceGames in Career mode.
+- **AceGames:** A career gaming library with profile-specific RPG saves shared with Free Play.
+- **Dead Man's Hand:** Singleplayer and online multiplayer action, configurable AI opponents, team and objective modes, expanded arenas and improved performance.
+- **Poker Playoffs:** Repeatable eight-round career championships.
+- **Score-Four:** Classic puzzles and four additional solo bonus targets.
+
+For online multiplayer, all participants should use the same game version.
 
 ## Instant Play / Debug / Bypass Progression
 
