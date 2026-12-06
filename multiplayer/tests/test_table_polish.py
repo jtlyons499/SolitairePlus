@@ -226,7 +226,7 @@ class ViewCacheTests(unittest.TestCase):
             for _ in range(5):view.draw(table)
         sizes=[tuple(call.args[0]) for call in surfaces.call_args_list if call.args]
         self.assertLessEqual(sizes.count((1366,768)),1,sizes)
-        self.assertLessEqual(sizes.count((1030,405)),1,sizes)
+        self.assertLessEqual(sizes.count((1066,446)),1,sizes)
         self.assertLessEqual(len([call for call in fonts.call_args_list if call.args==(None,36)]),1)
         # Same pixels as the old per-frame code, for the shade, the felt and a picture avatar.
         appearance=view.appearance
@@ -234,7 +234,7 @@ class ViewCacheTests(unittest.TestCase):
         pygame.draw.circle(picture,(20,220,60,180),(12,10),8)
         data=io.BytesIO();pygame.image.save(picture,data,'avatar.png')
         public={'avatar':base64.b64encode(data.getvalue()).decode('ascii')}
-        rect=pygame.Rect(30,40,64,64);felt=pygame.Rect(174,176,1030,405)
+        rect=pygame.Rect(30,40,64,64);felt=pygame.Rect(150,170,1066,446)
         def frame(target):
             target.fill((50,60,70));appearance.background(target);appearance.felt(target,felt)
             appearance.avatar(target,public,rect,'Ann');appearance.avatar(target,{},rect.move(100,0),'bob')

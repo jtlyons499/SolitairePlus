@@ -69,12 +69,12 @@ class MultiplayerProfile:
     def level(self):return 1 + self.data['xp'] // 100
 
     def unlock_level(self, category, key):
-        ordered = list(self.catalog[category])
-        if key == DEFAULTS[category]:return 1
-        return 2 + [k for k in ordered if k != DEFAULTS[category]].index(key)
+        if key not in self.catalog[category]:
+            raise KeyError(key)
+        return 1
 
     def unlocked(self, category):
-        return [key for key in self.catalog[category] if self.unlock_level(category, key) <= self.level]
+        return list(self.catalog[category])
 
     def select(self, category, key):
         if key not in self.unlocked(category):return False

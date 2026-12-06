@@ -10,6 +10,7 @@ bootstrap()
 from mp_widgets import TextInput, wooden_button
 from room_session import RoomTable
 from room_view import RoomView
+from club_view import ClubView
 from party_view import PartyView
 from mp_hub import MultiplayerHub
 import connection_settings
@@ -75,6 +76,7 @@ def main():
     room_view = RoomView(canvas, assets, appearance, options)
     party_view = PartyView(canvas, assets, appearance)
     hub = MultiplayerHub(appearance, profile)
+    club_view = ClubView()
 
     saved = connection_settings.load()
     # None = the default server, chosen by SolitaireNet.exe (see connection_settings.py).
@@ -83,6 +85,9 @@ def main():
     code_active = False
     text_input = TextInput()
     table = None
+    holdem_view_owner = None
+    party_view_owner = None
+    return_confirmation = None
     pvp_mode = None
     duel_toast = None
     running = True
@@ -119,12 +124,33 @@ def main():
     pygame.key.start_text_input()
 
     def close_table():
-        nonlocal table, code_active
+        nonlocal table, code_active, holdem_view_owner, party_view_owner, return_confirmation
         if table is not None:
             table.close()
         table = None
+        holdem_view_owner = None
+        party_view_owner = None
+        return_confirmation = None
+        club_view.buttons.clear()
         code_active = False
         pygame.key.start_text_input()
+
+    def host_can_return():
+        return (table is not None and table.hosting and table.club is not None
+                and table.mode != 'club' and not table.failed)
+
+    def return_or_leave():
+        nonlocal return_confirmation
+        if not host_can_return():
+            close_table()
+            return
+        token = (table, table.club_generation)
+        now = pygame.time.get_ticks()
+        if return_confirmation is not None and return_confirmation[:2] == token and now <= return_confirmation[2]:
+            table.return_to_club(table.club_generation, confirmed=True)
+            return_confirmation = None
+        else:
+            return_confirmation = (*token, now + 5000)
 
     while running:
         mouse = window.window_to_game_coords(pygame.mouse.get_pos())
@@ -160,14 +186,14 @@ def main():
 
             if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 text_entry = bool(
-                    table is not None and (
+                    table is not None and not table.failed and (
                         (table.mode == "holdem" and room_view.is_text_entry_active())
                         or (table.mode in ("blind_mans_bluff", "roulette") and party_view.is_text_entry_active())
                     )
                 )
                 if not text_entry:
                     if table is not None:
-                        close_table()
+                        return_or_leave()
                     else:
                         options.open = True; pygame.key.stop_text_input()
                     continue
@@ -218,17 +244,33 @@ def main():
             # ----------------------------------------------------------
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if leave_rect.collidepoint(mouse):
-                    sound("button_click"); close_table(); continue
+                    sound("button_click"); return_or_leave(); continue
                 if options_rect.collidepoint(mouse):
                     sound("button_click"); options.open = True; pygame.key.stop_text_input(); continue
                 if profile_rect.collidepoint(mouse):
                     sound("button_click"); profile_screen.open = True; pygame.key.stop_text_input(); continue
 
             # We do not know the mode until the host sends the first lobby/state.
-            if table.mode is None:
+            if table.failed or table.mode is None:
+                continue
+
+            if table.mode == "club":
+                if not table.failed and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    intent = club_view.click(mouse)
+                    if intent:
+                        sound("button_click")
+                        if intent["type"] == "club_select":
+                            table.select_club_game(intent["mode"], intent["generation"])
+                            club_view.buttons.clear()
+                        elif intent["type"] == "copy_code":
+                            try: pygame.scrap.put_text(intent["code"])
+                            except pygame.error: table.status = "Clipboard unavailable"
+                        elif intent["type"] == "leave_room": close_table()
                 continue
 
             if table.mode != "holdem":
+                if party_view_owner != (table, table.club_generation):
+                    continue
                 if party_view.event(event, mouse, table):
                     if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                         sound("button_click")
@@ -237,6 +279,8 @@ def main():
             # ----------------------------------------------------------
             # Existing Hold'em room controls
             # ----------------------------------------------------------
+            if holdem_view_owner != (table, table.club_generation):
+                continue
             if room_view.event(event, mouse, table):
                 if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     sound("button_click")
@@ -263,15 +307,43 @@ def main():
         else:
             key = table.update(pygame.time.get_ticks())
             if key: sound(key)
-            if table.mode == "holdem":
+            if table.failed:
+                # Keep the toolbar (including Leave Room) usable, but never draw stale game controls.
+                appearance.background(canvas)
+                label = status_font.render("ROOM DISCONNECTED", True, (245,233,201))
+                canvas.blit(label,label.get_rect(center=(683,290)))
+                detail = button_font.render(table.status, True, (245,233,201))
+                canvas.blit(detail,detail.get_rect(center=(683,345)))
+                hint = button_font.render("Use Leave Room to return to the multiplayer menu.", True, (196,209,201))
+                canvas.blit(hint,hint.get_rect(center=(683,390)))
+            elif table.mode == "club" and table.message.get("club_room"):
+                snapshot = dict(table.message, type="club_lobby")
+                club_view.sync(snapshot, table.identity, table.code)
+                club_view.draw(canvas, mouse)
+            elif table.mode == "holdem":
+                owner = (table, table.club_generation)
+                if holdem_view_owner != owner:
+                    room_view = RoomView(canvas, assets, appearance, options, sound)
+                    holdem_view_owner = owner
                 room_view.draw(table, mouse)
             elif table.mode in ("score_four", "blind_mans_bluff", "roulette"):
+                owner = (table, table.club_generation)
+                if party_view_owner != owner:
+                    party_view = PartyView(canvas, assets, appearance)
+                    party_view.sound = sound
+                    party_view_owner = owner
                 party_view.sync_sfx(table)
                 party_view.draw(table, mouse)
             else:
                 appearance.background(canvas)
                 label = status_font.render(table.status, True, (245,233,201)); canvas.blit(label,label.get_rect(center=(683,330)))
-            draw_holdem_glossy_button(canvas, leave_rect, "Leave Room", mouse, button_font)
+            leave_label = "Leave Room"
+            if host_can_return():
+                leave_label = "Return to Lobby"
+                if (return_confirmation is not None and return_confirmation[:2] == (table, table.club_generation)
+                        and pygame.time.get_ticks() <= return_confirmation[2]):
+                    leave_label = "Confirm Return"
+            draw_holdem_glossy_button(canvas, leave_rect, leave_label, mouse, button_font)
             draw_holdem_glossy_button(canvas, profile_rect, f"Edit Profile • Lv {profile.level}", mouse, profile_font)
             draw_holdem_glossy_button(canvas, options_rect, "Options", mouse, button_font)
 

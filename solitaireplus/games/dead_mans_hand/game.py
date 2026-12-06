@@ -31,6 +31,7 @@ from solitaireplus.games.dead_mans_hand.levels import (
     COVER_HEIGHTS, COVER_MATERIALS, shot_line_clear,
     floor_height, support_height, advance_elevation, clamp_pitch, pitch_offset, aimed_shot_clear,
     BRIDGE_BOTTOM, BRIDGE_TOP, bridge_body_clear, bridge_ceiling,
+    solid_wall_projection,
 )
 
 
@@ -1209,8 +1210,9 @@ class DeadMansHandGame:
             ray_cos = math.cos(ray_angle - self.player_angle)
             corrected = max(0.055, raw_distance * ray_cos)
             self._z_buffer[column] = corrected
-            wall_height = min(RENDER_HEIGHT * 3, int(((RENDER_HEIGHT * 0.92) / corrected) * zoom_scale))
-            y0 = horizon - wall_height // 2 + vertical_projection_offset(self.player_z, corrected, zoom_scale)
+            y0, trim_bottom, wall_bottom = solid_wall_projection(
+                horizon, eye, corrected, zoom_scale)
+            wall_height = max(1, wall_bottom - y0)
 
             authored_texture = texture_for(material)
             shade = max(0.24, min(1.0, 1.08 - corrected / 16.0))
@@ -1251,6 +1253,19 @@ class DeadMansHandGame:
                 final_shade = shade * pattern * (0.90 if phase else 1.0)
                 color = tuple(max(0, min(255, int(channel * final_shade))) for channel in base)
                 pygame.draw.line(surface, color, (column, y0), (column, y0 + wall_height))
+
+            # A shaded fascia gives solid blocks a finished roofline. It is
+            # part of the wall face, not an extra collision or walkable surface.
+            # Clip before drawing so nearby walls have no off-screen trim work.
+            trim_lo = max(0, y0)
+            trim_hi = min(RENDER_HEIGHT, trim_bottom)
+            if trim_hi > trim_lo:
+                roof_base = wall_palette.get(str(material), WALL_COLORS.get(material, WALL_COLORS["1"]))
+                fascia = tuple(max(0, min(255, int(c * shade * .62))) for c in roof_base)
+                lip = tuple(max(0, min(255, int(c * shade * 1.15 + 9))) for c in roof_base)
+                surface.fill(fascia, (column, trim_lo, 1, trim_hi - trim_lo))
+                if 0 <= y0 < RENDER_HEIGHT:
+                    surface.fill(lip, (column, y0, 1, 1))
 
             # Partial-height blocks are layered over the full wall behind them.
             if profiling:

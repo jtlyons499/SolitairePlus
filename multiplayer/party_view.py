@@ -9,7 +9,7 @@ from solitaireplus.games.cards import score_four_ui as sfui
 from solitaireplus.games.cards.score_four import ScoreFourGame
 from solitaireplus.games.casino.roulette import AMERICAN_WHEEL_ORDER, RED_NUMBERS
 from solitaireplus.ui import text as ui_text
-from party_authority import SKILL_LABELS, STACK_OPTIONS, ROULETTE_TIMERS, SCORE_FOUR_DIFFICULTIES
+from party_authority import SKILL_LABELS, STACK_OPTIONS, ROULETTE_TIMERS, SCORE_FOUR_DIFFICULTIES, SCORE_FOUR_TARGETS
 from room_protocol import countdown_offset
 from mp_widgets import wooden_button
 from mp_toast import LeaveToast
@@ -242,11 +242,15 @@ class PartyView:
         # Mode-specific host configuration.
         self.panel((100, 475, 1168, 150), (13, 38, 30, 220), (130,151,143), 1)
         if table.mode == "score_four":
-            self.text("Puzzle difficulty", (125, 493), self.small, MUTED)
+            target = m.get("target", 24)
+            self.text("Target", (125, 485), self.small, MUTED)
+            for j, value in enumerate(SCORE_FOUR_TARGETS):
+                self.button(f"Make {value}", (125+j*150, 509, 138, 34), ("target", value), table.hosting, selected=target == value)
+            self.text("Classic difficulty" if target == 24 else "Bonus: card values 1–10", (125, 550), self.small, MUTED)
             labels = {"easy":"Easy", "standard":"Standard", "difficult":"Difficult", "extreme":"Extreme"}
             for j, key in enumerate(SCORE_FOUR_DIFFICULTIES):
-                self.button(labels[key], (125+j*150, 525, 138, 38), ("difficulty", key), table.hosting, selected=m.get("difficulty") == key)
-            self.text("Every player gets the exact same four numbers. First to solve earns the round; first to 3 wins.", (125, 580), self.small, MUTED)
+                self.button(labels[key], (125+j*150, 575, 138, 34), ("difficulty", key), table.hosting and target == 24, selected=target == 24 and m.get("difficulty") == key)
+            self.text("First to 3 wins.", (925, 580), self.small, MUTED)
         elif table.mode == "blind_mans_bluff":
             self.text("Starting cash", (125, 493), self.small, MUTED)
             for j, amount in enumerate(STACK_OPTIONS):
@@ -277,6 +281,7 @@ class PartyView:
         if kind == "npc_toggle": return table.act("npc_toggle", {"seat": action[1]})
         if kind == "npc_skill": return table.act("npc_skill", {"seat": action[1], "delta": action[2]})
         if kind == "npc_reroll": return table.act("npc_reroll", {"seat": action[1]})
+        if kind == "target": return table.act("target", action[1])
         if kind == "difficulty": return table.act("difficulty", action[1])
         if kind == "stack": return table.act("stack", action[1])
         if kind == "timer": return table.act("timer", action[1])
@@ -288,10 +293,12 @@ class PartyView:
     def sync_score_four(self, m, table=None):
         round_number = int(m.get("round_number", 0))
         numbers = list(m.get("numbers", []))
+        target = m.get("target", 24)
         # The same round of the same room keeps the board; another room on the same round
         # number (the player left one room and joined another) gets its own cards.
         if (round_number == self.score_round and table is self.score_table
-                and numbers == self.score_game.original_numbers):
+                and numbers == self.score_game.original_numbers
+                and target == self.score_game.target):
             if m.get("phase") != "round": self.score_game.round_complete = True
             return
         self.score_round = round_number
@@ -299,6 +306,7 @@ class PartyView:
         self.score_steps = []
         self.score_sent_revision = None
         self.score_game.mode = "multiplayer"
+        self.score_game.target = target
         self.score_game.original_numbers = numbers
         self.score_game.card_suits = list(m.get("suits", []))
         self.score_game.values = [Fraction(n) for n in self.score_game.original_numbers]
@@ -330,7 +338,7 @@ class PartyView:
             rect = pygame.Rect(445 + index*124, 180, 104, 146)
             if image: self.surface.blit(pygame.transform.smoothscale(image, rect.size), rect)
             else: sfui.panel(self.surface, rect, (232,238,245,245), (167,190,218)); sfui.text(self.surface, rank, rect.center, 62, (19,30,48), True)
-        sfui.text(self.surface, f"Round {m.get('round_number',1)} • Combine two values at a time to make 24", (683, 348), 29, sfui.MUTED, True)
+        sfui.text(self.surface, f"Round {m.get('round_number',1)} • Combine two values at a time to make {game.target}", (683, 348), 29, sfui.MUTED, True)
 
         self.score_number_rects = []
         for index, value in enumerate(game.values):
@@ -347,14 +355,22 @@ class PartyView:
 
         phase = m.get("phase")
         if phase in ("round_result", "match_result"):
-            shade = pygame.Surface((760,145), pygame.SRCALPHA); shade.fill((7,14,25,238)); self.surface.blit(shade,(303,585))
+            self.panel((303, 570, 760, 180), (7, 14, 25, 238), (167, 190, 218), width=2, radius=0)
             winner = m.get("match_winner") if phase == "match_result" else m.get("round_winner")
             name = seats[winner]["name"] if winner is not None and winner < len(seats) else "Player"
             title = f"{name} wins the match!" if phase == "match_result" else f"{name} solved it first!"
-            self.text(title, (683, 615), self.large, GOLD, True)
+            self.text(title, (683, 598), self.large, GOLD, True)
+            solution = m.get("round_solution")
+            if isinstance(solution, str) and solution:
+                self.text(f"Solution: {solution} = {game.target}", (683, 639), self.font, WHITE, True)
             if phase == "round_result":
                 your = m.get("your_seat"); ready = your in m.get("ready_seats", [])
-                self.button("READY" if not ready else "READY ✓", (573, 665, 220, 46), "ready", not ready)
+                ready_rect = self.button("READY", (573, 665, 220, 46), "ready", not ready)
+                if ready:
+                    # Draw the checkmark rather than relying on font glyph coverage.
+                    x, y = ready_rect.right - 39, ready_rect.centery
+                    pygame.draw.lines(self.surface, (153, 224, 168), False,
+                                      [(x, y), (x + 6, y + 6), (x + 17, y - 7)], 3)
                 self.text("Next round begins when every connected human is ready.", (683, 720), self.small, MUTED, True)
             elif table.hosting:
                 self.button("REMATCH", (445, 665, 220, 46), "rematch")

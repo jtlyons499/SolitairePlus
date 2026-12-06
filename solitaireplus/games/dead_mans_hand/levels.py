@@ -18,6 +18,24 @@ RENDER_HEIGHT = 270
 FOV = math.radians(62.0)
 MAX_RAY_DEPTH = 28.0
 
+# Solid map cells block movement and sight at every playable elevation.
+# Keep the visible roofline above the maximum bridge-assisted jump eye height.
+SOLID_WALL_HEIGHT = 2.5
+SOLID_WALL_TRIM_HEIGHT = .14
+
+
+def solid_wall_projection(horizon, eye, depth, zoom=1.0):
+    """Return face top, roofline trim bottom and ground edge in screen pixels.
+
+    The ground edge is anchored independently of wall height. Use the same
+    perspective scale and near-plane cap as the cover/bridge renderer.
+    """
+    scale = min(RENDER_HEIGHT * 3, RENDER_HEIGHT * .92 * zoom / max(.055, depth))
+    top = horizon + round((eye - SOLID_WALL_HEIGHT) * scale)
+    trim = horizon + round((eye - SOLID_WALL_HEIGHT + SOLID_WALL_TRIM_HEIGHT) * scale)
+    bottom = horizon + round(eye * scale)
+    return top, trim, bottom
+
 
 def _build_map(width: int, height: int, blocks=()) -> tuple[str, ...]:
     """Build an enclosed grid map from authored rectangular wall blocks."""

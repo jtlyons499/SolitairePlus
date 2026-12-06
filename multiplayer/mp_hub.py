@@ -4,18 +4,15 @@ from mp_widgets import wooden_button
 from solitaireplus.ui import text as ui_text
 
 MODES = (
-    ("holdem", "Texas Hold'em", "Up to six seats • room-code poker"),
-    ("score_four", "Score-Four (24)", "Up to four players • first to three"),
-    ("blind_mans_bluff", "Blind Man's Bluff", "Up to four players • forehead poker"),
-    ("roulette", "Roulette", "Up to four players • shared timed wheel"),
-    ("dmh", "Dead Man's Hand PvP", "2–6 players • western Free for All"),
+    ("club", "MULTIPLAYER CARDS", "Hold'em, Score-Four, Bluff and Roulette"),
+    ("dmh", "Dead Man's Hand PvP", "2–6 players • western arena combat"),
 )
 
 
 class MultiplayerHub:
     def __init__(self, appearance, profile):
         self.appearance=appearance;self.profile=profile;self.buttons=[]
-        self.selected_mode='holdem';self.font=pygame.font.Font(None,30);self.small=pygame.font.Font(None,22);self.large=pygame.font.Font(None,40)
+        self.selected_mode='club';self.font=pygame.font.Font(None,30);self.small=pygame.font.Font(None,22);self.large=pygame.font.Font(None,40)
         self.code_rect=pygame.Rect(1028,338,250,50)
 
     def panel(self,surface,rect,fill=(12,34,27,228),border=(156,174,165),width=1,radius=14):
@@ -51,10 +48,10 @@ class MultiplayerHub:
         self.panel(surface,(385,195,575,485),(10,31,25,235),(218,226,220),2)
         self.text(surface,'CHOOSE A GAME',(415,218),self.font,(255,220,110))
         for i,(key,title,description) in enumerate(MODES):
-            y=260+i*78;rect=pygame.Rect(415,y,515,64);selected=key==self.selected_mode
+            y=255+i*126;rect=pygame.Rect(415,y,515,108);selected=key==self.selected_mode
             self.panel(surface,rect,(30,70,53,242) if selected else (17,47,37,225),(255,215,85) if selected else (119,146,133),3 if selected else 1,10)
-            self.text(surface,title,(435,y+10),self.font,(255,232,145) if selected else (244,236,211))
-            self.text(surface,description,(435,y+38),self.small,(196,209,201))
+            self.text(surface,title,(435,y+22),self.font,(255,232,145) if selected else (244,236,211))
+            self.text(surface,description,(435,y+60),self.small,(196,209,201))
             self.buttons.append((rect,('mode',key)))
 
         # Connection panel. Relay URL is deliberately hidden from normal users.
@@ -75,7 +72,7 @@ class MultiplayerHub:
             self.buttons.append((self.code_rect,'code'))
             self.button(surface,'CREATE ROOM',(1028,415,238,52),'create',mouse)
             self.button(surface,'JOIN ROOM',(1028,481,238,52),'join',mouse,enabled=len(room_code) in (5,6))
-            self.text(surface,'The host chooses game settings and', (1146,568),self.small,(196,209,201),True)
-            self.text(surface,'optional NPC seats inside the room.', (1146,593),self.small,(196,209,201),True)
+            self.text(surface,'Choose games inside the room.', (1146,568),self.small,(196,209,201),True)
+            self.text(surface,'Keep your code between games.', (1146,593),self.small,(196,209,201),True)
         self.text(surface,'Uses the saved online relay automatically.',(1146,637),self.small,(173,193,183),True)
         return self.buttons

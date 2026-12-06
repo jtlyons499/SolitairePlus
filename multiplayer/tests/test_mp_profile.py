@@ -20,9 +20,9 @@ class ProfileTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.p=MultiplayerProfile(directory=self.temp.name)
 
-    def test_awards_deduplicate_and_unlock_persist(self):
+    def test_awards_deduplicate_and_selection_persists(self):
         key=next(k for k in self.p.catalog['felt'] if k!='f_default')
-        self.assertFalse(self.p.select('felt',key))
+        self.assertTrue(self.p.select('felt',key))
         for i in range(5):self.assertTrue(self.p.award({'id':f'room:{i}','xp':20}))
         self.assertFalse(self.p.award({'id':'room:4','xp':20}))
         self.assertEqual(self.p.level,2);self.assertTrue(self.p.select('felt',key))

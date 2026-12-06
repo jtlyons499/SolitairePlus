@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pygame
 from room_session import RoomTable
 from room_view import RoomView
+from npc_picker import NPCPicker
 from solitaireplus.games.poker.holdem_ui_options import HoldemSetup
 
 
@@ -17,6 +18,8 @@ class StartTableClickTests(unittest.TestCase):
             table.authority.join(1, "Guest")
         table.apply(table.view(0))
         view = RoomView.__new__(RoomView)
+        view.quick_open = False
+        view.npc_picker = NPCPicker()
         view.setup = HoldemSetup(multiplayer=True)
         view.setup.buy_in = "600000"
         view.setup.blind = "6000"

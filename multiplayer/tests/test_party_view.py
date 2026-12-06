@@ -19,6 +19,7 @@ SOLVE = [[0, '*', 1], [1, '*', 2], [2, '*', 3]]
 
 
 def setUpModule():
+    pygame.font.init()
     if pygame.display.get_surface() is None:
         pygame.display.set_mode((1366, 768))
 
@@ -85,6 +86,55 @@ def combine(view, table, first, symbol, second):
 
 
 class ScoreFourSolveTests(unittest.TestCase):
+    def test_score_four_solution_is_only_drawn_after_round(self):
+        view = make_view()
+        message = score_message()
+        message['round_solution'] = '((8 * 3) * (1 * 1))'
+        table = Table(message, 'score_four')
+        label = 'Solution: ((8 * 3) * (1 * 1)) = 24'
+        for phase in ('round', 'round_result', 'match_result'):
+            message['phase'] = phase
+            message['round_winner'] = 0 if phase != 'round' else None
+            message['match_winner'] = 0 if phase == 'match_result' else None
+            with mock.patch.object(view, 'text', wraps=view.text) as text:
+                view.draw_score_four(table)
+            shown = [call.args[0] for call in text.call_args_list]
+            self.assertEqual(label in shown, phase != 'round')
+
+    def test_score_four_ready_indicator_and_result_border(self):
+        view = make_view()
+        message = score_message(phase='round_result')
+        message['round_winner'] = 0
+        table = Table(message, 'score_four')
+        with mock.patch.object(view, 'panel', wraps=view.panel) as panel:
+            view.draw_score_four(table)
+            panel.assert_any_call((303, 570, 760, 180), (7, 14, 25, 238),
+                                  (167, 190, 218), width=2, radius=0)
+        self.assertTrue(click(view, table, button(view, 'ready')))
+        self.assertEqual(table.calls, [('ready', 0)])
+        message['ready_seats'] = [message['your_seat']]
+        with mock.patch.object(view, 'button', wraps=view.button) as draw_button:
+            with mock.patch('pygame.draw.lines', wraps=pygame.draw.lines) as lines:
+                view.draw_score_four(table)
+                draw_button.assert_any_call('READY', (573, 665, 220, 46), 'ready', False)
+                lines.assert_any_call(view.surface, (153, 224, 168), False,
+                                      [(754, 688), (760, 694), (771, 681)], 3)
+        self.assertNotIn('ready', [action for _, action in view.buttons])
+        self.assertEqual(table.calls, [('ready', 0)])
+
+    def test_score_four_match_result_has_border_and_host_controls(self):
+        view = make_view()
+        message = score_message(phase='match_result')
+        message['match_winner'] = 0
+        table = Table(message, 'score_four')
+        table.hosting = True
+        with mock.patch.object(view, 'panel', wraps=view.panel) as panel:
+            view.draw_score_four(table)
+            panel.assert_any_call((303, 570, 760, 180), (7, 14, 25, 238),
+                                  (167, 190, 218), width=2, radius=0)
+        self.assertIn('rematch', [action for _, action in view.buttons])
+        self.assertIn('return_lobby', [action for _, action in view.buttons])
+
     def test_solve_is_retried_until_the_room_takes_it(self):
         view = make_view()
         table = Table(score_message(), 'score_four', results=[False, True])

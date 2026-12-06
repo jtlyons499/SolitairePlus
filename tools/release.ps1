@@ -25,7 +25,7 @@
   Also build the exe locally before tagging (slower, optional).
 
 .PARAMETER UseCI
-  Reuse successful main CI for the exact current commit. Stops if CI cannot be verified.
+  Reuse successful main CI for HEAD or a documentation-equivalent ancestor. Stops if CI cannot be verified.
   Release-tag CI still runs all tests before publishing.
 
 .PARAMETER NoPush
@@ -69,26 +69,46 @@ Invoke-Step "Checking git state" {
 
 Invoke-Step "Checking version and changelog" { & $python tools/release_helpers.py check $Version }
 if ($UseCI) {
-    Invoke-Step "Checking successful GitHub CI for this exact commit" {
+    Invoke-Step "Checking successful GitHub CI for current source" {
         $remote = (git remote get-url origin).Trim()
         if ($LASTEXITCODE -ne 0 -or $remote -notmatch '^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)jtlyons499/SolitairePlus(\.git)?/?$') {
             throw "-UseCI requires the official SolitairePlus GitHub origin."
         }
         $sha = (git rev-parse HEAD).Trim()
         if ($LASTEXITCODE -ne 0) { throw "Cannot determine current commit." }
-        $uri = "https://api.github.com/repos/jtlyons499/SolitairePlus/actions/workflows/release-windows.yml/runs?branch=main&head_sha=$sha&per_page=100"
+        function Get-MainRuns([string]$sha) {
+            $uri = "https://api.github.com/repos/jtlyons499/SolitairePlus/actions/workflows/release-windows.yml/runs?branch=main&head_sha=$sha&per_page=100"
         try {
             $response = Invoke-RestMethod -Uri $uri -Headers @{ Accept = "application/vnd.github+json"; "X-GitHub-Api-Version" = "2022-11-28" } -ErrorAction Stop
         } catch {
-            throw "Cannot verify GitHub CI. Retry later or run without -UseCI. $($_.Exception.Message)"
+            throw "Cannot verify GitHub CI. Retry later or check GitHub Actions. $($_.Exception.Message)"
         }
         $runs = @($response.workflow_runs | Where-Object {
             $_.head_sha -eq $sha -and $_.head_branch -eq "main" -and
             $_.event -in @("push", "workflow_dispatch") -and
             $_.head_repository.full_name -eq "jtlyons499/SolitairePlus"
         } | Sort-Object created_at -Descending)
+            return $runs
+        }
+        $runs = @(Get-MainRuns $sha)
+        if ($runs.Count -eq 0) {
+            # A docs-only push may intentionally have no CI run. Reuse only an
+            # ancestor whose complete tree differs solely in docs/*.md files.
+            $ancestors = @(git rev-list --first-parent --max-count=21 HEAD)
+            if ($LASTEXITCODE -ne 0) { throw "Cannot inspect main history." }
+            foreach ($candidate in ($ancestors | Select-Object -Skip 1)) {
+                $changed = @(git diff --name-only --no-renames $candidate HEAD --)
+                if ($LASTEXITCODE -ne 0) { throw "Cannot inspect documentation changes." }
+                if (@($changed | Where-Object { $_ -cnotmatch '^docs/[^\r\n]+\.md$' }).Count -gt 0) { break }
+                $runs = @(Get-MainRuns $candidate)
+                if ($runs.Count -gt 0) {
+                    Write-Host "Found CI for documentation-equivalent ancestor $candidate"
+                    break
+                }
+            }
+        }
         if ($runs.Count -eq 0 -or $runs[0].status -ne "completed" -or $runs[0].conclusion -ne "success") {
-            throw "No successful latest main CI run for $sha. Check GitHub Actions or run without -UseCI."
+            throw "No successful latest main CI run for $sha. Check GitHub Actions; dispatch Build Windows Release on main if needed."
         }
         $run = $runs[0]
         $jobsUri = "https://api.github.com/repos/jtlyons499/SolitairePlus/actions/runs/$($run.id)/attempts/$($run.run_attempt)/jobs?per_page=100"

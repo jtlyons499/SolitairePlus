@@ -9,6 +9,52 @@ How to use this file (maintainers and AI agents):
 * GitHub Release notes are copied from the matching section here automatically.
 
 ## [Unreleased]
+### Streamlined Multiplayer
+
+A decent-sized overhaul of the Solitaire+ multiplayer experience, featuring unified card game sessions within one lobby (no need to start new lobbies for different games), improved Texas Hold'em, additional Score-Four challenges, unrestricted multiplayer customization and visual improvements to Dead Man's Hand.
+
+#### Multiplayer Cards
+- Introduced a unified multiplayer lobby for Texas Hold'em, Bluff, Roulette and Score-Four.
+- Switch between games without creating a new room or reconnecting.
+- Retain room codes, connected players and chat history between games.
+- Improved lobby navigation, game selection and disconnect handling.
+
+#### Texas Hold'em
+- Redesigned the multiplayer table layout, player panels and betting controls.
+- Added searchable NPC selection with character portraits, randomized selection and shuffle options.
+- Improved card dealing, card flipping and chip payout animations.
+- Introduced personality-based NPC dialogue and player Quick Chat.
+- Added individually configurable speech bubbles.
+- Improved showdown presentations and winning card highlights.
+- Added clearer displays of individual profits and losses.
+- Improved chat scrolling and general table readability.
+
+#### Score-Four
+- Added multiplayer support for Make 12, Make 36, Make 48 and Make 100.
+- Hosts can select from five puzzle targets, including Classic Make 24.
+- Added post-round puzzle solution reveals.
+- Improved lobby indicators and solution validation.
+
+#### Multiplayer Customization
+- Removed level restrictions from multiplayer cosmetics.
+- All available multiplayer backgrounds, table felts and card backs are unlocked immediately.
+- New players can customize their experience without grinding for unlocks.
+- Existing multiplayer XP and singleplayer cosmetic progression remain intact.
+
+#### Dead Man's Hand
+- Added an interactive multiplayer radar.
+- Teammates appear as yellow markers, while enemy firing locations temporarily appear in red.
+- Added King of the Hill objective markers.
+- Added an individual radar visibility toggle using M.
+- Increased standard wall height to improve arena appearance and reduce visual inconsistencies when jumping.
+- Added shaded architectural wall trim.
+- Preserved existing low cover and elevated terrain mechanics.
+
+#### General Improvements
+- Improved multiplayer stability and session management.
+- Expanded automated regression testing.
+- Optimized the Windows release pipeline to reduce redundant builds.
+- Various interface improvements and bug fixes.
 
 ## [0.0.10] - 2026-12-05
 ### Fixed

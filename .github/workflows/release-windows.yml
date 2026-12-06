@@ -10,14 +10,12 @@ on:
   workflow_dispatch:
   pull_request:
     paths-ignore:
-      - "**/*.md"
-      - "docs/**"
+      - "docs/**/*.md"
   push:
     branches:
       - main
     paths-ignore:
-      - "**/*.md"
-      - "docs/**"
+      - "docs/**/*.md"
     tags:
       - "v*"
 
@@ -34,7 +32,36 @@ env:
   PYTHON_VERSION: "3.14"
 
 jobs:
+  release_gate:
+    name: Check for duplicate release push
+    runs-on: ubuntu-latest
+    outputs:
+      skip_build: ${{ steps.gate.outputs.skip_build }}
+    steps:
+      - uses: actions/checkout@v5
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Check matching release tag
+        id: gate
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref }}
+        run: |
+          echo "skip_build=false" >> "$GITHUB_OUTPUT"
+          if [[ "$EVENT_NAME" != push || "$REF_NAME" != refs/heads/main ]]; then exit 0; fi
+          # Only the exact version commit produced by release.ps1 is eligible.
+          version=$(python3 -c 'import re; print(re.search(r"^__version__\s*=\s*[\"\x27]([^\"\x27]+)", open("version.py").read(), re.M).group(1))') || exit 0
+          tag="v$version"
+          [[ "$(git log -1 --format=%s)" == "Release $tag" ]] || exit 0
+          # Annotated tags have a peeled ref; lightweight tags are not eligible.
+          refs=$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}") || exit 0
+          peeled=$(printf '%s\n' "$refs" | awk -v ref="refs/tags/$tag^{}" '$2 == ref {print $1}')
+          [[ "$peeled" == "$GITHUB_SHA" ]] || exit 0
+          echo "Matching release tag confirmed; tag workflow owns full validation and publication."
+          echo "skip_build=true" >> "$GITHUB_OUTPUT"
   test:
+    needs: release_gate
+    if: needs.release_gate.outputs.skip_build != 'true'
     name: Unit tests and asset preflight
     runs-on: windows-latest
     steps:

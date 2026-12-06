@@ -379,6 +379,48 @@ class GhostSeatTests(unittest.TestCase):
 
 
 class ScoreFourSolveTests(unittest.TestCase):
+    def test_solution_reveal_is_authoritative_and_cleared(self):
+        table = start(make(ScoreFourAuthority, guests=(1,)))
+        table.numbers = [2, 9, 1, 5]
+        steps = [[1, '-', 2], [3, '-', 0], [2, '*', 0]]
+        for identity in (0, 1):
+            self.assertNotIn('round_solution', table.view(identity))
+        self.assertFalse(table.act(1, 'solved', {'steps': []}, table.revision))
+        self.assertNotIn('round_solution', table.view(0))
+        self.assertTrue(table.act(1, 'solved', {'steps': steps}, table.revision))
+        for identity in (0, 1):
+            self.assertEqual(table.view(identity)['round_solution'], '((9 - 1) * (5 - 2))')
+        for identity in (0, 1):
+            self.assertTrue(table.act(identity, 'ready', 0, table.revision))
+        table.update(2000)
+        self.assertNotIn('round_solution', table.view(0))
+        self.assertIsNone(table.round_solution)
+
+    def test_npc_solution_and_final_round_reveal(self):
+        table = start(make(ScoreFourAuthority, guests=(), npc_seats=(1,)))
+        table.numbers = [8, 3, 1, 1]
+        table.scores[1] = 2
+        table.update(table.npc_deadlines[1])
+        message = table.view(0)
+        self.assertEqual(message['phase'], 'match_result')
+        expression = message['round_solution']
+        self.assertIsNotNone(expression)
+        # Expressions contain only host-generated arithmetic and card values.
+        import re
+        self.assertEqual(sorted(map(int, re.findall(r'\d+', expression))), [1, 1, 3, 8])
+        import ast
+        import operator
+        from fractions import Fraction
+        operations = {ast.Add: operator.add, ast.Sub: operator.sub,
+                      ast.Mult: operator.mul, ast.Div: operator.truediv}
+        def evaluate(node):
+            if isinstance(node, ast.Constant):
+                return Fraction(node.value)
+            return operations[type(node.op)](evaluate(node.left), evaluate(node.right))
+        self.assertEqual(evaluate(ast.parse(expression, mode='eval').body), 24)
+        self.assertTrue(table.act(0, 'rematch', 0, table.revision))
+        self.assertNotIn('round_solution', table.view(0))
+
     def test_score_four_host_checks_the_guest_solve(self):
         table = start(make(ScoreFourAuthority, guests=(1,)))
         table.numbers = [8, 3, 1, 1]

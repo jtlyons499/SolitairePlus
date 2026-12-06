@@ -987,8 +987,8 @@ def _live_tile(values, index):
     )
 
 
-def check_solution(numbers, steps):
-    """Return True if ``steps`` turn the four ``numbers`` into 24 by the game's rules.
+def check_solution(numbers, steps, target=24):
+    """Return True if ``steps`` turn the four ``numbers`` into the target by the game's rules.
 
     The multiplayer Score-Four host checks a guest's "solved" claim with it.
     ``steps`` must be exactly three ``[first_index, operator, second_index]``
@@ -996,9 +996,11 @@ def check_solution(numbers, steps):
     both indexes are ints 0-3 (not bools), different, and still on the table;
     the operator is one of + - * /, and dividing by zero is refused. As in
     combine_with, the first tile is removed and the result goes into the
-    second. Fraction arithmetic; the one value left must equal 24. Anything
+    second. Fraction arithmetic; the one value left must equal the target. Anything
     else, malformed input included, gives False. The inputs are not changed.
     """
+    if type(target) is not int or target not in (24, *BONUS_TARGETS):
+        return False
     try:
         values = [Fraction(number) for number in numbers]
     except (TypeError, ValueError, ZeroDivisionError):
@@ -1045,5 +1047,5 @@ def check_solution(numbers, steps):
 
     remaining_values = [value for value in values if value is not None]
 
-    return len(remaining_values) == 1 and remaining_values[0] == 24
+    return len(remaining_values) == 1 and remaining_values[0] == target
 

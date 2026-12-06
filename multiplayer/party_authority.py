@@ -10,12 +10,13 @@ import copy
 import json
 import math
 import random
+from itertools import combinations_with_replacement
 from fractions import Fraction
 
 from solitaireplus.games.poker.niche_common import RANK_VALUES, build_standard_deck, round_chip_amount
 from solitaireplus.games.poker.core import (award_pots, betting_reopened, build_pots, can_raise, hand_nets,
                                             hand_winners, settle_fold_win)
-from solitaireplus.games.cards.score_four import check_solution
+from solitaireplus.games.cards.score_four import check_solution, BONUS_TARGETS
 from solitaireplus.games.cards.score_four_difficulty import puzzle_pool
 from solitaireplus.games.casino.roulette import ROULETTE_NUMBERS, RED_NUMBERS
 from solitaireplus.app import paths
@@ -280,9 +281,60 @@ class FourSeatAuthority:
         return None
 
 
+def _score_four_expression(numbers, steps, target=24):
+    """Replay a validated human solve, preserving the operand order."""
+    if not check_solution(numbers, steps, target):
+        return None
+    expressions = [str(number) for number in numbers]
+    for first, operator, second in steps:
+        expressions[second] = f"({expressions[first]} {operator} {expressions[second]})"
+        expressions[first] = None
+    return next(expression for expression in expressions if expression is not None)
+
+
+def _score_four_example(numbers, target=24):
+    """Find a deterministic exact-arithmetic solution without touching game RNG."""
+    def search(tiles):
+        if len(tiles) == 1:
+            return tiles[0][1] if tiles[0][0] == target else None
+        for i, (a, left) in enumerate(tiles):
+            for j, (b, right) in enumerate(tiles):
+                if i == j:
+                    continue
+                rest = [tile for k, tile in enumerate(tiles) if k not in (i, j)]
+                operations = [(a + b, "+"), (a - b, "-"), (a * b, "*")]
+                if b:
+                    operations.append((a / b, "/"))
+                for value, operator in operations:
+                    answer = search(rest + [(value, f"({left} {operator} {right})")])
+                    if answer is not None:
+                        return answer
+        return None
+    return search([(Fraction(number), str(number)) for number in numbers]) if len(numbers) == 4 else None
+
+
+SCORE_FOUR_TARGETS = (12, 24, 36, 48, 100)
+
+
+def _bonus_numbers(rng, target, previous):
+    # Same bounded sampling and rank range as the solo bonus modes.
+    for _ in range(24):
+        numbers = [rng.randint(1, 10) for _ in range(4)]
+        if sorted(numbers) != sorted(previous) and _score_four_example(numbers, target):
+            return numbers
+    from solitaireplus.games.cards.score_four import BONUS_FALLBACKS
+    numbers = list(BONUS_FALLBACKS[target])
+    if sorted(numbers) == sorted(previous):
+        # Deterministically find a different valid deal in the rare fallback case.
+        for candidate in combinations_with_replacement(range(1, 11), 4):
+            if list(candidate) != sorted(previous) and _score_four_example(candidate, target):
+                return list(candidate)
+    return numbers
+
+
 class ScoreFourAuthority(FourSeatAuthority):
     mode = "score_four"
-    title = "Score-Four (24)"
+    title = "Score-Four"
 
     NPC_RANGES = {
         "low": (55.0, 75.0),
@@ -294,29 +346,33 @@ class ScoreFourAuthority(FourSeatAuthority):
     def __init__(self, host_name, rng=None):
         super().__init__(host_name, rng)
         self.difficulty = "standard"
+        self.target = 24
         self.scores = [0, 0, 0, 0]
         self.round_number = 0
         self.numbers = []
         self.suits = []
         self.round_started_at = 0
         self.round_winner = None
+        self.round_solution = None
         self.match_winner = None
         self.ready = set()
         self.npc_deadlines = {}
 
     def lobby_view(self, identity):
         data = super().lobby_view(identity)
-        data.update({"difficulty": self.difficulty})
+        data.update({"difficulty": self.difficulty, "target": self.target})
         return data
 
     def _start_round(self, now):
-        numbers = list(self.rng.choice(puzzle_pool(self.difficulty)))
+        numbers = (list(self.rng.choice(puzzle_pool(self.difficulty))) if self.target == 24
+                   else _bonus_numbers(self.rng, self.target, self.numbers))
         self.rng.shuffle(numbers)
         self.numbers = numbers
         self.suits = [self.rng.choice(("Hearts", "Diamonds", "Clubs", "Spades")) for _ in range(4)]
         self.round_number += 1
         self.round_started_at = int(now)
         self.round_winner = None
+        self.round_solution = None
         self.ready.clear()
         self.npc_deadlines = {}
         for seat, record in enumerate(self.seat_data):
@@ -336,10 +392,14 @@ class ScoreFourAuthority(FourSeatAuthority):
         self._start_round(now)
         return True
 
-    def _win_round(self, seat):
+    def _win_round(self, seat, steps=None):
         if self.round_winner is not None or self.match_winner is not None:
             return False
         if not 0 <= seat < 4 or self.seat_data[seat]["kind"] not in ("Human", "NPC"):
+            return False
+        self.round_solution = (_score_four_expression(self.numbers, steps, self.target)
+                               if steps is not None else _score_four_example(self.numbers, self.target))
+        if self.round_solution is None:
             return False
         self.round_winner = seat
         self.scores[seat] += 1
@@ -354,7 +414,9 @@ class ScoreFourAuthority(FourSeatAuthority):
         if identity not in self.connections or revision != self.revision:
             return False
         if not self.started:
-            if action == "difficulty" and identity == 0 and str(amount) in SCORE_FOUR_DIFFICULTIES:
+            if action == "target" and identity == 0 and type(amount) is int and amount in SCORE_FOUR_TARGETS:
+                self.target = amount; self._touch(); return True
+            if action == "difficulty" and identity == 0 and self.target == 24 and str(amount) in SCORE_FOUR_DIFFICULTIES:
                 self.difficulty = str(amount); self._touch(); return True
             if action == "start" and identity == 0:
                 return self.start(self.now)
@@ -364,9 +426,9 @@ class ScoreFourAuthority(FourSeatAuthority):
             return False
         if action == "solved" and self.round_winner is None and self.match_winner is None:
             # B76: the player sends its steps and the host replays them by the game's rules.
-            if not isinstance(amount, dict) or not check_solution(self.numbers, amount.get("steps")):
+            if not isinstance(amount, dict) or not check_solution(self.numbers, amount.get("steps"), self.target):
                 return False
-            return self._win_round(seat)
+            return self._win_round(seat, amount.get("steps"))
         if action == "ready" and self.round_winner is not None and self.match_winner is None:
             self.ready.add(seat); self._touch(); return True
         if action == "rematch" and identity == 0 and self.match_winner is not None:
@@ -376,6 +438,7 @@ class ScoreFourAuthority(FourSeatAuthority):
             self._start_round(self.now); return True
         if action == "return_lobby" and identity == 0 and self.match_winner is not None:
             self.round_winner = None; self.match_winner = None; self.ready.clear()
+            self.round_solution = None
             self._return_to_lobby(); return True
         return False
 
@@ -405,6 +468,7 @@ class ScoreFourAuthority(FourSeatAuthority):
             "type": "party_state",
             "phase": "match_result" if self.match_winner is not None else "round_result" if self.round_winner is not None else "round",
             "difficulty": self.difficulty,
+            "target": self.target,
             "numbers": list(self.numbers),
             "suits": list(self.suits),
             "scores": list(self.scores),
@@ -414,6 +478,8 @@ class ScoreFourAuthority(FourSeatAuthority):
             "ready_seats": sorted(self.ready),
             "target_score": 3,
         })
+        if self.round_winner is not None:
+            data["round_solution"] = self.round_solution
         return data
 
 

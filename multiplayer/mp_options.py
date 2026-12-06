@@ -38,13 +38,13 @@ class Options:
     def __init__(self):
         self.path=Path(os.environ.get('LOCALAPPDATA',Path.home()/'.config'))/'SolitaireMultiplayer'/'options.json'
         # size None = the default window size for this screen (window.default_window_size).
-        self.values={'size':None,'fullscreen':False,'sound':True,'volume':75,'animations':True,'speed':'normal','motion':'normal'}
+        self.values={'size':None,'fullscreen':False,'sound':True,'volume':75,'animations':True,'speech_bubbles':True,'speed':'normal','motion':'normal'}
         try:
             raw=json.loads(self.path.read_text(encoding='utf-8'))
             if isinstance(raw,dict):
                 size=raw.get('size')
                 if isinstance(size,list) and tuple(size) in SIZES:self.values['size']=list(size)
-                for key in ('fullscreen','sound','animations'):
+                for key in ('fullscreen','sound','animations','speech_bubbles'):
                     if isinstance(raw.get(key),bool):self.values[key]=raw[key]
                 if raw.get('speed') in ('slow','normal','fast'):self.values['speed']=raw['speed']
                 if raw.get('motion') in ('slow','normal','fast'):self.values['motion']=raw['motion']
@@ -83,7 +83,7 @@ class Options:
 
     def draw(self,surface,table):
         shade=pygame.Surface(surface.get_size(),pygame.SRCALPHA);shade.fill((0,0,0,190));surface.blit(shade,(0,0))
-        pygame.draw.rect(surface,(20,46,37),(325,135,716,500),border_radius=16);self.buttons=[]
+        pygame.draw.rect(surface,(20,46,37),(325,100,716,580),border_radius=16);self.buttons=[]
         def text(value,x,y,font=None,color=(245,236,211)):surface.blit((font or self.font).render(value,True,color),(x,y))
         def button(value,rect,action,enabled=True):
             rect=pygame.Rect(rect);wooden_button(surface,None,rect,value,self.small,enabled)
@@ -102,6 +102,7 @@ class Options:
         button('−',(700,383,100,40),('volume',-25));button('+',(815,383,100,40),('volume',25))
         button('Animation '+('On' if self.values['animations'] else 'Off'),(365,448,180,40),('toggle','animations'))
         for i,speed in enumerate(('slow','normal','fast')):button(speed.title()+(' *' if self.values['motion']==speed else ''),(560+i*145,448,135,40),('motion',speed))
+        button('Speech bubbles: '+('On' if self.values['speech_bubbles'] else 'Off'),(365,610,300,42),('toggle','speech_bubbles'))
         holdem_context=table is None or getattr(table,'mode','holdem') in (None,'holdem')
         host=holdem_context and (table is None or not hasattr(table,'hosting') or table.hosting)
         text("Hold'em table pace (host controls the room)",365,510)

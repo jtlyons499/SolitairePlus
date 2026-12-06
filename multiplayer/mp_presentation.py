@@ -8,8 +8,8 @@ import math
 import random
 import pygame
 
-POSITIONS=[(525,668),(85,400),(335,200),(658,140),(992,200),(1055,425)]
-BET_POINTS=[(790,557),(325,437),(481,318),(605,235),(955,325),(1010,507)]
+from holdem_layout import POSITIONS, BET_POINTS, POT_POINT
+
 CHIP_ASSETS=(
     'assets/poker/chip_blue.png',
     'assets/poker/chip_green.png',
@@ -71,7 +71,11 @@ class Presentation:
             elif kind=='chips':
                 if not chip_sound_played:self._chip_sound();chip_sound_played=True
                 action_chip_seats.add(i)
-            elif kind=='fold':self.sound('card_move')
+            elif kind=='fold' and not self.previous_folded[i]:self.sound('card_move')
+        # The folded flag also catches snapshots where action text has already advanced.
+        for i,(was,is_folded) in enumerate(zip(self.previous_folded,folded)):
+            if is_folded and not was and not (actions[i]!=self.previous_actions[i] and self._action_sound_kind(actions[i])=='fold'):
+                self.sound('card_move')
 
         # Animate money moving to the betting points.  Blinds/antes still make
         # a chip sound even though they do not produce an action-text edge.
@@ -80,7 +84,7 @@ class Presentation:
                 self.flights.append((now,POSITIONS[i],BET_POINTS[i],max(1,new-old)))
                 if i not in action_chip_seats and not chip_sound_played:self._chip_sound();chip_sound_played=True
             elif old and new<old:
-                self.flights.append((now,BET_POINTS[i],(805,310),max(1,old)))
+                self.flights.append((now,BET_POINTS[i],POT_POINT,old-new))
 
         # Every newly revealed street uses the same card-draw cue as the
         # single-player Hold'em table.  Showdown adds the face-up flip cue.
@@ -92,8 +96,20 @@ class Presentation:
 
         if game.hand_complete and not self.complete:
             for i,amount in enumerate(bets):
-                if amount:self.flights.append((now,BET_POINTS[i],(805,310),max(1,amount)))
-            for i in game.winner_indexes:self.flights.append((now+350,(805,310),POSITIONS[i],max(1,getattr(game,'last_resolved_pot',1))))
+                if amount:self.flights.append((now,BET_POINTS[i],POT_POINT,amount))
+            # Aggregate actual awards, including split and side pots.
+            payouts={}
+            for pot in getattr(game,'last_pot_awards',[]):
+                winners=pot.get('winners',[])
+                share=pot.get('share',pot.get('amount',0)//max(1,len(winners)))
+                for j,i in enumerate(winners):
+                    payouts[i]=payouts.get(i,0)+share+(j<pot.get('remainder',0))
+            if not payouts:
+                winners=game.winner_indexes
+                share,extra=divmod(getattr(game,'last_resolved_pot',0),max(1,len(winners)))
+                payouts={i:share+(j<extra) for j,i in enumerate(winners)}
+            for i,amount in payouts.items():
+                if amount>0:self.flights.append((now+round(350*self.scale),POT_POINT,POSITIONS[i],amount))
             self.sound('card_flip')
             if 0 in game.winner_indexes:
                 self.win_sound_at=now+450;self.win_sound_hand=game.hand_number
@@ -109,19 +125,25 @@ class Presentation:
 
     def card_position(self,key,x,y,w,h,now):
         if not self.enabled or key not in self.starts:return x,y,w,h,False
-        progress=max(0,min(1,(now-self.starts[key])/(430*self.scale)))
+        elapsed=now-self.starts[key]
+        if elapsed<0:return x,y,0,h,True
+        progress=max(0,min(1,elapsed/(430*self.scale)))
         if progress>=1:return x,y,w,h,False
-        ease=1-(1-progress)**3
-        return round(685+(x-685)*ease),round(327+(y-327)*ease),max(2,round(w*abs(1-2*progress))),h,progress<.5
+        # Slide at full width, then turn the card in place at the end of the deal.
+        travel=min(1,progress/.72);ease=1-(1-travel)**3
+        left=round(685+(x-685)*ease);top=round(327+(y-327)*ease)
+        flip=max(0,(progress-.72)/.28)
+        width=max(2,round(w*abs(1-2*flip)))
+        return left+(w-width)//2,top,width,h,flip<.5
 
     def chip(self,surface,point,count=1,amount=0):
         # Give large wagers a visibly richer stack instead of five identical
         # green chips.  This is cosmetic only; authoritative amounts are text.
         level=min(len(CHIP_ASSETS)-1,max(0,int(math.log10(max(1,amount))) if amount else count-1))
-        for j in range(min(6,max(1,count))):
+        for j in range(min(4,max(1,count))):
             asset=CHIP_ASSETS[max(0,level-j//2)]
             image=self.appearance.image(asset,(25,25)) if self.appearance else None
-            x,y=point[0]+j*9,point[1]-j*4
+            x,y=point[0]+j*3,point[1]-j*3
             if image:surface.blit(image,(x,y))
             else:
                 pygame.draw.circle(surface,(75,151,86),(round(x+12),round(y+12)),12)
@@ -133,12 +155,16 @@ class Presentation:
                 self.chip(surface,BET_POINTS[i],1+int(math.log10(max(1,amount))),amount)
                 label=font.render(f'${amount:,}',True,(251,241,206))
                 shadow=font.render(f'${amount:,}',True,(0,0,0))
-                surface.blit(shadow,(BET_POINTS[i][0]+1,BET_POINTS[i][1]+28))
-                surface.blit(label,(BET_POINTS[i][0],BET_POINTS[i][1]+27))
+                point=BET_POINTS[i]
+                label_rect=label.get_rect(midtop=(point[0]+17,point[1]+26))
+                label_rect.clamp_ip(surface.get_rect())
+                surface.blit(shadow,label_rect.move(1,1))
+                surface.blit(label,label_rect)
         pot_amount=game.pot if not game.hand_complete else game.last_resolved_pot
         if pot_amount:
-            self.chip(surface,(805,306),3+min(3,int(math.log10(max(1,pot_amount)))),pot_amount)
+            self.chip(surface,POT_POINT,3+min(3,int(math.log10(max(1,pot_amount)))),pot_amount)
         if self.enabled:
             for start,origin,target,amount in self.flights:
+                if now<start:continue
                 t=max(0,min(1,(now-start)/(650*self.scale)));t=t*t*(3-2*t)
                 self.chip(surface,(origin[0]+(target[0]-origin[0])*t,origin[1]+(target[1]-origin[1])*t),2,amount)

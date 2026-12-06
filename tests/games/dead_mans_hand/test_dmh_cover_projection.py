@@ -67,6 +67,12 @@ class CoverProjectionTests(unittest.TestCase):
 
     def test_numeric_cover_equivalence(self):
         rng = random.Random(9122)
+        # Solid wall roofline fills are drawn before partial cover. Capture
+        # the wall-only background independently; keep exact cover assertions.
+        _, wall_only, _ = self.render([])
+        wall_fills = {column: [] for column in range(4)}
+        for fill in wall_only.fills:
+            wall_fills[fill[1][0]].append(fill)
         for _ in range(150):
             near = rng.uniform(.02, 12.)
             far = near + rng.uniform(0., 1.4)
@@ -78,6 +84,7 @@ class CoverProjectionTests(unittest.TestCase):
             horizon = game.RENDER_HEIGHT//2
             eye = .5
             for column in range(4):
+                expected_fills.extend(wall_fills[column])
                 ray_angle = (column / 3 - .5)*game.FOV
                 ray_cos = math.cos(ray_angle)
                 depth = max(.055, near*ray_cos)

@@ -15,7 +15,7 @@ anything malformed or impossible is ignored.  A disconnect after hello ends
 the duel on a result screen (finished).
 """
 from __future__ import annotations
-from solitaireplus.games.dead_mans_hand import performance, local_controls
+from solitaireplus.games.dead_mans_hand import performance, local_controls, radar
 
 import math
 from collections import OrderedDict
@@ -536,13 +536,16 @@ class PvPGame(DeadMansHandGame):
         if self.trigger_held and self.current_weapon_config().get("automatic"):
             self.fire()
 
-    def _custom_remote_sprite(self, team, frame, weapon):
+    def _custom_remote_sprite(self, team, frame, weapon, sector=None):
+        from solitaireplus.games.dead_mans_hand.directional_sprites import directional_candidates
         # Cache missing/invalid files as well as valid art; no repeated disk I/O.
         if not hasattr(self, "_custom_sprite_cache"):
             self._custom_sprite_cache = {}
         variant = self.remote.get("sprite_variant", 0) if self.remote else 0
         candidates = variant_candidates(team, frame, weapon, variant)
-        for filename in candidates + dmh_sprite_candidates(team, frame, weapon):
+        directional = directional_candidates(team, frame, weapon, variant, sector)
+        fallback = tuple((name, False) for name in candidates + dmh_sprite_candidates(team, frame, weapon))
+        for filename, mirror in directional + fallback:
             if filename not in self._custom_sprite_cache:
                 path = self.asset_root / "dead_mans_hand" / "sprites" / filename
                 image = None
@@ -559,6 +562,11 @@ class PvPGame(DeadMansHandGame):
                 self._custom_sprite_cache[filename] = image
             image = self._custom_sprite_cache[filename]
             if image is not None:
+                if mirror:
+                    mirror_key = (filename, 'mirror')
+                    if mirror_key not in self._custom_sprite_cache:
+                        self._custom_sprite_cache[mirror_key] = pygame.transform.flip(image, True, False)
+                    image = self._custom_sprite_cache[mirror_key]
                 return filename, image
         return None
 
@@ -608,7 +616,18 @@ class PvPGame(DeadMansHandGame):
             return
         dead = bool(r.get("dead"))
         frame = r.get("sprite_frame", "death" if dead else "idle")
-        custom = self._custom_remote_sprite(r.get("team", "none"), frame, r.get("weapon", "pistol"))
+        from solitaireplus.games.dead_mans_hand.directional_sprites import viewing_sector, DIRECTIONS, is_directional
+        sector = None
+        if not dead and "angle" in r:
+            if not hasattr(self, "_direction_sectors"):
+                self._direction_sectors = {}
+            identity = r.get("id", "remote")
+            sector = viewing_sector(float(r.get("x", 0)), float(r.get("y", 0)), float(r["angle"]),
+                                    self.player_x, self.player_y, self._direction_sectors.get(identity))
+            if len(self._direction_sectors) >= 64 and identity not in self._direction_sectors:
+                self._direction_sectors.clear()
+            self._direction_sectors[identity] = sector
+        custom = self._custom_remote_sprite(r.get("team", "none"), frame, r.get("weapon", "pistol"), sector)
         if dead and custom is None:
             return
         dx, dy = float(r.get("x", 0)) - self.player_x, float(r.get("y", 0)) - self.player_y
@@ -630,12 +649,14 @@ class PvPGame(DeadMansHandGame):
         protected = bool(r.get("protected"))
         from solitaireplus.games.dead_mans_hand.room_presentation import friendly_player
         friendly = friendly_player(getattr(self,"local_team","none"),r.get("team","none"),dead)
-        art_key = (r.get("weapon", "pistol"), protected, r.get("team", "none"), custom[0] if custom else None, friendly)
+        directional = bool(custom and is_directional(custom[0]))
+        mirrored = bool(directional and sector is not None and DIRECTIONS[sector][1])
+        art_key = (r.get("weapon", "pistol"), protected, r.get("team", "none"), custom[0] if custom else None, friendly, mirrored)
         if art_key not in self._remote_art:
             source = custom[1] if custom else self._remote_sprite(*art_key[:2])
             if custom and not dead and getattr(self, "_room_nameplates", None) is not None:
                 from solitaireplus.games.dead_mans_hand import remote_presentation
-                if remote_presentation.needs_overlay(custom[0], art_key[0]):
+                if not directional and remote_presentation.needs_overlay(custom[0], art_key[0]):
                     source = remote_presentation.weapon_overlay(source, art_key[0])
             if friendly:
                 from solitaireplus.games.dead_mans_hand.room_presentation import friendly_outline
@@ -2071,6 +2092,7 @@ class DMHRoomAuthority:
             row["sniper_shot_at"] = now
         row["stats"]["shots_fired"] += 1
         self._event("shot", shooter=identity, weapon=shot["weapon"])
+        row["radar_shot"] = (shot["x"], shot["y"], now, row["generation"], self.event_seq)
         # One shot can hit at most one opponent. A nearer, protected opponent
         # blocks a farther opponent instead of being shot through.
         hits = []
@@ -2227,6 +2249,7 @@ class DMHRoomAuthority:
                                 round_wins=row["round_wins"],hill_points=row["hill_points"],
                                 stats=dict(row["stats"]), medals=dict(row["medals"]),
                                 sprite_variant=row.get("sprite_variant", 0),
+                                radar_shot=radar.snapshot_shot(row, now),
                                 generation=row["generation"], dead=row["health"] <= 0,
                                 respawn_in=max(0.0,row["dead_until"]-now) if row["health"]<=0 else 0.0,
                                 protection_in=max(0.0,row["protected_until"]-now),
@@ -2326,6 +2349,7 @@ def _clean_room_snapshot(raw, identity):
                             stats=stats, medals=medals,
                             dead=row["health"]<=0, respawn_in=respawn, protection_in=protection,
                             protected=protection>0)
+        players[who]["radar_shot"] = radar.clean_shot(row.get("radar_shot"), map_size(LEVELS[arena]))
         slots.add(slot)
     if identity not in players or 0 not in players:
         return None
@@ -2503,6 +2527,8 @@ class DMHRoomGame(PvPGame):
         self.remotes = {}
         self.spectator_id = None
         self._room_nameplates = []
+        self.radar = radar.RadarState()
+        self.radar_enabled = True
         self.damage_directions = []
         self._hotbar_art = {}
         self._room_ui_art = {}
@@ -2556,6 +2582,7 @@ class DMHRoomGame(PvPGame):
             self.player_angle, self.player_z = local["angle"], local["z"]
             self._shot_events.clear()
             self.damage_directions.clear()
+        self.radar.update(players, self.identity, time.monotonic())
         self.health = local["health"]
         self.shield = local["shield"]
         self.game_over = local["dead"] or bool(self.round_break)
@@ -2846,6 +2873,9 @@ class DMHRoomGame(PvPGame):
                   mode=mode_label,timer=timer,subtitle=sub,
                   left=(left_label,left_score,left_color),right=(right_label,right_score,right_color))
         self._draw_room_hotbar(target)
+        if self.radar_enabled and not self.game_over and not self.match_over and not self.round_break and not pygame.key.get_pressed()[pygame.K_TAB]:
+            radar.draw(target, self._font, self.radar, self.remotes, self.local_team,
+                       self.player_x, self.player_y, self.player_angle, self.hill, time.monotonic())
         if mode in DMH_ONE and not self.match_over:
             from solitaireplus.games.dead_mans_hand.room_presentation import alive_counts
             counts=alive_counts(self.scoreboard)
@@ -2975,6 +3005,7 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
         self.waiting = False
         self.last_room_send = 0.0
         self.last_room_event = 0
+        self.radar_enabled = True
         self.room_layout = dmh_room_layout()
         self.start_rect = self.room_layout["start"]
         self.settings = match_settings()
@@ -3283,6 +3314,7 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
             if self.game:
                 self.game.release_mouse()
             self.game=DMHRoomGame(self.identity,local["slot"],clean["arena"])
+            self.game.radar_enabled = self.radar_enabled
             self.last_room_event=0
             self.last_sync=0.0
             self.finished=False
@@ -3441,6 +3473,11 @@ class DeadMansHandRoomMode(DeadMansHandPvPMode):
                     self._back_to_lobby()
                 elif layout["quit"].collidepoint(mouse):
                     self._leave_match_to_lobby()
+            return
+        if (self.game and not self.finished and self.connected and event.type==pygame.KEYDOWN
+                and event.key==pygame.K_m and not getattr(event,"repeat",False)):
+            self.radar_enabled = not self.radar_enabled
+            self.game.radar_enabled = self.radar_enabled
             return
         # Consume legacy scroll events at the room boundary even if the previous
         # patch removed their handlers in the inherited mode. Queue modern events

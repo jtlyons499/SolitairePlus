@@ -14,6 +14,7 @@ class MultiplayerChat:
         self.text = ""
         self.active = False
         self.scroll = 0
+        self.visible_lines = 5
         self.input = TextInput()
         self.last_seen_seq = 0
 
@@ -58,8 +59,8 @@ class MultiplayerChat:
 
         if event.type == pygame.MOUSEWHEEL:
             messages = table.message.get("chat_messages", [])
-            max_scroll = max(0, len(messages) - 5)
-            self.scroll = max(0, min(max_scroll, self.scroll - event.y))
+            max_scroll = max(0, len(messages) - self.visible_lines)
+            self.scroll = max(0, min(max_scroll, self.scroll + event.y))
             return True
 
         if not self.active:
@@ -105,6 +106,7 @@ class MultiplayerChat:
     def draw_messages(self, surface, messages, rect, font, muted, accent, max_lines=5):
         rect = pygame.Rect(rect)
         messages = list(messages or [])
+        self.visible_lines = max_lines
         maximum_scroll = max(0, len(messages) - max_lines)
         self.scroll = max(0, min(self.scroll, maximum_scroll))
         end = max(0, len(messages) - self.scroll)

@@ -107,13 +107,13 @@ class ProfileScreen:
         # Cosmetic choices on the right, kept separate from avatar construction.
         self.panel(surface, (900, 198, 350, 418), (12, 34, 27, 220), (150, 169, 160), 1)
         self.text(surface, "MULTIPLAYER COSMETICS", (928, 220), self.font, (255, 220, 110))
+        self.text(surface, "All unlocked from level 1", (928, 250), self.small)
         for row, category in enumerate(("background", "felt", "back")):
             y = 286 + row * 96
             keys = list(self.profile.catalog[category])
             self.page[category] %= len(keys)
             key = keys[self.page[category]]
             item = self.profile.catalog[category][key]
-            required = self.profile.unlock_level(category, key)
             self.text(surface, category.title(), (928, y), self.small)
             self.button(surface, "‹", (928, y + 29, 44, 38), ("cycle", category, -1))
             self.button(surface, "›", (1178, y + 29, 44, 38), ("cycle", category, 1))
@@ -124,8 +124,8 @@ class ProfileScreen:
                 name = pygame.transform.smoothscale(name, (name_rect.w - 12, name.get_height()))
             surface.blit(name, name.get_rect(center=name_rect.center))
             selected = self.profile.data["selected"][category] == key
-            text = "Selected" if selected else "Select" if required <= self.profile.level else f"Level {required}"
-            self.button(surface, text, (1015, y + 70, 160, 34), ("select", category, key), required <= self.profile.level)
+            text = "Selected" if selected else "Select"
+            self.button(surface, text, (1015, y + 70, 160, 34), ("select", category, key), True)
 
         message = self.message or self.profile.notice or "Avatar parts are stored locally; only the finished portrait is shared with the room."
         self.text(surface, message[:120], (94, 682), self.small, (205, 216, 208))

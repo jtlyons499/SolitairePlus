@@ -31,3 +31,55 @@ def compact_result(game):
     description=(first.get('hand') or 'Uncontested').split(',')[0]
     if len(awards)>1:description+=f' • {len(awards)-1} side pot(s)'
     return [title,description]
+
+
+def table_result(game):
+    """Main-pot winner and authoritative hand description for the table banner."""
+    awards=game.last_pot_awards
+    if not awards:
+        return (game.result_text or 'Hand complete', 'See Payout History for details')
+    main=awards[0];winners=main.get('winners',[])
+    names=', '.join(game.names[i] for i in winners)
+    title=(names+' split the main pot') if len(winners)>1 else (names+' wins') if winners else 'Hand complete'
+    description=main.get('hand') or 'Uncontested — everyone else folded'
+    if len(awards)>1:description+=f' | {len(awards)-1} side pot(s) — see Payout History'
+    return title,description
+
+
+
+def winning_card_keys(game):
+    """Highlight one unambiguous main-pot winning five, using only visible cards."""
+    from solitaireplus.games.poker.core import evaluate_best_hand
+    awards=game.last_pot_awards
+    if not game.hand_complete or not awards or not awards[0].get('hand'):
+        return set()
+    winners=awards[0].get('winners',[])
+    if len(winners)!=1:return set()  # different tied hands can use different cards
+    seat=winners[0]
+    hands=[game.player_hand,*game.npc_hands]
+    folded=[game.player_folded,*game.npc_folded]
+    if not 0<=seat<len(hands) or folded[seat] or len(hands[seat])!=2:return set()
+    board=game.community_cards
+    result=evaluate_best_hand(hands[seat]+board)
+    if not result:return set()
+    best=result[1]
+    return {('seat',seat,j) for j,c in enumerate(hands[seat]) if c in best} | {('board',j) for j,c in enumerate(board) if c in best}
+
+
+def winning_cards_text(game, keys=None):
+    from solitaireplus.games.poker.core import format_poker_cards
+    keys=winning_card_keys(game) if keys is None else keys
+    hands=[game.player_hand,*game.npc_hands]
+    cards=[c for i,c in enumerate(game.community_cards) if ('board',i) in keys]
+    cards.extend(c for i,hand in enumerate(hands) for j,c in enumerate(hand) if ('seat',i,j) in keys)
+    return format_poker_cards(cards)
+
+
+def net_results(game):
+    """Net chips after all awards and uncalled refunds, not gross payouts."""
+    from solitaireplus.games.poker.core import hand_nets
+    saved=getattr(game,'hand_net_results',None)
+    if saved is not None:return saved
+    if not getattr(game,'hand_complete',False):return {}
+    if not hasattr(game,'player_hand_contribution'):return {}
+    return hand_nets([game.player_hand_contribution,*game.npc_hand_contributions],game.last_pot_awards,getattr(game,'last_refunds',{}))

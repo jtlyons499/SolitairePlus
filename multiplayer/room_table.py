@@ -6,6 +6,8 @@ from solitaireplus.app import state
 from solitaireplus.games.poker import holdem_ui as ui
 from room_game import RoomGame, load_roster
 from room_protocol import snapshot
+from npc_selection import select_npc, random_npc, shuffle_npcs
+from room_banter import RoomBanter
 
 # B67: a timer due this much later than the clock was armed on another clock: re-arm it.
 CLOCK_JUMP_MS=60000
@@ -14,6 +16,7 @@ NEXT_HAND_MS=6000
 
 class RoomAuthority:
     def __init__(self, host_name, roster=None):
+        self.banter=RoomBanter()
         self.roster=copy.deepcopy(load_roster() if roster is None else roster)
         self.npcs=random.sample(self.roster,5)
         self.names=[host_name]+[n['name'] for n in self.npcs]
@@ -93,6 +96,22 @@ class RoomAuthority:
             self.npcs[seat-1]=self.roster[index]
             self.names[seat]=self.npcs[seat-1]['name']
         self.revision+=1;return True
+    def _install_npc_selection(self, selected):
+        if selected is None:return False
+        self.npcs=selected
+        for i,npc in enumerate(self.npcs,1):
+            if i not in self.humans.values():self.names[i]=npc['name']
+        self.revision+=1
+        return True
+    def choose_npc(self, seat, npc_id):
+        if self.game is not None:return False
+        return self._install_npc_selection(select_npc(self.roster,self.npcs,set(self.humans.values()),seat,npc_id))
+    def choose_random_npc(self, seat):
+        if self.game is not None:return False
+        return self._install_npc_selection(random_npc(self.roster,self.npcs,set(self.humans.values()),seat))
+    def shuffle_npc_seats(self):
+        if self.game is not None:return False
+        return self._install_npc_selection(shuffle_npcs(self.roster,self.npcs,set(self.humans.values())))
     def start(self):
         if self.game:return False
         self.game=RoomGame()
