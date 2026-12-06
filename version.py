@@ -9,4 +9,4 @@ suffix such as "0.0.7-beta.1". Do not use letter suffixes like "0.0.6b";
 the updater cannot compare those.
 """
 
-__version__ = "0.0.9"
+__version__ = "0.0.10"

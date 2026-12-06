@@ -9,6 +9,8 @@ How to use this file (maintainers and AI agents):
 * GitHub Release notes are copied from the matching section here automatically.
 
 ## [Unreleased]
+
+## [0.0.10] - 2026-12-05
 ### Fixed
 - Fixed an issue preventing hosts from starting multiplayer Texas Hold'em tables with human or NPC opponents.
 
