@@ -109,7 +109,11 @@ class RoomView:
                     elif action=='details':self.details=True;self.details_scroll=0;self.history_index=len(getattr(table,'payout_history',[]))-1
                     elif action=='raise':table.act('bet_raise',self.raise_amount)
                     elif action=='start' and table.hosting and table.message.get('type')=='lobby':
-                        if self.apply_setup(table):table.act(action)
+                        if self.apply_setup(table):
+                            # Configuring the lobby advances the authority revision.
+                            # Refresh the local view before issuing the start action.
+                            table.apply(table.view(0))
+                            table.act(action)
                     else:table.act(action)
                     return True
         return False
