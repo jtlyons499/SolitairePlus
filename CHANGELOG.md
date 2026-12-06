@@ -9,6 +9,8 @@ How to use this file (maintainers and AI agents):
 * GitHub Release notes are copied from the matching section here automatically.
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-06
 ### Streamlined Multiplayer
 
 A decent-sized overhaul of the Solitaire+ multiplayer experience, featuring unified card game sessions within one lobby (no need to start new lobbies for different games), improved Texas Hold'em, additional Score-Four challenges, unrestricted multiplayer customization and visual improvements to Dead Man's Hand.
