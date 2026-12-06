@@ -16,7 +16,7 @@ from fractions import Fraction
 from solitaireplus.games.poker.niche_common import RANK_VALUES, build_standard_deck, round_chip_amount
 from solitaireplus.games.poker.core import (award_pots, betting_reopened, build_pots, can_raise, hand_nets,
                                             hand_winners, settle_fold_win)
-from solitaireplus.games.cards.score_four import check_solution, BONUS_TARGETS
+from solitaireplus.games.cards.score_four import check_solution, BONUS_TARGETS, BONUS_FALLBACKS
 from solitaireplus.games.cards.score_four_difficulty import puzzle_pool
 from solitaireplus.games.casino.roulette import ROULETTE_NUMBERS, RED_NUMBERS
 from solitaireplus.app import paths
@@ -322,7 +322,6 @@ def _bonus_numbers(rng, target, previous):
         numbers = [rng.randint(1, 10) for _ in range(4)]
         if sorted(numbers) != sorted(previous) and _score_four_example(numbers, target):
             return numbers
-    from solitaireplus.games.cards.score_four import BONUS_FALLBACKS
     numbers = list(BONUS_FALLBACKS[target])
     if sorted(numbers) == sorted(previous):
         # Deterministically find a different valid deal in the rare fallback case.

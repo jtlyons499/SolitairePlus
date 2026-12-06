@@ -216,5 +216,6 @@ class FlowTests(unittest.TestCase):
             labels=[];real=view.text
             def capture(text,*args,**kwargs):labels.append(text);return real(text,*args,**kwargs)
             view.text=capture;view.draw(table)
-            self.assertIn('All in',labels);self.assertNotIn('Busted',labels)
+            statuses = [part.strip() for label in labels for part in str(label).split('|')]
+            self.assertIn('All in',statuses);self.assertNotIn('Busted',statuses)
             self.assertIn('details',[a for _,a in view.buttons])

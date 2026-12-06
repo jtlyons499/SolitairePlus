@@ -30,8 +30,8 @@ from solitaireplus.app import window
 
 GOLD = (226, 191, 80)    # LeaveToast border colour
 TOAST_TOP = (683, 92)    # top centre of the toast panel on the 1366x768 canvas
-DMH_ROW = (672, 604)     # hub game list: "Dead Man's Hand PvP" (fifth row)
-OPEN_LOBBY = (1147, 437)  # hub button "OPEN DUEL LOBBY", shown once that row is selected
+DMH_ROW = (672, 435)     # hub game list: "Dead Man's Hand PvP" (second row)
+OPEN_LOBBY = (1147, 437)  # hub button "OPEN ROOM LOBBY", shown once that row is selected
 
 
 def tearDownModule():
@@ -142,9 +142,9 @@ class DuelLoopTests(unittest.TestCase):
             return pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(0, 0))
 
         frames = [  # (mouse position, events) for each pass of the loop
-            ((0, 0), []),                       # 0: hub, Hold'em selected
+            ((0, 0), []),                       # 0: hub, Multiplayer Cards selected
             (DMH_ROW, [click()]),               # 1: select Dead Man's Hand PvP
-            (OPEN_LOBBY, [click()]),            # 2: OPEN DUEL LOBBY -> make_duel
+            (OPEN_LOBBY, [click()]),            # 2: OPEN ROOM LOBBY -> make_duel
             ((0, 0), []),                       # 3: the opponent leaves (set in events())
             ((0, 0), [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE)]),  # 4: ESC
             ((0, 0), []),                       # 5: back on the hub

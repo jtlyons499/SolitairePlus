@@ -1,5 +1,7 @@
 """Readable complete payout explanations without a forced results overlay."""
 
+from solitaireplus.games.poker.core import evaluate_best_hand, format_poker_cards, hand_nets
+
 
 def payout_lines(game):
     lines=[]
@@ -49,7 +51,6 @@ def table_result(game):
 
 def winning_card_keys(game):
     """Highlight one unambiguous main-pot winning five, using only visible cards."""
-    from solitaireplus.games.poker.core import evaluate_best_hand
     awards=game.last_pot_awards
     if not game.hand_complete or not awards or not awards[0].get('hand'):
         return set()
@@ -67,7 +68,6 @@ def winning_card_keys(game):
 
 
 def winning_cards_text(game, keys=None):
-    from solitaireplus.games.poker.core import format_poker_cards
     keys=winning_card_keys(game) if keys is None else keys
     hands=[game.player_hand,*game.npc_hands]
     cards=[c for i,c in enumerate(game.community_cards) if ('board',i) in keys]
@@ -77,7 +77,6 @@ def winning_cards_text(game, keys=None):
 
 def net_results(game):
     """Net chips after all awards and uncalled refunds, not gross payouts."""
-    from solitaireplus.games.poker.core import hand_nets
     saved=getattr(game,'hand_net_results',None)
     if saved is not None:return saved
     if not getattr(game,'hand_complete',False):return {}
