@@ -1,4 +1,4 @@
-from tests.support import locate
+from tests.support import locate, career_fixtures
 import ast
 import copy
 import random
@@ -16,7 +16,7 @@ def env_table_timers(env):
  return lambda prefix:env.update({f'{prefix}_{name}':0 for name in TABLE_TIMERS})
 
 def production_function(name, env):
- locate.exec_functions([name],env,'production Career function')
+ career_fixtures.exec_functions([name],env,'production Career function')
  return env[name]
 
 class CareerPolishTests(unittest.TestCase):

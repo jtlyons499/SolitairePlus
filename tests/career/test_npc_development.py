@@ -1,4 +1,4 @@
-from tests.support import locate
+from tests.support import locate, career_fixtures
 from solitaireplus.career.activities import normalize_story, reconcile_story_cosmetics
 """Career-world regression tests; run from the project root with unittest."""
 import ast
@@ -40,7 +40,7 @@ def world(seed=42, base=None, year=2026, month=1):
 
 def main_functions(names, values):
     nodes = locate.function_nodes(*names)
-    namespace = locate.namespace(dict(values), nodes)
+    namespace = career_fixtures.namespace(dict(values), nodes)
     # Moved code reaches the old globals() through game_globals.game_namespace(); the fake module
     # reads env, so env itself must answer it.
     namespace.setdefault("game_namespace", lambda: namespace)

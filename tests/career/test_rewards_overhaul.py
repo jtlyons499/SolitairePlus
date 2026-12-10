@@ -1,4 +1,4 @@
-from tests.support import locate
+from tests.support import locate, career_fixtures
 from unittest.mock import patch
 from pathlib import Path
 
@@ -108,7 +108,7 @@ def test_main_wires_paged_counter_custom_buttons_and_cursor_ownership():
 def _extract_function(name, env):
     import ast
     node = locate.function_node(name)
-    locate.namespace(env, [node])
+    career_fixtures.namespace(env, [node])
     return compile(ast.Module(body=[node], type_ignores=[]), f"extracted {name}", "exec")
 
 

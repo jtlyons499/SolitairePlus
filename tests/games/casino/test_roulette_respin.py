@@ -7,7 +7,7 @@ the stake was taken but nothing was paid, and no XP or achievements followed.
 import unittest
 from unittest.mock import patch
 
-from tests.support import locate
+from tests.support import locate, career_fixtures
 from solitaireplus.games.casino import roulette as roulette_module
 from solitaireplus.games.casino.roulette import RouletteGame
 
@@ -54,7 +54,7 @@ class SettleRouletteRespinTests(unittest.TestCase):
             process_achievement_event=lambda *args, **kwargs: self.achievements.append((args, kwargs)),
             track_night_cash=lambda *args, **kwargs: None,
         )
-        return locate.exec_functions(["settle_roulette_round"], env)
+        return career_fixtures.exec_functions(["settle_roulette_round"], env)
 
     def spin_and_settle(self, env, landing):
         game = env["roulette_game"]

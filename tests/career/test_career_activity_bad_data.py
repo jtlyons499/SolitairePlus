@@ -26,7 +26,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame
 
-from tests.support import locate
+from tests.support import locate, career_fixtures
 from solitaireplus.career.activities import (STORY, choose_option, new_story, night_is_valid,
                                              reconcile_story_cosmetics, start_night)
 from solitaireplus.career.activities_ui import CareerActivityScreen
@@ -72,8 +72,8 @@ def make_env(schedule, day=1, real_screen=False):
     env["auto_save_career"] = lambda: env["saves"].append(1)
     env["advance_career_day"] = lambda **kw: env["days_advanced"].append(kw)
     env["award_career_fans"] = lambda n, reason: env["fans_awarded"].append(n) or n
-    locate.exec_functions(["draw", "handle_career_activity", "current_career_activity"], env, path=SCREEN_FILE)
-    locate.exec_functions(["start_career_activity", "current_career_schedule_entry", "complete_career_work_day",
+    career_fixtures.exec_functions(["draw", "handle_career_activity", "current_career_activity"], env, path=SCREEN_FILE)
+    career_fixtures.exec_functions(["start_career_activity", "current_career_schedule_entry", "complete_career_work_day",
                            "get_current_career_activity"], env, path=HUB_FILE)
     return env
 
@@ -401,7 +401,7 @@ class HubCalendarButtonIsGuarded(unittest.TestCase):
             restored=[],
         )
         env["restore_event_progress"] = lambda entry, namespace: env["restored"].append(entry) or True
-        locate.exec_functions(["handle_event"], env, path=HUB_FILE)
+        career_fixtures.exec_functions(["handle_event"], env, path=HUB_FILE)
         env["game_mouse_pos"] = self.ACTION_RECT.center
         env["handle_event"](pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=self.ACTION_RECT.center))
         return env

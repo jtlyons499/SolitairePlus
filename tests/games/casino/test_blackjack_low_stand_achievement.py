@@ -11,7 +11,7 @@ from unittest import mock
 from solitaireplus.games.casino import blackjack
 from solitaireplus.games.casino.blackjack import BlackjackGame
 from solitaireplus.profile import achievements
-from tests.support import locate
+from tests.support import locate, career_fixtures
 
 LOW_STAND = "blackjack_low_stand"
 
@@ -48,7 +48,7 @@ class Settler:
             award_fans_for_cash_win=no_op, lose_fans_for_bad_result=no_op,
             track_night_cash=no_op, process_achievement_event=self._record,
         )
-        locate.exec_functions(["settle_blackjack_round"], self.env)
+        career_fixtures.exec_functions(["settle_blackjack_round"], self.env)
 
     def _record(self, event_name, **data):
         self.achievement_state, newly = achievements.record_event(
