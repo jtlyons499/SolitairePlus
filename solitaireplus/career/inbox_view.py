@@ -72,21 +72,22 @@ def _rows():
     return [(pygame.Rect(155,153+i*66,385,59),m) for i,m in enumerate(state.career_inbox[state.career_inbox_page*PAGE_SIZE:state.career_inbox_page*PAGE_SIZE+PAGE_SIZE])]
 
 
-_selected_index = -1
+from types import SimpleNamespace as _StateHolder
+_ui_state = _StateHolder()
+_ui_state._selected_index = -1
 
 
 def _selected():
-    global _selected_index
     messages = state.career_inbox
     key = state.career_inbox_selected
     if key is None: return None
-    if 0 <= _selected_index < len(messages) and messages[_selected_index]['id'] == key:
-        return messages[_selected_index]
+    if 0 <= _ui_state._selected_index < len(messages) and messages[_ui_state._selected_index]['id'] == key:
+        return messages[_ui_state._selected_index]
     for i, m in enumerate(messages):
         if m['id'] == key:
-            _selected_index = i
+            _ui_state._selected_index = i
             return m
-    _selected_index = -1
+    _ui_state._selected_index = -1
     return None
 
 
@@ -135,22 +136,21 @@ def wrap(value,font,width):
     return result
 
 
-_line_cache = None
+_ui_state._line_cache = None
 
 
 def _message_lines(m,font):
-    global _line_cache
     # Key on the actual text and font, not message ID: profiles can reuse IDs.
     body=m['body']
-    if _line_cache is not None and _line_cache[0] is font and _line_cache[1] == body:
-        return _line_cache[2]
+    if _ui_state._line_cache is not None and _ui_state._line_cache[0] is font and _ui_state._line_cache[1] == body:
+        return _ui_state._line_cache[2]
     original_body = body
     # Old Windows fonts may lack the arrow glyphs; preserve the direction in a readable fallback.
     if hasattr(font,'metrics'):
         for char,replacement in [('↑','UP '),('↓','DOWN ')]:
             if char in body and not font.metrics(char)[0]: body=body.replace(char,replacement)
     lines = tuple(wrap(body,font,577))
-    _line_cache = (font, original_body, lines)
+    _ui_state._line_cache = (font, original_body, lines)
     return lines
 
 

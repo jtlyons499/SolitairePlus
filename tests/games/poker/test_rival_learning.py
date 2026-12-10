@@ -122,7 +122,7 @@ class LearningTests(unittest.TestCase):
             self.assertTrue(starts);self.assertLess(function.body.index(binding),starts[0])
             program=compile(ast.Module(body=[binding],type_ignores=[]),'production learning binding','exec')
             bank=new_learning();game=cls()
-            env=locate.namespace({key+'_game':game,'current_game_mode':'career','career_poker_learning':bank},[binding])
+            env=locate.namespace({key+'_game':game,'current_game_mode':'career','career_poker_learning':bank,'duel_id':None},[binding])
             exec(program,env);self.assertIs(game.learning_store,bank)
             env['current_game_mode']='free';exec(program,env);self.assertIsNone(game.learning_store)
         # Execute the production profile field handling. Loading an old second

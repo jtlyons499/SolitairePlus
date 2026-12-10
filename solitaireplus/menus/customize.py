@@ -97,8 +97,10 @@ CUSTOMIZE_CURSORS = "cursors"
 
 CUSTOMIZE_ITEMS_PER_PAGE = 6
 
-_preview = None
-_preview_view = 'scene'
+from types import SimpleNamespace as _StateHolder
+_ui_state = _StateHolder()
+_ui_state._preview = None
+_ui_state._preview_view = 'scene'
 _preview_close = pygame.Rect(1120, 700, 220, 48)
 _preview_scene = pygame.Rect(20, 700, 200, 48)
 _preview_full = pygame.Rect(235, 700, 240, 48)
@@ -115,14 +117,13 @@ def preview_choices(category, asset_id, selected):
 
 
 def open_preview(asset_id):
-    global _preview, _preview_view
     if not cosmetic_art_available(asset_id):
         return
     data, surfaces, unlocked, _ = get_customize_data()
     if asset_id not in surfaces or asset_id not in data:
         return
-    _preview = (state.customize_category, asset_id, data[asset_id]['name'], asset_id in unlocked)
-    _preview_view = 'scene'
+    _ui_state._preview = (state.customize_category, asset_id, data[asset_id]['name'], asset_id in unlocked)
+    _ui_state._preview_view = 'scene'
 
 
 def preview_label(text, center, size=30):
@@ -135,7 +136,7 @@ def preview_label(text, center, size=30):
 
 
 def draw_preview():
-    category, asset_id, name, unlocked = _preview
+    category, asset_id, name, unlocked = _ui_state._preview
     selected = preview_choices(category, asset_id, {
         CUSTOMIZE_BACKGROUNDS: state.selected_menu_background,
         CUSTOMIZE_FELTS: state.selected_felt,
@@ -145,16 +146,16 @@ def draw_preview():
     s = window.game_surface
     background = assets.menu_background_surfaces[selected[CUSTOMIZE_BACKGROUNDS]]
     s.blit(background, (0,0))
-    if _preview_view == 'full' and category == CUSTOMIZE_BACKGROUNDS:
+    if _ui_state._preview_view == 'full' and category == CUSTOMIZE_BACKGROUNDS:
         # Leave the entire image unobstructed. Escape or click returns to the catalog.
         return
-    if _preview_view == 'full' and category == CUSTOMIZE_FELTS:
+    if _ui_state._preview_view == 'full' and category == CUSTOMIZE_FELTS:
         s.blit(buttons.scaled_image(assets.felt_surfaces[asset_id], s.get_size()), (0,0))
         return
     title = assets.title_surfaces.get(selected[CUSTOMIZE_TITLES])
     if title is not None:
         s.blit(title, (0,0))
-    if _preview_view == 'scene':
+    if _ui_state._preview_view == 'scene':
         # Same table dimensions and elliptical felt mask as singleplayer Hold'em.
         outer = pygame.Rect(233, 105, 900, 460)
         inner = outer.inflate(-30,-30)
@@ -180,41 +181,39 @@ def draw_preview():
         preview_label('Cursor sample',(1110,632),24)
     preview_label(name + ('  |  Locked preview' if not unlocked else '  |  Preview'), (683,675), 28)
     buttons.draw_menu_button(_preview_close,'Close Preview',state.game_mouse_pos,font=fonts.difficulty_detail_font)
-    buttons.draw_menu_button(_preview_scene,'Poker Table' if _preview_view != 'scene' else 'Identity',state.game_mouse_pos,font=fonts.difficulty_detail_font)
+    buttons.draw_menu_button(_preview_scene,'Poker Table' if _ui_state._preview_view != 'scene' else 'Identity',state.game_mouse_pos,font=fonts.difficulty_detail_font)
     if category in (CUSTOMIZE_BACKGROUNDS,CUSTOMIZE_FELTS):
         buttons.draw_menu_button(_preview_full,'Full Artwork',state.game_mouse_pos,font=fonts.difficulty_detail_font)
 
 
-_preview_felt_cache = None
+_ui_state._preview_felt_cache = None
 
 
 def _preview_felt(felt, size):
-    global _preview_felt_cache
-    if _preview_felt_cache is not None and _preview_felt_cache[0] is felt and _preview_felt_cache[1] == size:
-        return _preview_felt_cache[2]
+    if _ui_state._preview_felt_cache is not None and _ui_state._preview_felt_cache[0] is felt and _ui_state._preview_felt_cache[1] == size:
+        return _ui_state._preview_felt_cache[2]
     layer = pygame.Surface(size,pygame.SRCALPHA)
     layer.blit(pygame.transform.smoothscale(felt,size),(0,0))
     mask = pygame.Surface(size,pygame.SRCALPHA)
     pygame.draw.ellipse(mask,(255,255,255,255),mask.get_rect())
     layer.blit(mask,(0,0),special_flags=pygame.BLEND_RGBA_MULT)
-    _preview_felt_cache = (felt,size,layer)
+    _ui_state._preview_felt_cache = (felt,size,layer)
     return layer
 
 
 def handle_preview_event(event):
-    global _preview, _preview_view
     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-        _preview = None
+        _ui_state._preview = None
     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
         pos = state.game_mouse_pos
-        if _preview_view == 'full' and _preview[0] in (CUSTOMIZE_BACKGROUNDS,CUSTOMIZE_FELTS):
-            _preview_view = 'scene'
+        if _ui_state._preview_view == 'full' and _ui_state._preview[0] in (CUSTOMIZE_BACKGROUNDS,CUSTOMIZE_FELTS):
+            _ui_state._preview_view = 'scene'
         elif _preview_close.collidepoint(pos):
-            _preview = None
+            _ui_state._preview = None
         elif _preview_scene.collidepoint(pos):
-            _preview_view = 'identity' if _preview_view == 'scene' else 'scene'
-        elif _preview_full.collidepoint(pos) and _preview[0] in (CUSTOMIZE_BACKGROUNDS,CUSTOMIZE_FELTS):
-            _preview_view = 'full'
+            _ui_state._preview_view = 'identity' if _ui_state._preview_view == 'scene' else 'scene'
+        elif _preview_full.collidepoint(pos) and _ui_state._preview[0] in (CUSTOMIZE_BACKGROUNDS,CUSTOMIZE_FELTS):
+            _ui_state._preview_view = 'full'
         else:
             return
         sounds.audio.play_sound('button_click')
@@ -772,7 +771,7 @@ def draw_customize_menu():
 
 def handle_event(event):
     """Old main-loop event branch for STATE_CUSTOMIZE."""
-    if _preview is not None:
+    if _ui_state._preview is not None:
         handle_preview_event(event)
         return
 
@@ -947,7 +946,7 @@ def handle_event(event):
 def draw():
     """Old draw-chain branch for STATE_CUSTOMIZE."""
 
-    if _preview is not None:
+    if _ui_state._preview is not None:
         draw_preview()
     else:
         draw_customize_menu()

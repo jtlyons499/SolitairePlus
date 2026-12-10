@@ -110,6 +110,11 @@ def handle_event(event):
             if state.debug_previous_state not in (state_names.STATE_MENU, state_names.STATE_CAREER_HUB):
                 show_debug_message("Open Playoffs practice from Main Menu or Career Hub.")
                 return
+        if debug_action == "generate_duel_invitation" and (
+                state.debug_previous_state != state_names.STATE_CAREER_HUB
+                or state.guest_mode or state.current_profile_slot is None):
+            show_debug_message("Open F10 from a saved career hub.")
+            return
         if debug_action in DEBUG_LAUNCH_ACTIONS:
             actions.debug_end_free_play_sandbox()
 

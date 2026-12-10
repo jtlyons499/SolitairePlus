@@ -102,12 +102,14 @@ career_residence_option_rects = {
 }
 
 from solitaireplus.career.prestige import RESIDENCES as PRESTIGE_LISTINGS
-_prestige_page = False
+from types import SimpleNamespace as _StateHolder
+_ui_state = _StateHolder()
+_ui_state._prestige_page = False
 _prestige_tab = pygame.Rect(1085, 715, 260, 45)
 _prestige_rects = {key: pygame.Rect(285 + (i % 2)*420, 230 + (i//2)*155, 375, 140) for i, key in enumerate(PRESTIGE_LISTINGS)}
 
 def _listing_rects():
-    return _prestige_rects if _prestige_page and state.career_prestige else career_residence_option_rects
+    return _prestige_rects if _ui_state._prestige_page and state.career_prestige else career_residence_option_rects
 
 for _id, (_name, _price) in PRESTIGE_LISTINGS.items():
     CAREER_RESIDENCES[_id] = {"name": _name, "price": _price, "image": str(paths.asset(f"career/residences/{_id}.png"))}
@@ -654,11 +656,10 @@ def draw_career_real_estate():
 def handle_event(event):
     """Old main-loop event branch for STATE_CAREER_REAL_ESTATE."""
 
-    global _prestige_page
     if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
             and state.career_prestige and state.game_mouse_pos is not None
             and _prestige_tab.collidepoint(state.game_mouse_pos)):
-        _prestige_page = not _prestige_page
+        _ui_state._prestige_page = not _ui_state._prestige_page
         sounds.audio.play_sound("button_click")
         return
 
@@ -777,4 +778,4 @@ def draw():
     draw_career_real_estate()
 
     if state.career_prestige:
-        buttons.draw_button(_prestige_tab, "Standard listings" if _prestige_page else "Prestige listings", font=fonts.difficulty_detail_font)
+        buttons.draw_button(_prestige_tab, "Standard listings" if _ui_state._prestige_page else "Prestige listings", font=fonts.difficulty_detail_font)
