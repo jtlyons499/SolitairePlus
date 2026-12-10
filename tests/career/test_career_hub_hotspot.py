@@ -18,7 +18,7 @@ import pygame
 
 from solitaireplus.app import state_names
 from solitaireplus.career.hub_controls import CareerHubControls
-from tests.support import locate
+from tests.support import locate, career_fixtures
 
 # Where the hotspot was (the value start-up left in state.career_play_rect): the top calendar row.
 OLD_HOTSPOT = pygame.Rect(500, 175, 300, 55)
@@ -117,7 +117,7 @@ class CareerHubHotspotTests(unittest.TestCase):
                      "start_career_activity", "skip_career_day"):
             env[name] = record(name)
         env.update(self.rects)
-        self.env = locate.exec_functions(["handle_event"], env, path=HUB_SCREEN)
+        self.env = career_fixtures.exec_functions(["handle_event"], env, path=HUB_SCREEN)
 
     def click(self, pos):
         self.env["game_mouse_pos"] = pos

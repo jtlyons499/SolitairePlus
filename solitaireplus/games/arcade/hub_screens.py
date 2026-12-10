@@ -1,4 +1,5 @@
 """Arcade night token exchange, prize counter and trophy room (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.arcade.support import ARCADE_PRIZE_CATALOG
 from solitaireplus.games.arcade.support import ARCADE_TOKEN_PACKAGES
 from solitaireplus.games.solitaire.rules import BASE_HEIGHT
@@ -528,7 +529,9 @@ def loop_event_arcade_token_exchange(event):
                     state.success, new_state, new_cash, message = buy_token_package(state.arcade_state, state.career_cash, package['id'])
                     state.arcade_state = new_state
                     if state.success:
+                        correspondence.observe_cash(state)
                         state.career_cash = new_cash
+                        correspondence.observe_cash(state, 'Arcade tokens')
                         career_saving.auto_save_career()
                     set_arcade_status_message(message)
                     sounds.audio.play_sound("button_click")

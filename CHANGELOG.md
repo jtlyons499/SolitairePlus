@@ -10,6 +10,24 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+### Career, Correspondence & Prestige
+- Added Yukon and Stalactites Solitaire alongside Classic, with hints, undo, restart and Free Play support.
+- Rebalanced Strategy rating progression and expanded career levels to 50, with new cosmetic unlocks and uncapped fan growth.
+- Added Prestige qualification at Level 50, 4,000 Global Rating and 1,000,000 fans, with a fresh career progression cycle, retained collectibles and new lifestyle unlocks.
+- Added five Prestige jobs and residences, including job-specific calendar activities.
+- Added a career inbox with monthly standings, financial statements, unlock notices, NPC correspondence and fictional company messages.
+- Added NPC relationships, reply choices and private unrated duels in Score-Four, Head-to-Head Solitaire, Texas Hold'em, Five Card Draw and Seven Card Stud.
+- Added persistent NPC duel wallets, monthly income, individual game preferences and more varied rival invitations.
+- Added editable email templates, custom reply labels and optional message artwork.
+
+### Improvements and fixes
+- Improved career calendar and save performance, particularly in long-running careers.
+- Cached repeated Solitaire move calculations and email rendering work.
+- Improved recovery-save handling and interrupted duel settlement, including forfeit-appropriate correspondence.
+- Corrected difficulty reward descriptions, Prestige qualification text, variant pause timing and card selection behavior.
+- Improved customization previews, Solitaire victory presentation, email readability and currency formatting.
+- Expanded regression coverage for career progression, correspondence, duel wallets and Solitaire variants.
+
 ## [0.2.0] - 2026-12-06
 ### Streamlined Multiplayer
 

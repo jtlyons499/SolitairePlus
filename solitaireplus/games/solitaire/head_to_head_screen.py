@@ -94,7 +94,35 @@ def finish_head_to_head_race(
         now_ms
     )
 
-    rating_change = career_rewards.rate_competitive_game("solitaire", opponent, won and not forfeited)
+    if getattr(event_screen.head_to_head_race, "duel_id", None):
+        from solitaireplus.career import duels, career_saving
+        duel_id = event_screen.head_to_head_race.duel_id
+        message = next((m for m in state.career_inbox if m.get("id") == duel_id and m.get("duel_status") == "started"), None)
+        result = "forfeit" if forfeited else "won" if won else "lost"
+        settled = duels.settle(state, duel_id, opponent, result)
+        event_screen.head_to_head_race.duel_id = None
+        state.career_event_summary_title = "PRIVATE DUEL RESULT"
+        state.career_event_summary_lines = [
+            f"Opponent: {opponent_name}",
+            f"Result: {result.title()}",
+            f"Race time: {elapsed_text}",
+            f"Your progress: {player_progress}/52",
+            f"Net cash: {'+' if result == 'won' else '-'}${message['wager']:,}" if settled and message else "No additional payout",
+            "Unrated: no rating, XP or fan changes",
+        ]
+        restore_head_to_head_game_settings()
+        state.career_event_has_activity = False
+        state.career_event_entry = None
+        state.current_game_mode = "career"
+        state.current_state = state_names.STATE_CAREER_EVENT_SUMMARY
+        try:
+            if not career_saving.auto_save_career(accept_recovery=True):
+                state.career_event_summary_lines.append("Save unavailable; save again from career hub.")
+        except OSError:
+            state.career_event_summary_lines.append("Save failed; save again from career hub.")
+        return True
+
+    rating_change = career_rewards.rate_competitive_game("solitaire", opponent, won and not forfeited, forfeit=forfeited)
     fans_earned = 0
 
     if not forfeited:

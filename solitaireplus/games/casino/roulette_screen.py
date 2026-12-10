@@ -1,4 +1,5 @@
 """Roulette table screen (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.casino.roulette_ui import ACTION_BET_BLACK
 from solitaireplus.games.casino.roulette_ui import ACTION_BET_COLUMN_1
 from solitaireplus.games.casino.roulette_ui import ACTION_BET_COLUMN_2
@@ -94,9 +95,11 @@ def settle_roulette_round():
         roulette_game.get_payout()
     )
 
+    correspondence.observe_cash(state)
     state.career_cash += (
         payout
     )
+    correspondence.observe_cash(state, 'Roulette')
 
     net_result = (
         roulette_game.get_net_result()
@@ -586,10 +589,12 @@ def handle_event(event):
                     and roulette_game.start_spin()
             ):
 
+                correspondence.observe_cash(state)
                 state.career_cash -= (
                     total_bet
 
                 )
+                correspondence.observe_cash(state, 'Roulette')
 
                 state.career_event_has_activity = True
 

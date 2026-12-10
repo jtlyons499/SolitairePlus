@@ -215,8 +215,8 @@ class DebugMenuEndsFreePlaySandboxTests(unittest.TestCase):
                 self.reset_to_career()
                 self.start_free_play_cash_game()
                 self.choose_debug_action(action)
-                if action.startswith("playoff_practice_"):
-                    # Practice is deliberately unavailable from an active game.
+                if action.startswith("playoff_practice_") or action == "generate_duel_invitation":
+                    # Practice and duel invitations are deliberately unavailable from an active game.
                     self.assertEqual(self.state.current_state, self.state_names.STATE_DEBUG_MENU)
                     self.assertEqual(self.state.current_game_mode, "free")
                     self.assertIsNotNone(self.state.free_play_snapshot)

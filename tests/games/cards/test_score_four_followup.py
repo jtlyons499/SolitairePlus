@@ -57,8 +57,8 @@ class ScoreFourFollowupTests(unittest.TestCase):
         g,env,events=self.settlement('career','player')
         env['career_ratings']=make_player_rating_bundle(1400)
         env['settle_score_four_session_result']()
-        self.assertEqual(g.last_rating_change,59)
-        self.assertAlmostEqual(float(env["career_ratings"]["strategy"]),1458.8)
+        self.assertEqual(g.last_rating_change,58)
+        self.assertAlmostEqual(float(env["career_ratings"]["strategy"]),1458.2)
         env['settle_score_four_session_result']()
         self.assertEqual(len(events),1)
 

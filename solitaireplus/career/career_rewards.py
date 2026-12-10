@@ -4,7 +4,7 @@ from solitaireplus.career.ratings import GAME_RATING_KEYS
 from solitaireplus.app.settings import MENU_BACKGROUNDS
 from solitaireplus.app.settings import TITLES
 from solitaireplus.career.ratings import apply_rating_change
-from solitaireplus.career.fans import clamp_fans
+from solitaireplus.career.fans import clamp_player_fans
 from solitaireplus.career.ratings import elo_delta
 from solitaireplus.career.fans import fan_gain_from_cash_win
 from solitaireplus.career.fans import fan_gain_from_rating_win
@@ -15,6 +15,7 @@ from solitaireplus.career.rating_events import settle_competitive_result
 from solitaireplus.career.rating_events import settle_house_result
 from solitaireplus.career.rating_events import settle_poker_session
 from solitaireplus.app import state
+from solitaireplus.career import prestige, correspondence
 from solitaireplus.profile.unlocks import unlock_ratings
 from solitaireplus.app.lazy import lazy
 news_screen = lazy("solitaireplus.career.news_screen")
@@ -34,6 +35,7 @@ def check_player_rating_world_reactions():
 
 
 def grant_rating_cosmetics(force=False):
+    prestige.refresh(state)
     if force or state.current_game_mode in ("career", "head_to_head"):
         unlock_ratings(state.career_ratings, (MENU_BACKGROUNDS, FELTS, TITLES),
                        (state.unlocked_menu_backgrounds, state.unlocked_felts, state.unlocked_titles))
@@ -50,13 +52,15 @@ def award_career_rating(rating_key, amount):
     return actual
 
 
-def rate_competitive_game(game_key, opponent, won):
+def rate_competitive_game(game_key, opponent, won, *, forfeit=False):
     if state.current_game_mode not in ("career", "head_to_head"):
         return 0
     change = settle_competitive_result(
         state.career_ratings, state.career_rating_results, state.career_leaderboard_state,
         game_key, opponent, 1.0 if won else 0.0,
     )
+    if game_key in GAME_RATING_KEYS and isinstance(opponent, dict) and opponent.get("id") is not None:
+        correspondence.match(state, opponent, game_key, 1.0 if won else 0.0, forfeit=forfeit)
     state.career_rating = state.career_ratings["overall"]
     grant_rating_cosmetics()
     leaderboard_engine.sync_career_npc_runtime_state()
@@ -72,8 +76,8 @@ def preview_competitive_rating(game_key, opponent, won):
     requested = elo_delta(state.career_ratings[game_key], opponent_rating, 1 if won else 0)
     if game_key == "score_four":
         requested = {"low":45, "mid":60, "strong":50, "elite":65}.get(opponent.get("skill_tier"),60) if won else -10
-    from solitaireplus.career.ratings import reward_scale
-    if requested > 0: requested *= reward_scale(state.career_ratings[game_key])
+    from solitaireplus.career.ratings import reward_scale, GAME_CATEGORIES
+    if requested > 0: requested *= reward_scale(state.career_ratings[game_key], GAME_CATEGORIES.get(game_key))
 
     return int(round(max(100, state.career_ratings[game_key] + requested))) - int(round(state.career_ratings[game_key]))
 
@@ -90,10 +94,18 @@ def rate_house_game(game_key, net):
 def rate_poker_cash_out(game_key, poker_game):
     if state.current_game_mode != "career":
         return 0
+    already_rewarded = getattr(poker_game, "session_rating_rewarded", False)
     change = settle_poker_session(
         state.career_ratings, state.career_rating_results, state.career_leaderboard_state,
         game_key, poker_game,
     )
+    if not already_rewarded and getattr(poker_game, "session_rating_rewarded", False):
+        from solitaireplus.career.rating_events import _poker_npcs
+        stacks = getattr(poker_game, "rating_final_stacks", None)
+        opponents = _poker_npcs(poker_game)
+        if stacks and len(stacks) == len(opponents) + 1 and getattr(poker_game, "rating_seen_hands", None):
+            for npc, stack in zip(opponents, stacks[1:]):
+                correspondence.match(state, npc, game_key, 1.0 if stacks[0] > stack else 0.0 if stacks[0] < stack else 0.5)
     state.career_rating = state.career_ratings["overall"]
     grant_rating_cosmetics()
     leaderboard_engine.sync_career_npc_runtime_state()
@@ -109,7 +121,8 @@ def award_career_fans(amount, reason=""):
         return 0
 
     before = int(state.career_fans)
-    state.career_fans = clamp_fans(before + amount)
+    state.career_fans = clamp_player_fans(before + amount)
+    prestige.refresh(state)
     actual = state.career_fans - before
 
     state.career_last_fan_change = actual
@@ -130,6 +143,12 @@ def award_career_fans(amount, reason=""):
             (250_000, "250,000"),
             (500_000, "500,000"),
             (1_000_000, "1,000,000"),
+            (2_000_000, "2,000,000"),
+            (5_000_000, "5,000,000"),
+            (10_000_000, "10,000,000"),
+            (25_000_000, "25,000,000"),
+            (50_000_000, "50,000,000"),
+            (100_000_000, "100,000,000"),
         )
         for milestone, label in milestone_labels:
             if (

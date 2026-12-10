@@ -661,3 +661,9 @@ try:
 except (OSError, UnicodeError):
     _credit_lines = ["Credits are not available."]
 HELP_CONTENT["credits_main"] = {"title": "CREDITS", "lines": _credit_lines}
+
+from solitaireplus.games.solitaire.variants import RULE_TEXT
+for _variant in ("yukon", "stalactites"):
+    _page = "solitaire_" + _variant
+    HELP_NAVIGATION["solitaire"]["pages"].append((_page, _variant.title()))
+    HELP_CONTENT[_page] = {"title": _variant.upper() + " SOLITAIRE", "lines": list(RULE_TEXT[_variant])}

@@ -25,7 +25,7 @@ RATING_CLOSE_RECT = pygame.Rect(563, 550, 240, 50)
 def strategy_reward(namespace, base):
     from solitaireplus.career.ratings import reward_scale
     rating = (namespace or {}).get('career_ratings', {}).get('strategy', 1000)
-    return round(float(rating) + base * reward_scale(rating)) - round(float(rating))
+    return round(float(rating) + base * reward_scale(rating, "strategy")) - round(float(rating))
 
 def handle_rating_info_click(mouse, game):
     if game.rating_info_open:
@@ -44,16 +44,16 @@ def draw_rating_info(surface, mouse, namespace):
         return
     from solitaireplus.career.ratings import reward_scale
     rating = namespace.get('career_ratings', {}).get('strategy', 1000)
-    multiplier = reward_scale(rating)
+    multiplier = reward_scale(rating, "strategy")
     overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
     overlay.fill((0, 0, 0, 175)); surface.blit(overlay, (0, 0))
     panel(surface, (353, 188, 660, 446), (10, 20, 34, 255), CYAN)
     text(surface, 'STRATEGY RATING REWARDS', (683, 233), 38, CYAN, True)
     rows = [
         'Win rewards gently decrease as your rating rises.',
-        'Each full 100 points above 1,000 reduces rewards by 0.5%.',
+        'Each full 100 points above 1,000 reduces rewards by 0.75%.',
         f'Your Strategy rating: {round(rating):,}  •  Reward multiplier: {multiplier*100:g}%',
-        f'Standard Solo: 50 base becomes +{strategy_reward(namespace, 50)} Strategy now',
+        f'Standard Solo: {DIFFICULTIES["standard"][2]} base becomes +{strategy_reward(namespace, DIFFICULTIES["standard"][2])} Strategy now',
         'The rewards shown before play include this adjustment.',
         'Competitive losses: −10 Strategy. Free Play is unrated.',
     ]
@@ -128,7 +128,7 @@ def draw_mode_select(surface, game, mouse, namespace):
     text(surface, 'Solo: three puzzles, four difficulty levels', (683, 453), 29, MUTED, True)
     text(surface, 'Competitive: race a rival to three wins', (683, 495), 29, MUTED, True)
     from solitaireplus.profile import achievements
-    text(surface, 'Bonus targets: three timed puzzles • no rating changes', (683, 528), 24, CYAN, True)
+    text(surface, 'Bonus Modes * Unrated', (683, 528), 24, CYAN, True)
     for target, rect in BONUS_RECTS.items():
         button(surface, rect, f'Make {target}', mouse)
         records = namespace.get('achievement_state', {})
@@ -295,7 +295,9 @@ def draw_score_four_table(surface, game, mouse, namespace):
         if getattr(game, 'timed_run', False):
             label = 'NEW PERSONAL BEST' if game.timed_new_record else ('Assisted' if game.timed_assisted else 'Unassisted')
             text(surface, f'{format_timed_ms(round(game.timed_seconds() * 1000))}  •  {label}', (683, 453), 28, CYAN, True)
-        if getattr(game, "target", 24) != 24 or namespace.get('current_game_mode') == 'free':
+        if getattr(game, 'duel_id', None):
+            text(surface, f"Unrated duel | {'+' if won else '-'}${game.duel_wager:,}", (683, 502), 28, CYAN, True)
+        elif getattr(game, "target", 24) != 24 or namespace.get('current_game_mode') == 'free':
             text(surface, 'Practice complete • No rating changes', (683, 502), 28, MUTED, True)
         else:
             change = getattr(game, 'last_rating_change', None)

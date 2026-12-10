@@ -1,4 +1,5 @@
 """Player progression: XP and levels, round rewards, unlocks by level, achievement events and popups (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 import pygame
 from solitaireplus.app.settings import FELTS
 from solitaireplus.app.settings import GAME_UNLOCK_LEVELS
@@ -14,6 +15,7 @@ from solitaireplus.app import state
 from solitaireplus.app.lazy import lazy
 career_saving = lazy("solitaireplus.career.career_saving")
 career_rewards = lazy("solitaireplus.career.career_rewards")
+cursors = lazy("solitaireplus.ui.cursors")
 game_globals = lazy("solitaireplus.app.game_globals")
 
 
@@ -93,7 +95,7 @@ def process_achievement_event(event_name, **data):
     return newly_unlocked
 
 def get_solitaire_rating_reward(current_rating):
-    return 40
+    return 60
 
 # ==================================================
 # LEVEL / XP HELPERS
@@ -164,6 +166,9 @@ def sync_unlocks_for_current_level():
             state.unlocked_titles.add(
                 asset_id
             )
+
+        if rewards.get("cursors"):
+            cursors.unlocked_cursors.update(rewards["cursors"])
 
 def unlock_rewards_for_level(level):
     rewards = LEVEL_UNLOCKS.get(
@@ -250,6 +255,11 @@ def unlock_rewards_for_level(level):
                 game_id
             )
         )
+
+    for asset_id in rewards.get("cursors", []):
+        if asset_id not in cursors.unlocked_cursors:
+            cursors.unlocked_cursors.add(asset_id)
+            newly_unlocked.append(("cursor", asset_id))
 
     return newly_unlocked
 
@@ -442,9 +452,11 @@ def apply_round_rewards(
             )
         )
 
+        correspondence.observe_cash(state)
         state.career_cash += (
             cash_earned
         )
+        correspondence.observe_cash(state, 'Solitaire rewards')
 
         rating_change = career_rewards.award_career_rating("solitaire", rating_change)
         record_result(state.career_rating_results, "solitaire", 1.0, rating_change)

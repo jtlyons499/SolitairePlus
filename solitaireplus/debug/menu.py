@@ -61,9 +61,9 @@ ACTION_ZERO_CASH = "zero_cash"
 ACTION_ADD_RATING = "add_rating"
 ACTION_SUB_RATING = "sub_rating"
 ACTION_ADD_XP = "add_xp"
-ACTION_LEVEL_3 = "level_3"
-ACTION_LEVEL_6 = "level_6"
-ACTION_LEVEL_10 = "level_10"
+ACTION_ADD_LEVEL = "add_level"
+ACTION_ADD_TEN_LEVELS = "add_ten_levels"
+ACTION_ADD_FANS = "add_fans"
 ACTION_LEVEL_MAX = "level_max"
 ACTION_ACHIEVEMENT_TEST = "achievement_test"
 
@@ -110,6 +110,7 @@ CAREER_ENTRIES = (
     (ACTION_ADD_PROSPECT, "Add Prospect"),
     (ACTION_ADD_PRODIGY, "Add Prodigy"),
     (ACTION_CAREER_YEAR, "Advance 1 Career Year"),
+    ("generate_duel_invitation", "Generate Duel Invitation"),
 )
 
 CHALLENGE_ENTRIES = (
@@ -125,9 +126,9 @@ PROGRESSION_ENTRIES = (
     (ACTION_ADD_RATING, "+100 Rating"),
     (ACTION_SUB_RATING, "-100 Rating"),
     (ACTION_ADD_XP, "+1,000 XP"),
-    (ACTION_LEVEL_3, "Set Level 3"),
-    (ACTION_LEVEL_6, "Set Level 6"),
-    (ACTION_LEVEL_10, "Set Level 10"),
+    (ACTION_ADD_LEVEL, "+1 Level"),
+    (ACTION_ADD_TEN_LEVELS, "+10 Levels"),
+    (ACTION_ADD_FANS, "+100,000 Fans"),
     (ACTION_LEVEL_MAX, "Max Level / Unlock All"),
     (ACTION_ACHIEVEMENT_TEST, "Unlock Next Achievement"),
 )

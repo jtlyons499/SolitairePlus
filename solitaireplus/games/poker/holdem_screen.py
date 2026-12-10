@@ -1,4 +1,5 @@
 """Texas Hold'em table and buy-in screens, sessions, showdowns and timed NPC turns (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.poker.holdem_ui import ACTION_BET_RAISE as HOLDEM_ACTION_BET_RAISE
 from solitaireplus.games.poker.holdem_ui import ACTION_CHECK_CALL as HOLDEM_ACTION_CHECK_CALL
 from solitaireplus.games.poker.holdem_ui import ACTION_FOLD as HOLDEM_ACTION_FOLD
@@ -179,7 +180,8 @@ def process_texas_holdem_showdown():
     state.texas_holdem_last_processed_showdown_hand = (
         texas_holdem_game.hand_number
     )
-    record_poker_showdown(texas_holdem_game)
+    duel = getattr(texas_holdem_game, "duel_id", None) is not None
+    if not duel: record_poker_showdown(texas_holdem_game)
     if getattr(texas_holdem_game, "playoff_period", None) is not None:
         poker_playoffs.remember_eliminations(texas_holdem_game)
         hands, chips, opponents = poker_playoffs.settled_stacks(texas_holdem_game)
@@ -208,7 +210,7 @@ def process_texas_holdem_showdown():
         # game pays them: its own chips back (an uncalled shove, a refund)
         # earn none, and a hand that won a pot but lost money pays nothing.
         net_win = player_hand_net(texas_holdem_game)
-        if net_win > 0:
+        if net_win > 0 and not duel:
             career_rewards.award_fans_for_cash_win(
                 net_win,
                 "Hold'em hand win"
@@ -216,13 +218,14 @@ def process_texas_holdem_showdown():
 
         holdem_result = texas_holdem_game.get_showdown_result(0)
         holdem_score = holdem_result[0] if holdem_result else None
-        leveling.process_achievement_event(
-            "holdem_hand_win",
-            winnings=get_holdem_player_winnings(),
-            largest_pot=get_holdem_player_largest_pot(),
-            category=(holdem_score[0] if holdem_score else None),
-            high=(holdem_score[1] if holdem_score and len(holdem_score) > 1 else None),
-        )
+        if not duel:
+            leveling.process_achievement_event(
+                "holdem_hand_win",
+                winnings=get_holdem_player_winnings(),
+                largest_pot=get_holdem_player_largest_pot(),
+                category=(holdem_score[0] if holdem_score else None),
+                high=(holdem_score[1] if holdem_score and len(holdem_score) > 1 else None),
+            )
 
     # ==================================================
     # NPC showdown / knockout chat
@@ -271,9 +274,9 @@ def process_texas_holdem_showdown():
 
         fan_gain = 0
 
-        if not state.texas_holdem_table_sweep_rewarded:
+        if not duel and not state.texas_holdem_table_sweep_rewarded:
             leveling.process_achievement_event("poker_table_clear", game="texas_holdem")
-            if state.current_game_mode == "career":
+            if not duel and state.current_game_mode == "career":
                 fan_gain = career_rewards.award_fans_for_rating_win(
                     TEXAS_HOLDEM_TABLE_SWEEP_RATING_BONUS,
                     "Hold'em table clear"
@@ -282,7 +285,7 @@ def process_texas_holdem_showdown():
             state.texas_holdem_table_sweep_rewarded = True
 
         texas_holdem_game.result_text += " TABLE CLEARED!"
-        if state.current_game_mode == "career":
+        if not duel and state.current_game_mode == "career":
             texas_holdem_game.result_text += (
                 " Rating settles on cash-out. "
                 f"+{fan_gain:,} Fans."
@@ -504,7 +507,9 @@ def finish_poker_playoffs():
     progress, result = settled
     state.texas_holdem_buy_in_active = False
     state.career_poker_playoffs = progress
+    correspondence.observe_cash(state)
     state.career_cash += result["profit"] + result["bonus_cash"]
+    correspondence.observe_cash(state, "Texas Hold'em")
     state.texas_holdem_session_net = result["profit"]
     actual_fans = career_rewards.award_career_fans(result["bonus_fans"], "Poker Playoffs qualification") if result["bonus_fans"] else 0
     game.playoff_rating_request = result["rating_request"]
@@ -535,7 +540,8 @@ def start_texas_holdem_session(
         opponents=None,
         blind_setup=None,
         playoff_period=None,
-        debug_playoff_round=None
+        debug_playoff_round=None,
+        duel_id=None
 ):
 
     # ==================================================
@@ -553,7 +559,7 @@ def start_texas_holdem_session(
         starting_stack
     )
 
-    if playoff_period is None:
+    if playoff_period is None and duel_id is None:
         starting_stack = min(starting_stack, state.career_cash)
 
     if (
@@ -595,10 +601,11 @@ def start_texas_holdem_session(
     else:
         opponents = list(opponents)[:4]
 
-    if len(opponents) < 4:
+    if len(opponents) < (1 if duel_id is not None else 4):
 
         print(
-            "Could not find four Hold'em opponents."
+            "Could not find the Hold'em duel opponent." if duel_id is not None
+            else "Could not find four Hold'em opponents."
         )
 
         return False
@@ -607,8 +614,10 @@ def start_texas_holdem_session(
     # Career cash -> poker stack
     # ==================================================
 
-    if playoff_period is None:
+    if playoff_period is None and duel_id is None:
+        correspondence.observe_cash(state)
         state.career_cash -= starting_stack
+        correspondence.observe_cash(state, "Texas Hold'em")
 
     state.texas_holdem_starting_stack = (
         starting_stack
@@ -616,7 +625,7 @@ def start_texas_holdem_session(
 
     state.texas_holdem_session_net = 0
 
-    state.texas_holdem_buy_in_active = True
+    state.texas_holdem_buy_in_active = duel_id is None
     texas_holdem_game.session_xp_rewarded = False
 
     # ==================================================
@@ -633,8 +642,9 @@ def start_texas_holdem_session(
     # Start poker session
     # ==================================================
 
-    texas_holdem_game.career_session_rated = state.current_game_mode == "career"
-    texas_holdem_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if state.current_game_mode == "career" else None
+    texas_holdem_game.duel_id = duel_id
+    texas_holdem_game.career_session_rated = duel_id is None and state.current_game_mode == "career"
+    texas_holdem_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if duel_id is None and state.current_game_mode == "career" else None
     texas_holdem_game.start_session(
         opponents,
         starting_stack,
@@ -666,14 +676,19 @@ def start_texas_holdem_session(
     return True
 
 def finish_texas_holdem_session():
+    if getattr(texas_holdem_game, "duel_id", None) is not None:
+        from solitaireplus.games.poker import duel_session
+        return duel_session.finish(state, texas_holdem_game, "texas_holdem", reset_table_timers, career_saving.auto_save_career)
     if getattr(texas_holdem_game, "playoff_period", None) is not None:
         return finish_poker_playoffs()
 
     if state.texas_holdem_buy_in_active:
 
+        correspondence.observe_cash(state)
         state.career_cash += (
             texas_holdem_game.player_stack
         )
+        correspondence.observe_cash(state, "Texas Hold'em")
 
         state.texas_holdem_session_net = (
             texas_holdem_game.player_stack

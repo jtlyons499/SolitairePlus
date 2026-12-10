@@ -336,6 +336,7 @@ class Game(
         capture_deal(self)
 
     def new_game(self, play_shuffle=True):
+        self.variant_board = None
         deck = create_deck()
 
         if self.deal_mode == DEAL_MODE_VERIFIED:

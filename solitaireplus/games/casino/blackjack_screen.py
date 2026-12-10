@@ -1,4 +1,5 @@
 """Blackjack table and bet screens (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from solitaireplus.games.casino.blackjack import BlackjackGame
 from solitaireplus.career import career_rewards
@@ -804,7 +805,9 @@ def settle_blackjack_round():
 
     payout = blackjack_game.get_payout()
 
+    correspondence.observe_cash(state)
     state.career_cash += payout
+    correspondence.observe_cash(state, 'Blackjack')
 
     net_result = (
         payout
@@ -1040,9 +1043,11 @@ def loop_event_blackjack_bet(event):
             )
             state.blackjack_round_start_bet = selected_bet
 
+            correspondence.observe_cash(state)
             state.career_cash -= (
                 selected_bet
             )
+            correspondence.observe_cash(state, 'Blackjack')
 
             blackjack_game.start_round(
                 selected_bet
@@ -1154,7 +1159,9 @@ def loop_event_blackjack(event):
             state.additional_bet = blackjack_game.current_hand_bet()
 
             if state.career_cash >= state.additional_bet:
+                correspondence.observe_cash(state)
                 state.career_cash -= state.additional_bet
+                correspondence.observe_cash(state, 'Blackjack')
                 sounds.audio.play_sound("button_click")
                 sounds.audio.play_sound("card_draw")
                 blackjack_game.split_hand()
@@ -1174,7 +1181,9 @@ def loop_event_blackjack(event):
             state.additional_bet = blackjack_game.current_hand_bet()
 
             if state.career_cash >= state.additional_bet:
+                correspondence.observe_cash(state)
                 state.career_cash -= state.additional_bet
+                correspondence.observe_cash(state, 'Blackjack')
 
                 sounds.audio.play_sound(
                     "button_click"
@@ -1224,9 +1233,11 @@ def loop_event_blackjack(event):
                     )
                     state.blackjack_round_start_bet = next_bet
 
+                    correspondence.observe_cash(state)
                     state.career_cash -= (
                         next_bet
                     )
+                    correspondence.observe_cash(state, 'Blackjack')
 
                     blackjack_game.start_round(
                         next_bet

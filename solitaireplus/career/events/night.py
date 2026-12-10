@@ -358,6 +358,11 @@ def build_career_event_summary():
 
 
 CAREER_WORK_ACTIVITIES = {
+    "influencer": ["Take Selfie", "Peddle Trash", "Party Hard", "Livestream"],
+    "fashion_model": ["Pose", "Date Celebrity", "Model at Show", "Walk Runway"],
+    "socialite": ["Party", "Socialize", "Rub Elbows", "Drink Champagne", "Get New Watch"],
+    "dictator": ["Oppress Peasants", "Build Monument", "Build Mansion", "Traffic Arms"],
+    "shadow_elite": ["Decide Elections", "Create War", "Harvest Earth", "Fly Spaceship"],
     "custodian": [
         "Clean Toilets",
         "Mop Spill",

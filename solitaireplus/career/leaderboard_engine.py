@@ -1,4 +1,5 @@
 """The career leaderboard and NPC roster kept in step with the calendar (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.npc.manager import BASE_NPCS
 from solitaireplus.npc.manager import NPCS
 from solitaireplus.npc.manager import PROSPECT_POOL
@@ -309,6 +310,7 @@ def ensure_career_leaderboard():
 
     if not state.career_leaderboard_state:
         initialize_career_leaderboard()
+        correspondence.set_baseline(state, get_npc_leaderboard_snapshot())
 
         career_saving.auto_save_career()
     elif state.career_roster_dirty:

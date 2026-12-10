@@ -208,7 +208,7 @@ def handle_event(event):
                 and state.career_event_entry.get("debug", False)
             )
 
-            if not was_debug_event:
+            if not was_debug_event and state.career_event_summary_title != "PRIVATE DUEL RESULT":
                 calendar.advance_career_day(
                     completed=True
                 )

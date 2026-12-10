@@ -1,8 +1,9 @@
 """Building a save from the game's state and putting a loaded save back into it (moved out of legacy.py)."""
 from solitaireplus.games.arcade.support import ARCADE_PRIZE_CATALOG
 from solitaireplus.career.case_opening import ITEMS as CASE_ITEMS
-from solitaireplus.career.fans import clamp_fans
+from solitaireplus.career.fans import clamp_player_fans
 import copy
+from solitaireplus.career import prestige, inbox, correspondence
 from solitaireplus.profile.saves import make_default_profile
 from solitaireplus.profile.achievements import normalize_achievement_state
 from solitaireplus.career.fans import normalize_fan_trend
@@ -125,6 +126,14 @@ def build_profile_save_data():
     # ----------------------------
     # Core progression
     # ----------------------------
+
+    prestige.refresh(state)
+    career_data["inbox"] = inbox.normalize(state.career_inbox)
+    correspondence.observe_cash(state)
+    career_data["mail_state"] = copy.deepcopy(correspondence.data(state))
+    career_data["prestige"] = state.career_prestige
+    career_data["prestige_eligible"] = state.career_prestige_eligible
+    career_data["prestige_eligibility_version"] = prestige.ELIGIBILITY_VERSION
 
     career_data[
         "news_items"
@@ -483,6 +492,8 @@ def apply_profile_save_data(
         0
     )
 
+    state.player_level = leveling.get_level_from_xp(state.player_xp)
+
     state.player_solitaire_points = progression.get(
         "solitaire_points",
         0
@@ -544,12 +555,27 @@ def apply_profile_save_data(
         0
     )
 
-    state.career_fans = clamp_fans(
+    state.career_fans = clamp_player_fans(
         career_data.get(
             "fans",
             0
         )
     )
+
+    state.career_prestige = int(career_data.get("prestige") == 1)
+    state.career_prestige_eligible = (career_data.get("prestige_eligibility_version") == prestige.ELIGIBILITY_VERSION
+                                      and bool(career_data.get("prestige_eligible", False))
+                                      and not state.career_prestige)
+    state.career_prestige_prompt = False
+    state.career_inbox = inbox.normalize(career_data.get("inbox", []))
+    from solitaireplus.career import duels
+    state.career_inbox_open = False
+    state.career_inbox_selected = None
+    state.career_inbox_page = 0
+    state.career_inbox_body_scroll = 0
+    inbox.welcome(state)
+    inbox.prestige_unlocks(state)
+    prestige.refresh(state)
 
     state.career_fan_rewarded_jobs = set(
         career_data.get(
@@ -607,6 +633,8 @@ def apply_profile_save_data(
         "career_day",
         1
     )
+    state.career_mail_state = correspondence.normalize(career_data.get("mail_state"), state)
+    duels.recover(state)
 
     # ----------------------------
     # Lifestyle
@@ -702,6 +730,9 @@ def apply_profile_save_data(
     state.achievement_state = normalize_achievement_state(
         data.get("achievements", {})
     )
+    if int(state.achievement_state["stats"].get("solitaire_wins", 0) or 0) >= 100:
+        if "solitaire_100_wins" not in state.achievement_state["unlocked"]:
+            state.achievement_state["unlocked"].append("solitaire_100_wins")
     state.achievements_scroll_y = 0
     state.achievement_popup_queue = []
     state.achievement_popup_current = None
@@ -772,6 +803,8 @@ def apply_profile_save_data(
         )
     )
 
+    prestige.grant_cosmetics(state)
+
     # Older profiles predate cursor ownership. Preserve all legacy cursors as
     # owned while keeping new Case/Arcade reward cursors locked until earned.
     from solitaireplus.profile.cosmetics import REWARD_CURSOR_IDS
@@ -803,6 +836,11 @@ def apply_profile_save_data(
                 state.unlocked_menu_backgrounds, state.unlocked_felts, state.unlocked_titles, unlocked_cursors,
             )
 
+    cursors.unlocked_cursors.clear()
+    cursors.unlocked_cursors.update(unlocked_cursors)
+    leveling.sync_unlocks_for_current_level()
+    unlocked_cursors = cursors.unlocked_cursors
+
     if state.selected_cursor not in unlocked_cursors:
         state.selected_cursor = "cursor" if "cursor" in cursors.cursor_runtime_surfaces else next(iter(unlocked_cursors), state.selected_cursor)
 
@@ -831,5 +869,7 @@ def apply_profile_save_data(
     profile_select.sync_achievement_cosmetic_rewards()
     career_rewards.grant_rating_cosmetics(force=True)
     leaderboard_engine.sync_career_npc_runtime_state()
+    if state.career_leaderboard_state:
+        correspondence.set_baseline(state, leaderboard_engine.get_npc_leaderboard_snapshot())
     table.sync_selected_cosmetics()
     cursors.apply_selected_cursor()

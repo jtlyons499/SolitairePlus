@@ -1,4 +1,5 @@
 """Five-O Poker screen and sessions (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.poker.five_o_ui import ACTION_BET as FIVE_O_ACTION_BET
 from solitaireplus.games.poker.five_o_ui import ACTION_CALL as FIVE_O_ACTION_CALL
 from solitaireplus.games.poker.five_o_ui import ACTION_CHECK as FIVE_O_ACTION_CHECK
@@ -48,7 +49,9 @@ def start_five_o_poker_session(starting_stack=None):
     if opponent is None:
         return False
 
+    correspondence.observe_cash(state)
     state.career_cash -= starting_stack
+    correspondence.observe_cash(state, 'Five-O Poker')
     state.five_o_poker_starting_stack = starting_stack
     state.five_o_poker_session_net = 0
     state.five_o_poker_buy_in_active = True
@@ -58,7 +61,9 @@ def start_five_o_poker_session(starting_stack=None):
     # The last session's Quick Chat menu, queued replies and history do not carry over.
     reset_variant_quick_chat("five_o_poker")
     if not five_o_poker_game.start_session(opponent, starting_stack):
+        correspondence.observe_cash(state)
         state.career_cash += starting_stack
+        correspondence.observe_cash(state, 'Five-O Poker')
         state.five_o_poker_buy_in_active = False
         return False
 
@@ -71,7 +76,9 @@ def start_five_o_poker_session(starting_stack=None):
 def finish_five_o_poker_session():
 
     if state.five_o_poker_buy_in_active:
+        correspondence.observe_cash(state)
         state.career_cash += five_o_poker_game.player_stack
+        correspondence.observe_cash(state, 'Five-O Poker')
         state.five_o_poker_session_net = (
             five_o_poker_game.player_stack - state.five_o_poker_starting_stack
         )

@@ -1,4 +1,5 @@
 """Horse races screen and its music cue (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.casino.horse_races_ui import ACTION_CHIP_10 as HORSE_RACES_ACTION_CHIP_10
 from solitaireplus.games.casino.horse_races_ui import ACTION_CHIP_100 as HORSE_RACES_ACTION_CHIP_100
 from solitaireplus.games.casino.horse_races_ui import ACTION_CHIP_50 as HORSE_RACES_ACTION_CHIP_50
@@ -125,7 +126,9 @@ def start_horse_races_session():
 
 def finish_horse_races_session():
 
+    correspondence.observe_cash(state)
     state.career_cash = horse_races_game.cash_out()
+    correspondence.observe_cash(state, 'Horse races')
     state.horse_races_session_net = horse_races_game.get_session_net()
 
     if horse_races_game.races_completed > 0:

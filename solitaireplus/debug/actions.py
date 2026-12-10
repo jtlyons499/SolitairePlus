@@ -1,4 +1,5 @@
 """The F10 debug menu's actions: the debug_open_* launchers, levels, ratings and the Career calendar (moved out of legacy.py)."""
+from solitaireplus.career import correspondence, prestige
 from solitaireplus.profile.achievements import ACHIEVEMENT_DEFINITIONS
 from solitaireplus.app.settings import DEFAULT_DIFFICULTY
 from solitaireplus.app.settings import LEVEL_XP_THRESHOLDS
@@ -470,6 +471,16 @@ def debug_set_player_level(
     leveling.sync_unlocks_for_current_level()
 
 
+def debug_add_levels(count):
+    target = min(max(LEVEL_XP_THRESHOLDS), state.player_level + max(0, int(count)))
+    if target > state.player_level:
+        # Award the same XP and unlocks as normal level progression, without 10 queued popups.
+        leveling.add_player_xp(max(0, LEVEL_XP_THRESHOLDS[target] - state.player_xp))
+    if getattr(state, "free_play_snapshot", None) is None:
+        prestige.refresh(state)
+    return state.player_level
+
+
 def close_debug_menu():
     """Leave the F10 debug menu for the screen it was opened from (state.debug_previous_state).
 
@@ -530,6 +541,8 @@ def debug_start_next_career_month(save=True):
         + 1
     )
 
+    old_year, old_month = state.career_year, state.career_month
+    correspondence.set_baseline(state, leaderboard_engine.get_npc_leaderboard_snapshot())
     state.career_day += remaining_days
     state.career_month += 1
 
@@ -542,6 +555,7 @@ def debug_start_next_career_month(save=True):
     state.career_roster_dirty = True  # B18: new date, so the live roster is re-synced
 
     leaderboard_engine.update_career_leaderboard_ratings()
+    correspondence.monthly(state, leaderboard_engine.get_npc_leaderboard_snapshot(), old_year, old_month, leaderboard_engine.CAREER_LEADERBOARD_PLAYERS)
     news_screen.maybe_add_monthly_flavor_news()
 
     state.career_current_schedule = (

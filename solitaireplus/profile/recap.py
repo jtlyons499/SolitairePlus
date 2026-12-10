@@ -1,9 +1,11 @@
 """Solitaire round recap screen (moved out of legacy.py)."""
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 import pygame
+from solitaireplus.games.solitaire import variant_screen
 from solitaireplus.app import state
 from solitaireplus.app import state_names
 from solitaireplus.app.lazy import lazy
+free_play_select = lazy("solitaireplus.menus.free_play_select")
 level_up = lazy("solitaireplus.profile.level_up")
 table = lazy("solitaireplus.games.solitaire.table")
 window = lazy("solitaireplus.app.window")
@@ -82,7 +84,7 @@ def draw_round_recap():
 
     else:
         recap_title_text = (
-            "ROUND COMPLETE"
+            {"yukon": "YUKON COMPLETE", "stalactites": "STALACTITES COMPLETE"}.get(state.round_recap_data.get("variant"), "ROUND COMPLETE")
         )
 
     title = fonts.menu_title_font.render(
@@ -136,120 +138,37 @@ def draw_round_recap():
             challenge_rect
         )
 
-    # ----------------------------
-    # Stats
-    # ----------------------------
+    window.game_surface.blit(title, title.get_rect(center=(BASE_WIDTH // 2, 90)))
+    data = state.round_recap_data
+    surface = window.game_surface
+    def panel(rect, heading, rows):
+        pygame.draw.rect(surface, (27, 83, 55), rect, border_radius=8)
+        pygame.draw.rect(surface, (166, 198, 178), rect, 2, border_radius=8)
+        label = fonts.options_title_font.render(heading, True, (255, 255, 255))
+        surface.blit(label, label.get_rect(center=(rect.centerx, rect.y + 36)))
+        for index, (name, value) in enumerate(rows):
+            y = rect.y + 80 + index * 51
+            label = fonts.option_label_font.render(name, True, (210, 225, 215))
+            number = fonts.option_label_font.render(value, True, (255, 255, 255))
+            surface.blit(label, (rect.x + 24, y))
+            surface.blit(number, number.get_rect(right=rect.right - 24, y=y))
 
-    stats = [
-        (
-            "Time",
-            format_round_time(
-                state.round_recap_data[
-                    "elapsed_seconds"
-                ]
-            )
-        ),
-        (
-            "Moves",
-            str(
-                state.round_recap_data[
-                    "moves"
-                ]
-            )
-        ),
-        (
-            "Move Bonus",
-            f"+{state.round_recap_data['move_bonus']:,}"
-        ),
-        (
-            "Time Bonus",
-            f"+{state.round_recap_data['time_bonus']:,}"
-        ),
-        (
-            "Score",
-            f"{state.round_recap_data['score']:,}"
-        ),
-        (
-            "XP Earned",
-            f"+{state.round_recap_data['xp_earned']:,}"
-        ),
-        (
-            "SP Earned",
-            f"+{state.round_recap_data.get('sp_earned', 0):,}"
-        ),
+    performance = [
+        ("Time", format_round_time(data["elapsed_seconds"])),
+        ("Time Bonus", f"+{data['time_bonus']:,}"),
+        ("Moves", f"{data['moves']:,}"),
+        ("Move Bonus", f"+{data['move_bonus']:,}"),
+        ("Total Score", f"{data['score']:,}"),
     ]
-
+    rewards = [("XP Earned", f"+{data['xp_earned']:,}")]
     if state.current_game_mode == "career":
-        stats.append(
-            (
-                "Cash Earned",
-                f"+${state.round_recap_data.get('cash_earned', 0):,}"
-            )
-        )
-
-        stats.append(
-            (
-                "Rating",
-                f"+{state.round_recap_data.get('rating_change', 0):,}"
-            )
-        )
-
-        stats.append(
-            (
-                "Fans",
-                f"+{state.round_recap_data.get('fans_earned', 0):,}"
-            )
-        )
-
-    start_y = 175
-
-    for index, (
-        label_text,
-        value_text
-
-    ) in enumerate(stats):
-        y = (
-                start_y
-                + index * 45
-        )
-
-        label = fonts.option_label_font.render(
-            label_text,
-            True,
-            (
-                210,
-                210,
-                210
-            )
-        )
-
-        value = fonts.option_label_font.render(
-            value_text,
-            True,
-            (
-                255,
-                255,
-                255
-            )
-        )
-
-        window.game_surface.blit(
-            label,
-            (
-                450,
-                y
-            )
-        )
-
-        value_rect = value.get_rect(
-            right=900,
-            y=y
-        )
-
-        window.game_surface.blit(
-            value,
-            value_rect
-        )
+        rewards.extend([
+            ("Cash Earned", f"+${data.get('cash_earned', 0):,}"),
+            ("Strategy Rating Change", f"{data.get('rating_change', 0):+,}"),
+            ("Fans Change", f"{data.get('fans_earned', 0):+,}"),
+        ])
+    panel(pygame.Rect(110, 185, 550, 355), "Performance", performance)
+    panel(pygame.Rect(706, 185, 550, 355), "Rewards", rewards)
 
     # ----------------------------
     # Remark
@@ -372,7 +291,14 @@ def handle_event(event):
                 # Stay at the table and deal another hand. If the completed
                 # round earned one or more levels, show those screens first
                 # and then return directly to the fresh deal.
-                table.game.new_game()
+                if variant_screen.active(table.game):
+                    board = table.game.variant_board
+                    if state.current_game_mode == "free":
+                        free_play_select.begin_free_play_sandbox()
+                    variant_screen.start(board.variant, board.step)
+                    state.current_state = state_names.STATE_RECAP
+                else:
+                    table.game.new_game()
                 state.post_round_return_state = state_names.STATE_PLAYING
 
             if (

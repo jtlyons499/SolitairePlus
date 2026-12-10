@@ -8,11 +8,12 @@ hub_screen = lazy("solitaireplus.career.hub_screen")
 profile_editor = lazy("solitaireplus.profile.profile_editor")
 
 
-def auto_save_career():
+def auto_save_career(*, accept_recovery=False):
     """Save the career to the current profile slot.
 
     Returns True when the save reached the slot file. Returns False when nothing was saved
     (guest, no slot) or when the file was locked and the progress went to a recovery file.
+    With accept_recovery=True, a durable recovery copy also counts as committed.
     OSError from save_profile() still propagates.
     """
 
@@ -31,8 +32,19 @@ def auto_save_career():
             "Save file locked: progress kept in a recovery save. Close any other game instance.",
             pygame.time.get_ticks(), duration=8000
         )
-        return False
+        return accept_recovery
     return True
+
+
+def save_duel_progress(save=None):
+    """Keep a settled match playable even if the disk is temporarily unavailable."""
+    try:
+        return (save or auto_save_career)(accept_recovery=True)
+    except OSError:
+        hub_screen.career_hub_controls.show_message(
+            "Duel settled in memory. Save again from the career hub before quitting.",
+            pygame.time.get_ticks(), duration=8000)
+        return False
 
 
 def save_career_from_hub():

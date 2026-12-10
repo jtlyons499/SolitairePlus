@@ -342,7 +342,7 @@ DEFAULT_SELECTED_CARD_BACK = "back_default"
 # Example:
 # Level 1 starts at 0 XP
 # Level 2 starts at 100 XP
-# Level 3 starts at 250 XP
+# Level 3 starts at 200 XP
 # etc.
 
 LEVEL_XP_THRESHOLDS = {
@@ -363,6 +363,39 @@ LEVEL_XP_THRESHOLDS = {
     15: 4500,
     16: 5200,
     17: 5900,
+    18: 6800,
+    19: 7700,
+    20: 8600,
+    21: 9900,
+    22: 11200,
+    23: 12500,
+    24: 13800,
+    25: 15100,
+    26: 16900,
+    27: 18700,
+    28: 20500,
+    29: 22300,
+    30: 24100,
+    31: 26400,
+    32: 28700,
+    33: 31000,
+    34: 33300,
+    35: 35600,
+    36: 38400,
+    37: 41200,
+    38: 44000,
+    39: 46800,
+    40: 49600,
+    41: 52900,
+    42: 56200,
+    43: 59500,
+    44: 62800,
+    45: 66100,
+    46: 69900,
+    47: 73700,
+    48: 77500,
+    49: 81300,
+    50: 85100,
 }
 
 # ==================================================
@@ -437,6 +470,21 @@ DIFFICULTY_RULES = {
         "shuffle_enabled": False,
     },
 }
+
+def solitaire_difficulty_description(key):
+    """Describe the same rules used to score and limit a Classic round."""
+    rules = DIFFICULTY_RULES[key]
+    stock = rules["stock_pass_limit"]
+    hints = rules["hint_limit"]
+    undo = rules["undo_history_limit"]
+    lines = ["Unlimited stock" if stock is None else f"{stock} stock passes",
+             "Unlimited hints" if hints is None else "No hints" if hints == 0 else f"{hints} hints",
+             "Unlimited undo" if undo is None else "No undo" if undo == 0 else f"{undo}-move undo history"]
+    if rules["shuffle_enabled"]:
+        lines.append("Shuffling")
+    lines.append(f'{rules["reward_multiplier"]:.2f}x rewards')
+    return tuple(lines)
+
 
 DEFAULT_DIFFICULTY = "normal"
 
@@ -742,6 +790,28 @@ GAME_UNLOCK_LEVELS = {
     "suit_snake": 10,
     "five_card_draw": 10,
 }
+
+
+# Extended progression cosmetics.
+LEVEL_COSMETICS = [(18, 'backgrounds', 'Second Half', 'bg_second_half'), (19, 'cursors', 'Black Black', 'black_black'), (20, 'backgrounds', 'XMAS', 'bg_xmas'), (20, 'felts', 'XMAS', 'f_xmas'), (20, 'titles', 'XMAS', 'title_xmas'), (22, 'titles', 'Klondike', 'title_klondike'), (23, 'titles', 'Yukon', 'title_yukon'), (25, 'backgrounds', 'Sky Blue', 'bg_sky_blue'), (26, 'felts', 'Velvet', 'f_velvet'), (28, 'titles', 'Plus', 'title_plus'), (30, 'felts', 'Yellow', 'f_yellow'), (31, 'titles', 'Prompt Engineer', 'title_prompt_engineer'), (33, 'backgrounds', 'Earth', 'bg_earth'), (34, 'backgrounds', 'Venus', 'bg_venus'), (35, 'cursors', 'Triangle', 'triangle'), (37, 'titles', 'Astronaut', 'title_astronaut'), (38, 'backgrounds', 'Mars', 'bg_mars'), (39, 'felts', 'Galaxy', 'f_galaxy'), (40, 'cursors', 'Saturn', 'saturn'), (41, 'backgrounds', 'Jupiter', 'bg_jupiter'), (43, 'titles', 'Cosmonaut', 'title_cosmonaut'), (44, 'cursors', 'Blue Black', 'blue_black'), (46, 'backgrounds', 'Seascape', 'bg_seascape'), (47, 'titles', 'Solisailing', 'title_solisailing'), (48, 'cursors', 'Ace', 'ace'), (49, 'titles', 'Game Over', 'title_game_over'), (50, 'backgrounds', 'The End', 'bg_the_end')]
+LEVEL_CURSOR_IDS = {asset_id for _, kind, _, asset_id in LEVEL_COSMETICS if kind == "cursors"}
+for level, kind, name, asset_id in LEVEL_COSMETICS:
+    LEVEL_UNLOCKS.setdefault(level, {}).setdefault(kind, []).append(asset_id)
+    if kind != "cursors":
+        catalog = {"backgrounds": MENU_BACKGROUNDS, "felts": FELTS, "titles": TITLES}[kind]
+        catalog[asset_id] = {"name": name, "path": f"assets/ui/menu_ui/{kind}/{asset_id}.png", "order": 1000 + level * 10}
+
+# Accept the unprefixed filenames previously specified for the final rewards.
+from solitaireplus.app import paths as _cosmetic_paths
+for _catalog, _id, _alt in [(MENU_BACKGROUNDS, "bg_seascape", "seascape"), (MENU_BACKGROUNDS, "bg_the_end", "the_end"), (TITLES, "title_solisailing", "solisailing"), (TITLES, "title_game_over", "game_over")]:
+    _path = _catalog[_id]["path"]
+    _alternate = _path.rsplit("/", 1)[0] + "/" + _alt + ".png"
+    if not _cosmetic_paths.resolve(_path).is_file() and _cosmetic_paths.resolve(_alternate).is_file():
+        _catalog[_id]["path"] = _alternate
+
+# Prestige rewards are ownership-based, not level unlocks.
+for _catalog, _kind, _id, _name in [(MENU_BACKGROUNDS, "backgrounds", "bg_fresh_start", "Fresh Start"), (FELTS, "felts", "f_next_life", "Next Life"), (TITLES, "titles", "title_the_prestige", "The Prestige")]:
+    _catalog[_id] = {"name": _name, "path": f"assets/ui/menu_ui/{_kind}/{_id}.png", "order": 2000}
 
 from solitaireplus.profile.unlocks import add_rating_catalogs
 add_rating_catalogs(MENU_BACKGROUNDS, FELTS, TITLES)

@@ -1,4 +1,4 @@
-from tests.support import locate
+from tests.support import locate, career_fixtures
 from solitaireplus.career.alien_night import STORY as ALIEN_STORY, new_alien_story, refresh_adventure_schedule
 import ast
 import copy
@@ -90,7 +90,7 @@ class BigfootTests(unittest.TestCase):
           STATE_CAREER_ACTIVITY='story',STATE_CAREER_HUB='hub',auto_save_career=lambda:None,
           award_career_fans=lambda n,r:n,advance_career_day=lambda **kw:None)
         scope.update(night_is_valid=night_is_valid,ALIEN_STORY=ALIEN_STORY)
-        locate.exec_functions(['start_career_activity','handle_career_activity','current_career_activity','current_career_schedule_entry'],scope);scope['start_career_activity']();scope['handle_career_activity'](('choice',0))
+        career_fixtures.exec_functions(['start_career_activity','handle_career_activity','current_career_activity','current_career_schedule_entry'],scope);scope['start_career_activity']();scope['handle_career_activity'](('choice',0))
         scope['handle_career_activity'](('choice',0));scope['start_career_activity']()
         self.assertEqual(scope['career_cash'],150)
         self.assertEqual(scope['career_bigfoot_story']['visits'],1)

@@ -525,6 +525,8 @@ class ScoreFourGame:
             rating=None
     ):
 
+        self.duel_id = None
+        self.duel_wager = 0
         self.mode = "competitive"
         self.target = 24
         self.timed_run = False

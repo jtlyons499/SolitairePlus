@@ -1,4 +1,5 @@
 """Seven-Card Stud table and buy-in screens, sessions and timed NPC turns (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.poker.seven_card_stud_ui import ACTION_BET_RAISE as STUD_ACTION_BET_RAISE
 from solitaireplus.games.poker.seven_card_stud_ui import ACTION_CHECK_CALL as STUD_ACTION_CHECK_CALL
 from solitaireplus.games.poker.seven_card_stud_ui import ACTION_FOLD as STUD_ACTION_FOLD
@@ -124,7 +125,8 @@ def schedule_seven_card_stud_npc_action():
 
 def start_seven_card_stud_session(
         starting_stack=None,
-        opponents=None
+        opponents=None,
+        duel_id=None
 ):
 
     if starting_stack is None:
@@ -136,10 +138,8 @@ def start_seven_card_stud_session(
         starting_stack
     )
 
-    starting_stack = min(
-        starting_stack,
-        state.career_cash
-    )
+    if duel_id is None:
+        starting_stack = min(starting_stack, state.career_cash)
 
     if (
             starting_stack
@@ -160,30 +160,35 @@ def start_seven_card_stud_session(
     else:
         opponents = list(opponents)[:4]
 
-    if len(opponents) < 4:
+    if len(opponents) < (1 if duel_id is not None else 4):
         print(
-            "Could not find four Seven-Card Stud opponents."
+            "Could not find the Seven-Card Stud duel opponent." if duel_id is not None
+            else "Could not find four Seven-Card Stud opponents."
         )
         return False
 
-    state.career_cash -= (
-        starting_stack
-    )
+    if duel_id is None:
+        correspondence.observe_cash(state)
+        state.career_cash -= (
+            starting_stack
+        )
+        correspondence.observe_cash(state, 'Seven Card Stud')
 
     state.seven_card_stud_starting_stack = (
         starting_stack
     )
 
     state.seven_card_stud_session_net = 0
-    state.seven_card_stud_buy_in_active = True
+    state.seven_card_stud_buy_in_active = duel_id is None
     seven_card_stud_game.session_xp_rewarded = False
 
     reset_table_session("seven_card_stud")
 
     reset_seven_card_stud_ui_session()
 
-    seven_card_stud_game.career_session_rated = state.current_game_mode == "career"
-    seven_card_stud_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if state.current_game_mode == "career" else None
+    seven_card_stud_game.duel_id = duel_id
+    seven_card_stud_game.career_session_rated = duel_id is None and state.current_game_mode == "career"
+    seven_card_stud_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if duel_id is None and state.current_game_mode == "career" else None
     seven_card_stud_game.start_session(
         opponents,
         starting_stack,
@@ -203,11 +208,16 @@ def start_seven_card_stud_session(
 
 
 def finish_seven_card_stud_session():
+    if getattr(seven_card_stud_game, "duel_id", None) is not None:
+        from solitaireplus.games.poker import duel_session
+        return duel_session.finish(state, seven_card_stud_game, "seven_card_stud", reset_table_timers, career_saving.auto_save_career)
 
     if state.seven_card_stud_buy_in_active:
+        correspondence.observe_cash(state)
         state.career_cash += (
             seven_card_stud_game.player_stack
         )
+        correspondence.observe_cash(state, 'Seven Card Stud')
 
         state.seven_card_stud_session_net = (
                 seven_card_stud_game.player_stack
@@ -304,7 +314,8 @@ def process_seven_card_stud_showdown():
     state.seven_card_stud_last_processed_showdown_hand = (
         seven_card_stud_game.hand_number
     )
-    record_poker_showdown(seven_card_stud_game)
+    duel = getattr(seven_card_stud_game, "duel_id", None) is not None
+    if not duel: record_poker_showdown(seven_card_stud_game)
 
     sounds.audio.play_sound(
         "card_flip"
@@ -319,7 +330,7 @@ def process_seven_card_stud_showdown():
         # game pays them: its own chips back (an uncalled shove, a refund)
         # earn none, and a hand that won a pot but lost money pays nothing.
         net_win = player_hand_net(seven_card_stud_game)
-        if net_win > 0:
+        if net_win > 0 and not duel:
             career_rewards.award_fans_for_cash_win(
                 net_win,
                 "Seven-Card Stud hand win"
@@ -359,9 +370,9 @@ def process_seven_card_stud_showdown():
 
         fan_gain = 0
 
-        if not state.seven_card_stud_table_sweep_rewarded:
+        if not duel and not state.seven_card_stud_table_sweep_rewarded:
             leveling.process_achievement_event("poker_table_clear", game="seven_card_stud")
-            if state.current_game_mode == "career":
+            if not duel and state.current_game_mode == "career":
                 fan_gain = career_rewards.award_fans_for_rating_win(
                     SEVEN_CARD_STUD_TABLE_SWEEP_RATING_BONUS,
                     "Seven-Card Stud table clear"
@@ -370,7 +381,7 @@ def process_seven_card_stud_showdown():
             state.seven_card_stud_table_sweep_rewarded = True
 
         seven_card_stud_game.result_text += " TABLE CLEARED!"
-        if state.current_game_mode == "career":
+        if not duel and state.current_game_mode == "career":
             seven_card_stud_game.result_text += (
                 " Rating settles on cash-out. "
                 f"+{fan_gain:,} Fans."

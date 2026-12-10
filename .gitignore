@@ -20,3 +20,8 @@ release_preflight.json
 
 # Screen harness / replay output (renders, diffs, baseline worktrees)
 .harness_out/
+
+# One-off local development patch installers (not shipped)
+/batch_*.py
+/solitaire_batch*.py
+/check_batch_*_sources.py

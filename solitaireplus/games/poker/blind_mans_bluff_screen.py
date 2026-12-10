@@ -1,4 +1,5 @@
 """Blind Man's Bluff screen and sessions (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.poker.blind_mans_bluff_ui import ACTION_BET as BLUFF_ACTION_BET
 from solitaireplus.games.poker.blind_mans_bluff_ui import ACTION_CALL as BLUFF_ACTION_CALL
 from solitaireplus.games.poker.blind_mans_bluff_ui import ACTION_CHECK as BLUFF_ACTION_CHECK
@@ -52,7 +53,9 @@ def start_blind_mans_bluff_session(starting_stack=None):
     if len(opponents) < 3:
         return False
 
+    correspondence.observe_cash(state)
     state.career_cash -= starting_stack
+    correspondence.observe_cash(state, "Blind Man's Bluff")
     state.blind_mans_bluff_starting_stack = starting_stack
     state.blind_mans_bluff_session_net = 0
     state.blind_mans_bluff_buy_in_active = True
@@ -62,7 +65,9 @@ def start_blind_mans_bluff_session(starting_stack=None):
     # The last session's Quick Chat menu, queued replies and history do not carry over.
     reset_variant_quick_chat("blind_mans_bluff")
     if not blind_mans_bluff_game.start_session(opponents, starting_stack):
+        correspondence.observe_cash(state)
         state.career_cash += starting_stack
+        correspondence.observe_cash(state, "Blind Man's Bluff")
         state.blind_mans_bluff_buy_in_active = False
         return False
 
@@ -75,7 +80,9 @@ def start_blind_mans_bluff_session(starting_stack=None):
 def finish_blind_mans_bluff_session():
 
     if state.blind_mans_bluff_buy_in_active:
+        correspondence.observe_cash(state)
         state.career_cash += blind_mans_bluff_game.player_stack
+        correspondence.observe_cash(state, "Blind Man's Bluff")
         state.blind_mans_bluff_session_net = (
             blind_mans_bluff_game.player_stack
             - state.blind_mans_bluff_starting_stack

@@ -19,7 +19,7 @@ ACHIEVEMENT_DEFINITIONS = [
         "id": "first_solitaire_win",
         "category": "Solitaire",
         "title": "First Foundation",
-        "description": "Win your first game of Klondike Solitaire.",
+        "description": "Win your first game of Solitaire.",
         "difficulty": "easy",
         "icon": "assets/achievements/icons/first_solitaire_win.png",
         "condition": ("stat_gte", "solitaire_wins", 1),
@@ -28,7 +28,7 @@ ACHIEVEMENT_DEFINITIONS = [
         "id": "solitaire_10_wins",
         "category": "Solitaire",
         "title": "Getting the Hang of It",
-        "description": "Win 10 games of Klondike Solitaire.",
+        "description": "Win 10 games of Solitaire.",
         "difficulty": "normal",
         "icon": "assets/achievements/icons/solitaire_10_wins.png",
         "condition": ("stat_gte", "solitaire_wins", 10),
@@ -37,16 +37,25 @@ ACHIEVEMENT_DEFINITIONS = [
         "id": "solitaire_50_wins",
         "category": "Solitaire",
         "title": "Foundation Regular",
-        "description": "Win 50 games of Klondike Solitaire.",
+        "description": "Win 50 games of Solitaire.",
         "difficulty": "hard",
         "icon": "assets/achievements/icons/solitaire_50_wins.png",
         "condition": ("stat_gte", "solitaire_wins", 50),
     },
     {
+        "id": "solitaire_100_wins",
+        "category": "Solitaire",
+        "title": "Century of Foundations",
+        "description": "Win 100 games of Solitaire.",
+        "difficulty": "elite",
+        "icon": "assets/achievements/icons/solitaire_50_wins.png",
+        "condition": ("stat_gte", "solitaire_wins", 100),
+    },
+    {
         "id": "under_100_moves",
         "category": "Solitaire",
         "title": "Efficient Hands",
-        "description": "Win a Klondike game in fewer than 100 moves.",
+        "description": "Win a Solitaire game in fewer than 100 moves.",
         "difficulty": "normal",
         "icon": "assets/achievements/icons/under_100_moves.png",
         "condition": ("flag", "solitaire_under_100_moves"),
@@ -55,7 +64,7 @@ ACHIEVEMENT_DEFINITIONS = [
         "id": "under_5_minutes",
         "category": "Solitaire",
         "title": "Five-Minute Foundation",
-        "description": "Win a Klondike game in under five minutes.",
+        "description": "Win a Solitaire game in under five minutes.",
         "difficulty": "hard",
         "icon": "assets/achievements/icons/under_5_minutes.png",
         "condition": ("flag", "solitaire_under_5_minutes"),
@@ -523,7 +532,20 @@ def record_event(state, event_name, **data):
     event_name = str(event_name or "")
 
     if event_name == "solitaire_win":
+        # Before variants existed, every recorded solitaire win was Klondike.
+        if "solitaire_classic_wins" not in stats:
+            stats["solitaire_classic_wins"] = int(stats.get("solitaire_wins", 0) or 0)
+        variant = data.get("variant", "classic")
+        if variant not in ("classic", "yukon", "stalactites"):
+            variant = "classic"
+        _increment(stats, f"solitaire_{variant}_wins")
         _increment(stats, "solitaire_wins")
+        for field in ("moves", "elapsed_seconds"):
+            value = data.get(field)
+            if isinstance(value, (int, float)) and value >= 0:
+                key = f"solitaire_{variant}_best_{field}"
+                if key not in stats or value < stats[key]:
+                    stats[key] = value
         moves = int(data.get("moves", 999999) or 999999)
         elapsed = float(data.get("elapsed_seconds", 999999) or 999999)
         if moves < 100:
