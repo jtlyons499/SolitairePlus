@@ -10,6 +10,8 @@ How to use this file (maintainers and AI agents):
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### Career, Correspondence & Prestige
 - Added Yukon and Stalactites Solitaire alongside Classic, with hints, undo, restart and Free Play support.
 - Rebalanced Strategy rating progression and expanded career levels to 50, with new cosmetic unlocks and uncapped fan growth.
