@@ -20,7 +20,7 @@ from solitaireplus.games.cryptid.collection import new_collection, normalize_col
 from solitaireplus.app.runtime_support import save_directory
 SAVE_FOLDER = str(save_directory())
 
-PROFILE_VERSION = 10
+PROFILE_VERSION = 11
 
 # ==================================================
 # SAVE VERSIONS AND MIGRATIONS
@@ -36,7 +36,14 @@ PROFILE_VERSION = 10
 # silently drop the newer data. The player is told to update instead.
 # ==================================================
 
-MIGRATIONS = {}
+def upgrade_10_to_11(data):
+    # Older profiles retain the 12.7 inbox and start mail tracking at their current balance/date.
+    career = data.setdefault("career", {})
+    career.setdefault("inbox", [])
+    career.setdefault("mail_state", None)
+    return data
+
+MIGRATIONS = {10: upgrade_10_to_11}
 
 
 class ProfileUnavailable(Exception):
@@ -132,6 +139,10 @@ def make_default_profile():
             # Core progression
             # ----------------------------
 
+            "prestige": 0,
+            "inbox": [],
+            "mail_state": None,
+            "prestige_eligible": False,
             "rating": 1000,
 
             # Global is derived from Strategy, Poker and Casino.
@@ -287,7 +298,9 @@ def save_profile(
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=os.path.dirname(path), suffix=".tmp", delete=False) as file:
             temporary = file.name
-            json.dump(profile_data, file, indent=4)
+            # Compact JSON preserves the schema and avoids the slow, indented
+            # streaming encoder. Keep the existing atomic/recovery write path.
+            file.write(json.dumps(profile_data, separators=(",", ":")))
             file.flush()
             os.fsync(file.fileno())
         try:

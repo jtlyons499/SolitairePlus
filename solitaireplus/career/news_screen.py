@@ -1,4 +1,5 @@
 """Career news screen (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 import random
 from solitaireplus.career.news import build_monthly_flavor_story
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
@@ -43,6 +44,7 @@ def add_career_news(
         0,
         news_item
     )
+    correspondence.news_reaction(state, headline, body, category)
 
     # Don't let saves grow forever.
     state.career_news_items[:] = (

@@ -102,6 +102,15 @@ career_job_option_rects = {
         ),
 }
 
+from solitaireplus.career.prestige import JOBS as PRESTIGE_LISTINGS
+_prestige_page = False
+_prestige_tab = pygame.Rect(1085, 715, 260, 45)
+_prestige_rects = {key: pygame.Rect(285 + (i % 2)*420, 180 + (i//2)*165, 375, 145) for i, key in enumerate(PRESTIGE_LISTINGS)}
+
+def _listing_rects():
+    return _prestige_rects if _prestige_page and state.career_prestige else career_job_option_rects
+
+
 def get_career_job_image(
         job_id,
         size
@@ -272,7 +281,7 @@ def draw_career_jobs():
     # ==================================================
 
     for job_id, rect in (
-        career_job_option_rects.items()
+        _listing_rects().items()
     ):
 
         job_data = (
@@ -565,6 +574,14 @@ def add_job_change_news():
 def handle_event(event):
     """Old main-loop event branch for STATE_CAREER_JOBS."""
 
+    global _prestige_page
+    if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+            and state.career_prestige and state.game_mouse_pos is not None
+            and _prestige_tab.collidepoint(state.game_mouse_pos)):
+        _prestige_page = not _prestige_page
+        sounds.audio.play_sound("button_click")
+        return
+
     if (
             event.type
             == pygame.MOUSEBUTTONDOWN
@@ -574,7 +591,7 @@ def handle_event(event):
         job_clicked = None
 
         for job_id, job_rect in (
-                career_job_option_rects.items()
+                _listing_rects().items()
         ):
 
             if job_rect.collidepoint(
@@ -642,3 +659,6 @@ def draw():
     """Old draw-chain branch for STATE_CAREER_JOBS."""
 
     draw_career_jobs()
+
+    if state.career_prestige:
+        buttons.draw_button(_prestige_tab, "Standard listings" if _prestige_page else "Prestige listings", font=fonts.difficulty_detail_font)

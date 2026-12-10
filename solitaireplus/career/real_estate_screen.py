@@ -1,4 +1,5 @@
 """Career real-estate screen (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from solitaireplus.career.fans import fan_bonus_for_residence
 from solitaireplus.career.asset_images import get_realestate_image
@@ -99,6 +100,18 @@ career_residence_option_rects = {
     "heliyacht": pygame.Rect(285,540,375,140),
     "card_castle": pygame.Rect(705,540,375,140),
 }
+
+from solitaireplus.career.prestige import RESIDENCES as PRESTIGE_LISTINGS
+_prestige_page = False
+_prestige_tab = pygame.Rect(1085, 715, 260, 45)
+_prestige_rects = {key: pygame.Rect(285 + (i % 2)*420, 230 + (i//2)*155, 375, 140) for i, key in enumerate(PRESTIGE_LISTINGS)}
+
+def _listing_rects():
+    return _prestige_rects if _prestige_page and state.career_prestige else career_residence_option_rects
+
+for _id, (_name, _price) in PRESTIGE_LISTINGS.items():
+    CAREER_RESIDENCES[_id] = {"name": _name, "price": _price, "image": str(paths.asset(f"career/residences/{_id}.png"))}
+
 
 def get_career_residence_image(
         residence_id,
@@ -273,7 +286,7 @@ def draw_career_real_estate():
     # ==================================================
 
     for residence_id, rect in (
-        career_residence_option_rects.items()
+        _listing_rects().items()
     ):
 
         residence_data = (
@@ -432,6 +445,17 @@ def draw_career_real_estate():
                 )
             )
 
+        # Fit long titles (including Palais de Versailles) to the space beside the art.
+        available_width = max(1, rect.right - text_x - 12)
+        if name_surface.get_width() > available_width:
+            for point_size in range(33, 12, -1):
+                candidate = ui_text.get_font(None, point_size).render(residence_data["name"], True, (0, 0, 0))
+                if candidate.get_width() <= available_width:
+                    name_surface = candidate
+                    break
+            else:
+                height = max(1, round(name_surface.get_height() * available_width / name_surface.get_width()))
+                name_surface = pygame.transform.smoothscale(name_surface, (available_width, height))
         window.game_surface.blit(
             name_surface,
             (
@@ -630,6 +654,14 @@ def draw_career_real_estate():
 def handle_event(event):
     """Old main-loop event branch for STATE_CAREER_REAL_ESTATE."""
 
+    global _prestige_page
+    if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+            and state.career_prestige and state.game_mouse_pos is not None
+            and _prestige_tab.collidepoint(state.game_mouse_pos)):
+        _prestige_page = not _prestige_page
+        sounds.audio.play_sound("button_click")
+        return
+
     if (
             event.type
             == pygame.MOUSEBUTTONDOWN
@@ -639,7 +671,7 @@ def handle_event(event):
         residence_clicked = None
 
         for residence_id, residence_rect in (
-                career_residence_option_rects.items()
+                _listing_rects().items()
         ):
 
             if residence_rect.collidepoint(
@@ -695,7 +727,9 @@ def handle_event(event):
                     "button_click"
                 )
 
+                correspondence.observe_cash(state)
                 state.career_cash -= price
+                correspondence.observe_cash(state, 'Residence purchases')
 
                 state.career_owned_residences.append(
                     residence_clicked
@@ -741,3 +775,6 @@ def draw():
     """Old draw-chain branch for STATE_CAREER_REAL_ESTATE."""
 
     draw_career_real_estate()
+
+    if state.career_prestige:
+        buttons.draw_button(_prestige_tab, "Standard listings" if _prestige_page else "Prestige listings", font=fonts.difficulty_detail_font)

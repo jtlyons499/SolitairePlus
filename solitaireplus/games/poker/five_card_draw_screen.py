@@ -1,4 +1,5 @@
 """Five-Card Draw table and buy-in screens, sessions and timed NPC turns (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.poker.five_card_draw_ui import ACTION_BET_RAISE as DRAW_ACTION_BET_RAISE
 from solitaireplus.games.poker.five_card_draw_ui import ACTION_CHECK_CALL as DRAW_ACTION_CHECK_CALL
 from solitaireplus.games.poker.five_card_draw_ui import ACTION_DRAW as DRAW_ACTION_DRAW
@@ -137,7 +138,8 @@ def schedule_five_card_draw_npc_action():
 
 def start_five_card_draw_session(
         starting_stack=None,
-        opponents=None
+        opponents=None,
+        duel_id=None
 ):
 
     if starting_stack is None:
@@ -149,10 +151,8 @@ def start_five_card_draw_session(
         starting_stack
     )
 
-    starting_stack = min(
-        starting_stack,
-        state.career_cash
-    )
+    if duel_id is None:
+        starting_stack = min(starting_stack, state.career_cash)
 
     if (
             starting_stack
@@ -173,30 +173,35 @@ def start_five_card_draw_session(
     else:
         opponents = list(opponents)[:4]
 
-    if len(opponents) < 4:
+    if len(opponents) < (1 if duel_id is not None else 4):
         print(
-            "Could not find four Five-Card Draw opponents."
+            "Could not find the Five-Card Draw duel opponent." if duel_id is not None
+            else "Could not find four Five-Card Draw opponents."
         )
         return False
 
-    state.career_cash -= (
-        starting_stack
-    )
+    if duel_id is None:
+        correspondence.observe_cash(state)
+        state.career_cash -= (
+            starting_stack
+        )
+        correspondence.observe_cash(state, 'Five Card Draw')
 
     state.five_card_draw_starting_stack = (
         starting_stack
     )
 
     state.five_card_draw_session_net = 0
-    state.five_card_draw_buy_in_active = True
+    state.five_card_draw_buy_in_active = duel_id is None
     five_card_draw_game.session_xp_rewarded = False
 
     reset_table_session("five_card_draw")
 
     reset_five_card_draw_ui_session()
 
-    five_card_draw_game.career_session_rated = state.current_game_mode == "career"
-    five_card_draw_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if state.current_game_mode == "career" else None
+    five_card_draw_game.duel_id = duel_id
+    five_card_draw_game.career_session_rated = duel_id is None and state.current_game_mode == "career"
+    five_card_draw_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if duel_id is None and state.current_game_mode == "career" else None
     five_card_draw_game.start_session(
         opponents,
         starting_stack,
@@ -216,12 +221,17 @@ def start_five_card_draw_session(
 
 
 def finish_five_card_draw_session():
+    if getattr(five_card_draw_game, "duel_id", None) is not None:
+        from solitaireplus.games.poker import duel_session
+        return duel_session.finish(state, five_card_draw_game, "five_card_draw", reset_table_timers, career_saving.auto_save_career)
 
     if state.five_card_draw_buy_in_active:
 
+        correspondence.observe_cash(state)
         state.career_cash += (
             five_card_draw_game.player_stack
         )
+        correspondence.observe_cash(state, 'Five Card Draw')
 
         state.five_card_draw_session_net = (
                 five_card_draw_game.player_stack
@@ -318,7 +328,8 @@ def process_five_card_draw_showdown():
     state.five_card_draw_last_processed_showdown_hand = (
         five_card_draw_game.hand_number
     )
-    record_poker_showdown(five_card_draw_game)
+    duel = getattr(five_card_draw_game, "duel_id", None) is not None
+    if not duel: record_poker_showdown(five_card_draw_game)
 
     sounds.audio.play_sound(
         "card_flip"
@@ -333,7 +344,7 @@ def process_five_card_draw_showdown():
         # game pays them: its own chips back (an uncalled shove, a refund)
         # earn none, and a hand that won a pot but lost money pays nothing.
         net_win = player_hand_net(five_card_draw_game)
-        if net_win > 0:
+        if net_win > 0 and not duel:
             career_rewards.award_fans_for_cash_win(
                 net_win,
                 "Five-Card Draw hand win"
@@ -375,9 +386,9 @@ def process_five_card_draw_showdown():
 
         fan_gain = 0
 
-        if not state.five_card_draw_table_sweep_rewarded:
+        if not duel and not state.five_card_draw_table_sweep_rewarded:
             leveling.process_achievement_event("poker_table_clear", game="five_card_draw")
-            if state.current_game_mode == "career":
+            if not duel and state.current_game_mode == "career":
                 fan_gain = career_rewards.award_fans_for_rating_win(
                     FIVE_CARD_DRAW_TABLE_SWEEP_RATING_BONUS,
                     "Five-Card Draw table clear"
@@ -386,7 +397,7 @@ def process_five_card_draw_showdown():
             state.five_card_draw_table_sweep_rewarded = True
 
         five_card_draw_game.result_text += " TABLE CLEARED!"
-        if state.current_game_mode == "career":
+        if not duel and state.current_game_mode == "career":
             five_card_draw_game.result_text += (
                 " Rating settles on cash-out. "
                 f"+{fan_gain:,} Fans."

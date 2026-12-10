@@ -8,7 +8,7 @@ from solitaireplus.career.time_warp import advance_months
 from solitaireplus.career.ratings import apply_rating_change
 from solitaireplus.career.case_opening import award_earned_trophies
 from solitaireplus.career.hub_controls import CareerHubControls
-from solitaireplus.career.fans import clamp_fans
+from solitaireplus.career.fans import clamp_player_fans
 import copy
 from solitaireplus.career.asset_images import get_career_hub_image
 from solitaireplus.games.solitaire import head_to_head_screen
@@ -20,6 +20,7 @@ from solitaireplus.profile import save_data
 from solitaireplus.career.events.press_interview import select_interview
 from solitaireplus.career.activities import night_is_valid, start_night
 from solitaireplus.app import state
+from solitaireplus.career import prestige, inbox, correspondence, inbox_view
 from solitaireplus.app import state_names
 from solitaireplus.app.lazy import lazy
 collection_screen = lazy("solitaireplus.games.cryptid.collection_screen")
@@ -44,6 +45,94 @@ cursors = lazy("solitaireplus.ui.cursors")
 buttons = lazy("solitaireplus.ui.buttons")
 
 career_hub_controls = CareerHubControls()
+PRESTIGE_RECT = pygame.Rect(12, 718, 144, 41)
+PRESTIGE_YES = pygame.Rect(355, 475, 300, 55)
+PRESTIGE_NO = pygame.Rect(710, 475, 300, 55)
+
+
+# Inbox overlay: persistent messages, transient selection and pagination.
+MAIL_RECT = pygame.Rect(164, 718, 144, 41)
+def _open_inbox(selected=None):
+    inbox_view.open_inbox(selected)
+
+
+def _draw_inbox():
+    inbox_view.draw()
+
+
+def _handle_inbox(event):
+    inbox_view.handle_event(event)
+
+def _draw_prestige():
+    if not state.career_prestige_prompt:
+        return
+    surface = window.game_surface
+    shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+    shade.fill((0, 0, 0, 180)); surface.blit(shade, (0, 0))
+    panel = pygame.Rect(260, 100, 846, 535)
+    pygame.draw.rect(surface, (28, 65, 48), panel)
+    pygame.draw.rect(surface, (220, 200, 140), panel, 3)
+    completed = bool(state.career_prestige)
+    eligible = prestige.refresh(state)
+    title = fonts.option_label_font.render(f"PRESTIGE STATUS: {state.career_prestige}", True, (255, 226, 120))
+    surface.blit(title, title.get_rect(center=(683, 135)))
+    requirements = [("Level", state.player_level, prestige.LEVEL_REQUIRED),
+                    ("Global Rating", state.career_rating, prestige.RATING_REQUIRED),
+                    ("Fans", state.career_fans, prestige.FANS_REQUIRED)]
+    for index, (label, value, target) in enumerate(requirements):
+        met = completed or eligible or value >= target
+        status = "Previously achieved" if (completed or eligible) else "Met" if met else "Not met"
+        line = fonts.option_value_font.render(f"{label}: {value:,} / {target:,}  ({status})", True, (166, 234, 160) if met else (255, 255, 255))
+        surface.blit(line, line.get_rect(center=(683, 185 + index * 38)))
+    lines = ["Prestige 1 completed." if completed else "Meet all three requirements simultaneously to unlock Prestige.",
+             "Reset level, ratings, cash, and fans back to starting amounts.",
+             "Retain current residence and job. Others are locked again.",
+             "Retain achievements, statistics, cosmetics, and lifetime collections.",
+             "Unlock new cosmetics, residences, and jobs."]
+    for i, line in enumerate(lines):
+        image = fonts.difficulty_detail_font.render(line, True, (255, 255, 255))
+        surface.blit(image, image.get_rect(center=(683, 300 + i * 27)))
+    buttons.draw_button(PRESTIGE_NO, "Close")
+    if not completed:
+        buttons.draw_button(PRESTIGE_YES, "Confirm Prestige" if eligible and not state.guest_mode and state.current_profile_slot is not None else "Unavailable")
+
+def _handle_prestige(event):
+    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+        state.career_prestige_prompt = False
+    if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1 or state.game_mouse_pos is None:
+        return
+    if PRESTIGE_NO.collidepoint(state.game_mouse_pos):
+        state.career_prestige_prompt = False
+    elif (PRESTIGE_YES.collidepoint(state.game_mouse_pos) and prestige.refresh(state)
+          and not state.guest_mode and state.current_profile_slot is not None):
+        try:
+            if not career_saving.auto_save_career(accept_recovery=True):
+                return
+        except OSError:
+            career_hub_controls.show_message("Prestige cancelled: could not save.", pygame.time.get_ticks())
+            state.career_prestige_prompt = False
+            return
+        old_inbox = copy.deepcopy(state.career_inbox)
+        old_mail_state = copy.deepcopy(state.career_mail_state)
+        snapshot = prestige.transition(state)
+        correspondence.observe_cash(state, "Prestige reset")
+        inbox.prestige_unlocks(state)
+        try:
+            news_screen.add_career_news(f"{state.player_name.upper()} ENTERS PRESTIGE", "A new career chapter begins.", "general")
+            saved = career_saving.auto_save_career(accept_recovery=True)
+            if not saved:
+                raise OSError("Prestige save failed")
+        except OSError:
+            prestige.rollback(state, snapshot)
+            state.career_inbox = old_inbox
+            state.career_mail_state = old_mail_state
+            career_hub_controls.show_message("Prestige cancelled: could not save.", pygame.time.get_ticks())
+        else:
+            if saved:
+                career_hub_controls.show_message("Prestige 1 unlocked! New cosmetics, jobs and residences.", pygame.time.get_ticks(), duration=8000)
+                _open_inbox(inbox.PRESTIGE_ID)
+        state.career_prestige_prompt = False
+
 
 
 def get_career_month_name():
@@ -150,7 +239,9 @@ def complete_career_work_day():
     if isinstance(legacy_shift, dict) and legacy_shift.get("kind") == "work" and legacy_shift.get("claimed"):
         pay = 0
 
+    correspondence.observe_cash(state)
     state.career_cash += pay
+    correspondence.observe_cash(state, 'Side jobs')
 
     calendar.advance_career_day(
         completed=True
@@ -220,6 +311,7 @@ def start_career_cases():
 def buy_case_for_screen(case_id):
     if state.current_game_mode == "free":
         return purchase_loot_case(case_opening_screen.case_screen.state, case_id, case_opening_screen.case_screen.wallet)
+    previous_mail_state = copy.deepcopy(state.career_mail_state)
     previous = (
         copy.deepcopy(state.case_collection_state),
         state.career_cash,
@@ -232,17 +324,19 @@ def buy_case_for_screen(case_id):
         set(cursors.unlocked_cursors),
     )
     try:
+        correspondence.observe_cash(state)
         receipt, state.career_cash = purchase_loot_case(
             state.case_collection_state,
             case_id,
             state.career_cash,
             fans=state.career_fans,
         )
+        correspondence.observe_cash(state, 'Case opening')
         if receipt["kind"] == "rating":
             receipt["amount"] = apply_rating_change(state.career_ratings, receipt["game"], receipt["amount"])
             state.career_rating = state.career_ratings["overall"]
         elif receipt["kind"] == "fans":
-            actual = clamp_fans(state.career_fans + receipt["amount"])
+            actual = clamp_player_fans(state.career_fans + receipt["amount"])
             receipt["amount"] = actual - state.career_fans
             state.career_fans = actual
         elif receipt["kind"] == "cosmetic":
@@ -259,6 +353,7 @@ def buy_case_for_screen(case_id):
         career_saving.auto_save_career()
         return receipt, state.career_cash
     except Exception:
+        correspondence.observe_cash(state)
         (
             old_state,
             state.career_cash,
@@ -270,6 +365,8 @@ def buy_case_for_screen(case_id):
             old_titles,
             old_cursors,
         ) = previous
+        correspondence.observe_cash(state, 'Case opening')
+        state.career_mail_state = previous_mail_state
         state.case_collection_state.clear(); state.case_collection_state.update(old_state)
         state.career_ratings.clear(); state.career_ratings.update(old_ratings)
         state.unlocked_menu_backgrounds.clear(); state.unlocked_menu_backgrounds.update(old_backgrounds)
@@ -874,7 +971,16 @@ def draw_career_hub():
         name_rect
     )
 
-    # Level / XP
+    # Prestige / Level / XP
+    prestige_label = f"Prestige: {state.career_prestige}"
+    if state.career_prestige:
+        shadow = fonts.option_value_font.render(prestige_label, True, (140, 100, 0))
+        for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, 1)):
+            window.game_surface.blit(shadow, (18 + dx, 292 + dy))
+        prestige_color = (255, 222, 55)
+    else:
+        prestige_color = (0, 0, 0)
+    window.game_surface.blit(fonts.option_value_font.render(prestige_label, True, prestige_color), (18, 292))
 
     level_surface = fonts.option_value_font.render(
         f"Level: {state.player_level}",
@@ -890,7 +996,7 @@ def draw_career_hub():
         level_surface,
         (
             18,
-            300
+            316
         )
     )
 
@@ -918,7 +1024,7 @@ def draw_career_hub():
         xp_surface,
         (
             18,
-            330
+            340
         )
     )
 
@@ -1059,6 +1165,8 @@ def draw_career_hub():
             )
         )
 
+    prestige.refresh(state)
+
     # Compact statistics and separate Games panel.
     stats_panel_rect = career_hub_controls.stats_panel_rect
     pygame.draw.rect(window.game_surface, (255, 255, 255), stats_panel_rect)
@@ -1080,10 +1188,9 @@ def draw_career_hub():
     games_rect = career_hub_controls.games_panel_rect
     pygame.draw.rect(window.game_surface, (255, 255, 255), games_rect)
     pygame.draw.rect(window.game_surface, (50, 110, 75), games_rect, 5)
-    heading = fonts.option_value_font.render("GAMES", True, (0, 0, 0))
-    window.game_surface.blit(heading, heading.get_rect(center=(games_rect.centerx, games_rect.y + 15)))
-    buttons.draw_button(career_hub_controls.acegames_rect, "Visit AceGames.biz",
-                        font=fonts.difficulty_detail_font)
+    buttons.draw_button(PRESTIGE_RECT, "PRESTIGE STATUS", font=career_hub_controls.font)
+    count = inbox.unread(state)
+    buttons.draw_button(MAIL_RECT, f"EMAIL ({count})" if count else "EMAIL", font=career_hub_controls.font)
 
 
     # ==================================================
@@ -1226,6 +1333,16 @@ def draw_career_hub():
         0,
         0,
         0
+    )
+
+    # One history scan per frame, rather than one per visible past day.
+    history_by_day = (
+        calendar.completed_days_for_month(
+            state.career_completed_days, state.career_year, state.career_month
+        )
+        if any(entry["day_number"] < state.career_day_of_month
+               for entry in calendar_page_entries)
+        else {}
     )
 
     for schedule_index, entry in enumerate(
@@ -1459,30 +1576,7 @@ def draw_career_hub():
 
         if is_past_day:
 
-            history_entry = None
-
-            for history_item in state.career_completed_days:
-                if (
-                        history_item.get(
-                            "year"
-                        )
-                        == state.career_year
-                        and history_item.get(
-                    "month"
-                )
-                        == state.career_month
-                        and history_item.get(
-                    "day"
-                )
-                        == entry[
-                    "day_number"
-                ]
-                ):
-                    history_entry = (
-                        history_item
-                    )
-
-                    break
+            history_entry = history_by_day.get(entry["day_number"])
 
             if (
                     history_entry is not None
@@ -2275,6 +2369,12 @@ def start_sign_autographs_event():
 
 def handle_event(event):
     """Old main-loop event branch for STATE_CAREER_HUB."""
+    if state.career_inbox_open:
+        _handle_inbox(event)
+        return
+    if state.career_prestige_prompt:
+        _handle_prestige(event)
+        return
     if career_hub_controls.playoffs_result is not None:
         handle_playoffs_result(event)
         return
@@ -2310,6 +2410,15 @@ def handle_event(event):
                 career_hub_controls.clear_skip_confirmation()
             return
 
+        if state.game_mouse_pos is not None and MAIL_RECT.collidepoint(state.game_mouse_pos):
+            sounds.audio.play_sound("button_click")
+            _open_inbox()
+            return
+        if state.game_mouse_pos is not None and PRESTIGE_RECT.collidepoint(state.game_mouse_pos):
+            sounds.audio.play_sound("button_click")
+            state.career_prestige_prompt = True
+            return
+
         fast_skip_day = (None if career_hub_controls.warp_open else career_hub_controls.request_fast_skip_at(
             state.game_mouse_pos
         ))
@@ -2328,8 +2437,6 @@ def handle_event(event):
                 career_saving.save_career_from_hub()
             elif hub_action == "switch":
                 begin_career_profile_switch()
-            elif hub_action == "acegames":
-                state.current_state = state_names.STATE_ACEGAMES
             elif hub_action == "cases":
                 start_career_cases()
             elif hub_action == "cryptid":
@@ -2567,5 +2674,11 @@ def draw():
     """Old draw-chain branch for STATE_CAREER_HUB."""
 
     draw_career_hub()
+    if state.career_inbox_open:
+        _draw_inbox()
+        return
+    if state.career_prestige_prompt:
+        _draw_prestige()
+        return
     if career_hub_controls.event_warp_open:
         _draw_event_warp()

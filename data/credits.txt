@@ -1,20 +1,28 @@
 DESIGN/ART/MUSIC/SOUND/ANYTHING NOT PYTHON
 - j.l.
+GAME RULES / ORIGINS
+- Pagat.com for descriptions and rules of featured card games
+- Wikipedia and cited sources for historical descriptions
+--- Loosely paraphrased, for the record
 PYTHON CODE (10%)
 - j.l.
 PYTHON CODE (90%)
 - d.f., LLMs (shame acknowledged)
+--- The "In My Defense" Clause
+----- The use of A.I. did not extend beyond code gen / code review
+----- Whatever you see or hear is human made
 VOICE ACTING
 - WhiskeyMan
 SOFTWARE
 - PyCharm
-- FL Studio
 - Photoshop
+- FL Studio
 - Audacity
 SPECIAL THANKS
 - Anyone who's even reading this
 - NPC Personality Review Committee
-- SoundJay.com for select SFX (which were then remixed)
+- SoundJay.com for weather SFX (which were then remixed)
 - Pixabay.com for weapon SFX (which were then remixed)
 - Halo 3 for Sniper SFX
 - COD: WAW for Kar98k SFX
+- NASA's website for some space pictures I then edited in PS

@@ -2,6 +2,7 @@
 the round summary, and win detection (a mixin of rules.Game).
 """
 import pygame
+from solitaireplus.games.solitaire.variants import round_elapsed_ms
 
 from solitaireplus.app.settings import (
     ROUND_BASE_SCORE,
@@ -25,10 +26,7 @@ class ScoringMixin:
             self.move_count += 1
 
     def get_elapsed_seconds(self):
-        elapsed_ms = (
-                pygame.time.get_ticks()
-                - self.round_start_ticks
-        )
+        elapsed_ms = round_elapsed_ms(self, pygame.time.get_ticks())
 
         return max(
             0,

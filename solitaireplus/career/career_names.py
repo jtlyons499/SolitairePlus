@@ -112,6 +112,13 @@ CAREER_JOBS = {
     },
 }
 
+from solitaireplus.career.prestige import JOBS as PRESTIGE_JOBS, RESIDENCES as PRESTIGE_RESIDENCES
+for _id, (_name, _rating, _pay) in PRESTIGE_JOBS.items():
+    CAREER_JOB_NAMES[_id] = _name
+    CAREER_JOBS[_id] = {"name": _name, "required_rating": _rating, "pay": _pay, "image": str(paths.asset(f"career/jobs/{_id}.png"))}
+for _id, (_name, _price) in PRESTIGE_RESIDENCES.items():
+    CAREER_RESIDENCE_NAMES[_id] = _name
+
 def get_career_residence_name():
     return (
         CAREER_RESIDENCE_NAMES.get(

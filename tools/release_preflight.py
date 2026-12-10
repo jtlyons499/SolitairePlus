@@ -21,7 +21,7 @@ for path in (ROOT/'assets').rglob('*'):
 for path in (ROOT/'data').rglob('*.json'):
     try: json.loads(path.read_text(encoding='utf-8-sig'))
     except Exception as exc: errors.append(str(path.relative_to(ROOT))+': '+str(exc))
-required=['data/npcs.json','assets/cards/backs/back_default.png']
+required=['data/npcs.json','data/email_templates.json','assets/cards/backs/back_default.png']
 for name in required:
     if not (ROOT/name).is_file(): errors.append('Missing required: '+name)
 from solitaireplus.app.settings import MENU_BACKGROUNDS,FELTS,TITLES

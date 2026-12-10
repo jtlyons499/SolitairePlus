@@ -1,0 +1,408 @@
+{
+  "templates": {
+    "welcome": [
+      {
+        "sender": "AceMail",
+        "subject": "Welcome to your inbox!",
+        "body": "Career messages, duel invitations, and unlock notices will appear here. New messages are marked unread until opened."
+      }
+    ],
+    "prestige": [
+      {
+        "sender": "AceMail",
+        "subject": "Prestige 1 Unlocks",
+        "body": "Congratulations on entering Prestige!\n\nCosmetics: Fresh Start background, Next Life felt, The Prestige title.\n\nNew job listings: Influencer, Fashion Model, Socialite, Dictator, Shadow Elite.\n\nNew residence listings: City Highrise, Dutton Ranch, Palais de Versailles, Domus Aurea, Moonbase.\n\nOpen Prestige listings in Jimbo's Job Finder or RealEstate.apt. Prices and rating requirements still apply."
+      }
+    ],
+    "match_rival": [
+      {
+        "sender": "{npc}",
+        "subject": "This isn't over...",
+        "body": "Enjoy that {game} result for now. I'm gonna train harder. Next time will be different.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+      }
+    ],
+    "match_win": [
+      {
+        "sender": "{npc}",
+        "subject": "Good game",
+        "body": "You earned that win in {game}. Well played. I'll reach out for a rematch some other time.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+      }
+    ],
+    "match_loss_hostile": [
+      {
+        "sender": "{npc}",
+        "subject": "GG 2 EZ",
+        "body": "That {game} match showed us who's #1. Still think you are better than me?\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+      }
+    ],
+    "match_loss": [
+      {
+        "sender": "{npc}",
+        "subject": "Until next time",
+        "body": "That {game} worked out well for me. See you next time!\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+      }
+    ],
+    "match_draw": [
+      {
+        "sender": "{npc}",
+        "subject": "Nice draw",
+        "body": "A good ol' tie in {game}. We'll run it back another day.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+      }
+    ],
+    "match_forfeit": [
+      {
+        "sender": "{npc}",
+        "subject": "Another time",
+        "body": "A shame we didn't get to finish our {game} match. Maybe next time.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+      }
+    ],
+    "notice_playoff": [
+      {
+        "sender": "Card Courrier",
+        "subject": "Playoff Update!",
+        "body": "{news_body}"
+      }
+    ],
+    "notice_ratings": [
+      {
+        "sender": "Card Courrier",
+        "subject": "Rating milestone reached!",
+        "body": "{news_body}"
+      }
+    ],
+    "notice_fans": [
+      {
+        "sender": "AceMail",
+        "subject": "Your fanbase is growing!",
+        "body": "{news_body}"
+      }
+    ],
+    "notice_job": [
+      {
+        "sender": "Jimbo's Job Finder",
+        "subject": "Congratulations on your new job",
+        "body": "{news_body}"
+      }
+    ],
+    "notice_residence": [
+      {
+        "sender": "RealEstate.apt",
+        "subject": "Congratulations on your new residence",
+        "body": "{news_body}"
+      }
+    ],
+    "notice_competition": [
+      {
+        "sender": "Card Courrier",
+        "subject": "Competition update",
+        "body": "{news_body}"
+      }
+    ],
+    "leaderboard": [
+      {
+        "sender": "Card Courrier",
+        "subject": "Monthly Top 10 | {date}",
+        "body": "Global standings entering {month} {year}.\nRank movement and rating change since the previous recorded standings.\n\n{standings}{partial}"
+      }
+    ],
+    "finance": [
+      {
+        "sender": "Ace Bank",
+        "subject": "Monthly statement | {period}",
+        "body": "Statement for {month}\nOpening balance: ${opening:,}\nClosing balance: ${closing:,}\nNet change: {net:+,}\n\nNet cash movement by origin:\n{movements}{partial}\n\nAmounts are net balance changes, including stakes and cash-outs; not gross income."
+      }
+    ],
+    "monthly_friendly": [
+      {
+        "sender": "{npc}",
+        "subject": "Checking in",
+        "body": "I've been watching the rankings, just wanted to wish you well, can't wait til we can play!"
+      },
+      {
+        "sender": "{npc}",
+        "subject": "How goes it?",
+        "body": "Long time no see. Hope everything is going well.",
+        "replies": {
+          "friendly": "You too, friend!",
+          "neutral": "Yep.",
+          "taunt": "Long time for a reason."
+        }
+      },
+      {
+        "sender": "{npc}",
+        "subject": "The grind keeps on grinding",
+        "body": "Been putting in the work to refine my game, hope we play soon!"
+      },
+      {
+        "sender": "{npc}",
+        "subject": "How's life?",
+        "body": "Just wanted to say hello. Hope you aren't as depressed as me lol."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Keep an eye on the leaderboards",
+        "body": "Don't get too comfortable up there in those rankings. I'm climbing too!"
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Alright alright alriiight",
+        "body": "Hey there, hope you're having fun carding. See you around!",
+        "replies": {
+          "friendly": "Nice, cool reference.",
+          "neutral": "Likewise.",
+          "taunt": "Ok."
+        }
+      },
+      {
+        "sender": "{npc}",
+        "subject": "wazzzzzzzuuuup",
+        "body": "You doing alright? I just watched Dune 2, pretty sick."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Saw you in the newspaper",
+        "body": "Pretty cool, huh? You're making a name for yourself."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Hey",
+        "body": "Thinking about you!",
+        "replies": {
+          "friendly": "You're too kind!",
+          "neutral": "Thanks.",
+          "taunt": "I'm busy, talk to someone else."
+        }
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Did you catch that the other day?",
+        "body": "On the news the other night, bruh. They showed footage of aliens and crop circles!"
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Happy International Cowboy Day",
+        "body": "Yeehaw, friend. Hope you are celebrating!",
+        "replies": {
+          "friendly": "Party on!",
+          "neutral": "Huh, never heard of this.",
+          "taunt": "Do you have CTE?"
+        }
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Happy International Pocket Aces Day",
+        "body": "Gotta remember all those times we got excited before the flop.",
+        "replies": {
+          "friendly": "Love me some AA!",
+          "neutral": "So rarely they work out.",
+          "taunt": "Don't spam my inbox."
+        }
+      },
+      {
+        "sender": "{npc}",
+        "subject": "what's the buzz?",
+        "body": "Anything going on with you, pal? I'm watching Workaholics and hitting this j.",
+        "replies": {
+          "friendly": "Sounds fun!",
+          "neutral": "Happy you're happy.",
+          "taunt": "That causes memory loss."
+        }
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Salve!",
+        "body": "Peace upon ye. Life treating you alright? I just won a spelling bee."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "bruh the Wordle today",
+        "body": "I won't give the answer away but it was downright nonsense."
+      }
+    ],
+    "monthly_hostile": [
+      {
+        "sender": "{npc}",
+        "subject": "Nice progress...",
+        "body": "I saw your rating. Don't let it go to your head."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Big whoop",
+        "body": "Nice rating gain. Not gonna be enough to stop me though."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Beep beep, clown detecter has found something!",
+        "body": "It found you lolol, gotcha nerd."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Stairway to Heaven reference?",
+        "body": "Referring to you climbing the leaderboards, cuz u gonna be in Heaven after we play, buddy."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "meh",
+        "body": "Maybe a hot take but idk why u r getting so much hype, u r bad."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "gabagool",
+        "body": "anyway im not impressed with your skills. {npc} reigns...rains..raynes supreme!"
+      },
+      {
+        "sender": "{npc}",
+        "subject": "You may have fooled everyone else...",
+        "body": "Idc about the praise ur getting, we both know I'd smoke ya"
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Ignore any hate you get",
+        "body": "Unless it's from me cuz I'm the only one who REALLY knows how washed u are"
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Normal friendly email!",
+        "body": "Hey there...friend. There should be a link attached.\nClick it out of friendship cuz I like u and u like me.\nwww,trojan-email-prank.congo.downloader"
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Respect",
+        "body": "Not your biggest fan I gotta say, but I respect your play. Keep it up."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Reluctant props",
+        "body": "Ur garb but also ur doing alright. Big ups but know I could crush u"
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Wee-woo wee-woo wee-woo",
+        "body": "This is the official ambulance for people who are bad at card games. Lol gotcha."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Underwhelmed",
+        "body": "dont take this the wrong way but u dont impress me, bad vibes with u"
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Did you want to register for a college course?",
+        "body": "Just asking cuz I think you need to take Cards 101. Professor = me."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "hi",
+        "body": "Nice job sorta managing to try at cards, but know that I always win when it counts."
+      }
+    ],
+    "spam_1": [
+      {
+        "sender": "Card Cleaners",
+        "subject": "Your dry cleaning is ready for pick-up",
+        "body": "Hello, valued customer! Your playing cards have been carefully laundered.\nThey now smell like roses on a rainy Sunday in childhood."
+      }
+    ],
+    "spam_2": [
+      {
+        "sender": "Card Cleaners",
+        "subject": "Your dry cleaning is ready for pick-up",
+        "body": "Hello, valued customer! Your playing cards have been carefully laundered.\nThey now smell faintly like strawberries on a summer day."
+      }
+    ],
+    "spam_3": [
+      {
+        "sender": "Two Pair Packages",
+        "subject": "Package delivery attempt failed",
+        "body": "We tried to deliver your order of industrial-strength toilet paper. The light was on in your bathroom, but nobody came to the door.\nNo payment is required, we will try being louder next time."
+      }
+    ],
+    "spam_4": [
+      {
+        "sender": "King High Properties",
+        "subject": "Monthly service notice",
+        "body": "KHP has decided to both express generosity and honor your loyalty as a tenant.\nWe are only raising your rent by 10% this month!"
+      }
+    ],
+    "spam_5": [
+      {
+        "sender": "King High Properties",
+        "subject": "Update on reported issues",
+        "body": "To the annoying tenant who just HAD to complain about the rats...we are taking action to assist you.\nOur office has petitioned the government for a subsidized pest control employee."
+      }
+    ],
+    "spam_6": [
+      {
+        "sender": "Einstein Electric Co.",
+        "subject": "Monthly lightbulb letter",
+        "body": "No new news of noteworthy novelty. Your electricity bill was received."
+      }
+    ],
+    "spam_7": [
+      {
+        "sender": "Einstein Electric Co.",
+        "subject": "Your recent energy usage report",
+        "body": "Your energy usage was 16% greater this month than the last. For shame."
+      }
+    ],
+    "spam_8": [
+      {
+        "sender": "Einstein Electric Co.",
+        "subject": "Your recent energy usage report",
+        "body": "You used more energy than your average, but thankfully your neighbors were more evil by 3%."
+      }
+    ],
+    "duel_invite": [
+      {
+        "sender": "{npc}",
+        "subject": "A private {game} challenge",
+        "body": "Let's have a little battle. {game}, unrated. Stake: ${wager:,} each. Win and receive ${payout:,} including your stake; lose or abandon and forfeit your stake. The match starts immediately on acceptance. Invitation expires at the start of the second following career month."
+      }
+    ],
+    "duel_invite_poker": [
+      {
+        "sender": "{npc}",
+        "subject": "A private {game} challenge",
+        "body": "Let's play against each other! {game}, unrated. Stake: ${wager:,} each. Win and receive ${payout:,} including your stake; lose or abandon and forfeit your stake. The match starts immediately on acceptance. Invitation expires at the start of the second following career month. Heads-up poker: equal private chip stacks, play until one player busts. Leaving early forfeits the stake; table chips cannot be cashed out."
+      }
+    ],
+    "duel_result_won": [
+      {
+        "sender": "AceMail",
+        "subject": "Duel result",
+        "body": "You won the unrated {game} match against {npc}. Net cash: {net:+,} dollars."
+      }
+    ],
+    "duel_result_lost": [
+      {
+        "sender": "AceMail",
+        "subject": "Duel result",
+        "body": "You lost the unrated {game} match against {npc}. Net cash: {net:+,} dollars."
+      }
+    ],
+    "duel_result_forfeit": [
+      {
+        "sender": "AceMail",
+        "subject": "Duel result",
+        "body": "You forfeited the unrated {game} match against {npc}. Net cash: {net:+,} dollars."
+      }
+    ]
+  },
+  "replies": {
+    "friendly": "Good game!",
+    "neutral": "See you around",
+    "taunt": "Bring it on!"
+  },
+  "reply_defaults": {
+    "monthly_friendly": {
+      "friendly": "Nice to hear from you!",
+      "neutral": "Thanks for the message.",
+      "taunt": "Not interested."
+    },
+    "monthly_hostile": {
+      "friendly": "Well, good luck anyway!",
+      "neutral": "We'll see, I guess.",
+      "taunt": "Whatever you say, bozo."
+    }
+  }
+}

@@ -22,12 +22,12 @@ class CategoryRatings(unittest.TestCase):
         self.assertEqual(profile['career']['cash'],123);self.assertTrue(profile['custom'])
     def test_categories_and_precision(self):
         r=normalize_rating_bundle({'strategy':1400});apply_rating_change(r,'score_four',45)
-        self.assertAlmostEqual(r['strategy'],1444.1)
+        self.assertAlmostEqual(r['strategy'],1443.65)
         self.assertEqual(r['solitaire'],r['strategy'])
         self.assertEqual(format(r['strategy'],','),'1,444')
-        self.assertAlmostEqual(normalize_rating_bundle(json.loads(json.dumps(r)))['strategy'],1444.1)
+        self.assertAlmostEqual(normalize_rating_bundle(json.loads(json.dumps(r)))['strategy'],1443.65)
         self.assertAlmostEqual(reward_scale(3000),.9)
-        apply_rating_change(r,'solitaire',-5);self.assertAlmostEqual(r['strategy'],1439.1)
+        apply_rating_change(r,'solitaire',-5);self.assertAlmostEqual(r['strategy'],1438.65)
         with self.assertRaises(ValueError):apply_rating_change(r,'bango',1)
     def test_house(self):
         r=normalize_rating_bundle({})

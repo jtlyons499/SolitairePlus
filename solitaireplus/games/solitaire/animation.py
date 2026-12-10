@@ -51,14 +51,18 @@ class AnimationMixin:
     # Victory animation
     # --------------------------------------------------
 
-    def start_victory_animation(self):
+    def start_victory_animation(self, foundations=None, foundation_rects=None):
+        if foundations is None:
+            foundations = self.foundations
+        if foundation_rects is None:
+            foundation_rects = self.foundation_rects
         animated_cards = []
 
         # Work from the four completed foundations.
         for foundation_index, foundation in enumerate(
-                self.foundations
+                foundations
         ):
-            foundation_rect = self.foundation_rects[
+            foundation_rect = foundation_rects[
                 foundation_index
             ]
 

@@ -106,6 +106,7 @@ class HeadToHeadRace:
         self.npc_progress_cards = 0
         self.winner = None
         self.reward_claimed = False
+        self.duel_id = None
         self.finished_ms = None
         self.paused_at_ms = None
 

@@ -1,4 +1,5 @@
 """Faro table screen (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.casino.faro_ui import ACTION_BET_RANK_PREFIX as FARO_ACTION_BET_RANK_PREFIX
 from solitaireplus.games.casino.faro_ui import ACTION_CHIP_10 as FARO_ACTION_CHIP_10
 from solitaireplus.games.casino.faro_ui import ACTION_CHIP_100 as FARO_ACTION_CHIP_100
@@ -43,10 +44,14 @@ def start_faro_session():
 def claim_faro_session_result():
 
     if faro_game.reward_claimed:
+        correspondence.observe_cash(state)
         state.career_cash = faro_game.cash_out()
+        correspondence.observe_cash(state, 'Faro')
         return state.faro_session_net
 
+    correspondence.observe_cash(state)
     state.career_cash = faro_game.cash_out()
+    correspondence.observe_cash(state, 'Faro')
     state.faro_session_net = faro_game.get_session_net()
 
     # Only stakes a dealt turn settled count as really playing (B33): chips placed

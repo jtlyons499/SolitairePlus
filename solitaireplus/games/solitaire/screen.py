@@ -4,6 +4,7 @@ from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from solitaireplus.games.solitaire.restart import RestartPrompt
 from solitaireplus.games.solitaire.head_to_head_ui import draw_head_to_head_hud
 import pygame
+from solitaireplus.games.solitaire import variant_screen
 from solitaireplus.app import state
 from solitaireplus.app import state_names
 from solitaireplus.app.lazy import lazy
@@ -710,6 +711,9 @@ def instant_win_round():
     (Phase 10) calls this.
     """
 
+    if variant_screen.active(table.game) and table.game.round_won:
+        return
+
     table.game.round_won = True
 
     table.game.round_summary = {
@@ -727,12 +731,27 @@ def instant_win_round():
         "celebration_1"
     )
 
+    if variant_screen.active(table.game):
+        # Use the variant deck and foundation positions for the shared cascade.
+        table.game.round_summary.update({
+            "variant": table.game.variant_board.variant,
+            "difficulty": "normal",
+            "challenge_id": None,
+            "reward_multiplier": 1.0,
+            "stock_passes": 1,
+        })
+        variant_screen.start_victory(table.game, debug=True)
+        return
+
     table.game.start_debug_victory_animation()
 
 
 def handle_event(event):
     """Old main-loop event branch for STATE_PLAYING."""
 
+    if variant_screen.active(table.game):
+        variant_screen.handle_event(event)
+        return
     if solitaire_restart_prompt.open:
         solitaire_restart_prompt.event(event, state.game_mouse_pos, table.game, sounds.audio)
         return
@@ -970,6 +989,9 @@ def handle_event(event):
 def draw():
     """Old draw-chain branch for STATE_PLAYING."""
 
+    if variant_screen.active(table.game):
+        variant_screen.draw()
+        return
     table.game.update_auto_solve()
 
     table.game.draw()
@@ -1068,6 +1090,7 @@ def update_solitaire_round():
 
             leveling.process_achievement_event(
                 "solitaire_win",
+                variant=state.round_recap_data.get("variant", "classic"),
                 moves=state.round_recap_data.get("moves", 0),
                 elapsed_seconds=state.round_recap_data.get("elapsed_seconds", 0),
                 challenge_id=(

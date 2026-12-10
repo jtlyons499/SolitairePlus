@@ -993,6 +993,10 @@ def handle_event(event):
 
                 if state.options_return_state == state_names.STATE_CAREER_HUB:
                     career_saving.save_career_from_hub()
+                elif state.options_return_state == state_names.STATE_PLAYING:
+                    from solitaireplus.games.solitaire import variant_screen
+                    if variant_screen.active():
+                        variant_screen.resume_round(variant_screen.table.game, pygame.time.get_ticks())
                 state.current_state = state.options_return_state
 
     # ==================================================

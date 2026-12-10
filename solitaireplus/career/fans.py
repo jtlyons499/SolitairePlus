@@ -19,6 +19,13 @@ def clamp_fans(value):
     return max(0, min(MAX_FANS, value))
 
 
+def clamp_player_fans(value):
+    try:
+        return max(0, int(round(value)))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
 def normalize_fan_trend(history, limit=24):
     cleaned = []
     if not isinstance(history, (list, tuple)):

@@ -1,6 +1,6 @@
 """Shared helpers for unlockable cosmetics awarded outside normal progression."""
 from solitaireplus.app import state
-from solitaireplus.app.settings import FELTS, MENU_BACKGROUNDS, TITLES
+from solitaireplus.app.settings import FELTS, MENU_BACKGROUNDS, TITLES, LEVEL_CURSOR_IDS
 from solitaireplus.career.case_opening import ITEMS as CASE_ITEMS
 from solitaireplus.games.arcade.support import ARCADE_PRIZE_CATALOG
 
@@ -57,7 +57,7 @@ def reward_owned(cosmetic_type, asset_id, backgrounds, felts, titles, cursors):
 
 
 # Cursor cosmetics that are rewards (cases, Prize Counter); filled by register_reward_cosmetics().
-REWARD_CURSOR_IDS = set()
+REWARD_CURSOR_IDS = set(LEVEL_CURSOR_IDS)
 
 
 def register_reward_cosmetics():

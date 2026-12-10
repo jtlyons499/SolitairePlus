@@ -78,12 +78,12 @@ def normalize_rating_bundle(bundle, legacy_rating=1000):
     return _finish_bundle(ratings)
 
 
-def reward_scale(rating):
+def reward_scale(rating, category=None):
     steps = max(0, int((float(rating) - 1000) // 100))
-    return max(.10, 1.0 - .005 * steps)
+    return max(.10, 1.0 - (.0075 if category == "strategy" else .005) * steps)
 
 
-def apply_rating_change(ratings, game_key, amount, *, scale_rewards=True):
+def apply_rating_change(ratings, game_key, amount, *, scale_rewards=True, legacy_scaling=False):
     category = GAME_CATEGORIES.get(game_key, game_key if game_key in CATEGORY_KEYS else None)
     if category is None:
         raise ValueError(f"{game_key!r} is not rated")
@@ -91,7 +91,7 @@ def apply_rating_change(ratings, game_key, amount, *, scale_rewards=True):
     before = normalized[category]
     amount = float(amount)
     if amount > 0 and scale_rewards:
-        amount *= reward_scale(before)
+        amount *= reward_scale(before, None if legacy_scaling else category)
     normalized[category] = _rating(float(before) + amount)
     _finish_bundle(normalized)
     ratings.clear()
@@ -144,7 +144,7 @@ def simulate_npc_rating_month(state, npc, star=False, rng=None):
     low, high = (-25, 55) if star else limits.get(npc.get("skill_tier"), (-55, 55))
     state["last_changes"] = dict.fromkeys(RATING_KEYS, 0)
     for key in rng.sample(list(CATEGORY_KEYS), rng.randint(1, 3)):
-        state["last_changes"][key] = apply_rating_change(state["ratings"], key, rng.randint(low, high))
+        state["last_changes"][key] = apply_rating_change(state["ratings"], key, rng.randint(low, high), legacy_scaling=True)
     state["rating"] = state["ratings"]["overall"]
     state["last_change"] = state["rating"] - before
     state["last_changes"]["overall"] = state["last_change"]

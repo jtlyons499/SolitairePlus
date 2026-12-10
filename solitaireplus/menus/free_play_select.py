@@ -37,21 +37,10 @@ career_saving = lazy("solitaireplus.career.career_saving")
 from solitaireplus.games.silver_spring_rpg.menu_panel import panel as rpg_panel
 
 FREE_PLAY_GAME_IDS = (
-    "silver_spring_rpg",
-    "cryptid_creatures",
-    "solitaire",
-    "score_four",
-    "dead_mans_hand",
-    "bango",
-    "blackjack",
-    "roulette",
-    "horse_races",
-    "texas_holdem",
-    "five_card_draw",
-    "seven_card_stud",
-    "faro",
-    "five_o_poker",
-    "blind_mans_bluff",
+    "solitaire", "yukon", "stalactites",
+    "texas_holdem", "five_card_draw", "seven_card_stud",
+    "score_four", "blackjack", "roulette",
+    "silver_spring_rpg", "dead_mans_hand", "cryptid_creatures",
 )
 
 free_play_game_rects = {}
@@ -117,7 +106,9 @@ def start_free_play_game(game_id):
     )
     begin_free_play_sandbox(use_cash=cash_game)
 
-    if game_id == "solitaire":
+    if game_id in ("solitaire", "yukon", "stalactites"):
+        from solitaireplus.menus import difficulty_screen
+        difficulty_screen.choose("classic" if game_id == "solitaire" else game_id)
         table.game.clear_challenge()
         state.current_state = state_names.STATE_DIFFICULTY
         return True
@@ -223,7 +214,7 @@ def draw_free_play_select():
     )
 
     subtitle = fonts.difficulty_detail_font.render(
-        "Choose any unlocked game. Free Play does not change Career cash, ratings, or fans.",
+        "Choose any game. Free Play does not change Career cash, ratings, or fans.",
         True, (220, 225, 230)
     )
     window.game_surface.blit(
@@ -232,7 +223,7 @@ def draw_free_play_select():
 
     for game_id in FREE_PLAY_GAME_IDS:
         rect = free_play_game_rects[game_id]
-        unlocked = (game_id in ("solitaire", "dead_mans_hand", "silver_spring_rpg") or leveling.is_game_unlocked(game_id))
+        unlocked = True
         hovered = (
             unlocked
             and state.game_mouse_pos is not None
@@ -251,8 +242,7 @@ def draw_free_play_select():
         )
 
         label = "Dead Man's Hand" if game_id == "dead_mans_hand" else night.FREE_PLAY_GAME_NAMES.get(game_id, game_id)
-        if game_id == "silver_spring_rpg":
-            label = "Silver Spring RPG"
+        label = {"solitaire": "Klondike Solitaire", "yukon": "Yukon Solitaire", "stalactites": "Stalactites Solitaire", "silver_spring_rpg": "Silver Spring RPG"}.get(game_id, label)
         label_surface = fonts.option_label_font.render(
             label, True, (255, 255, 255)
         )
@@ -296,8 +286,6 @@ def handle_event(event):
             for game_id, free_rect in free_play_game_rects.items():
                 if not free_rect.collidepoint(state.game_mouse_pos):
                     continue
-                if game_id not in ("solitaire", "dead_mans_hand", "silver_spring_rpg") and not leveling.is_game_unlocked(game_id):
-                    break
                 sounds.audio.play_sound("button_click")
                 start_free_play_game(game_id)
                 break

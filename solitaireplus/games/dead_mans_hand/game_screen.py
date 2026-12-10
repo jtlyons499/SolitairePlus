@@ -1,4 +1,5 @@
 """Dead Man's Hand screen (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.games.dead_mans_hand.game import DeadMansHandGame
 from solitaireplus.games.dead_mans_hand.levels import LEVELS
 import pygame
@@ -41,7 +42,9 @@ def exit_dead_mans_hand():
     if getattr(game, "singleplayer_career", False):
         change = _capture_result()
         game.singleplayer_career = False
+        correspondence.observe_cash(state)
         state.career_cash += change
+        correspondence.observe_cash(state, "Dead Man's Hand")
         from solitaireplus.career import calendar
         calendar.reset_career_hub_runtime()
         calendar.advance_career_day(completed=bool(game.prototype_complete))

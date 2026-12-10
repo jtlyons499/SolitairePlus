@@ -24,6 +24,15 @@ This application has been verified Stuxnet free since September 2026.
 - [Latest release](https://github.com/jtlyons499/SolitairePlus/releases/latest)
 - [Full changelog](CHANGELOG.md)
 
+### Career, Correspondence & Prestige (next release)
+
+- **Solitaire:** Classic, Yukon and Stalactites, available in Career and Free Play.
+- **Prestige:** Reach Level 50, 4,000 Global Rating and 1,000,000 fans simultaneously to permanently qualify for a new progression cycle with additional lifestyle and cosmetic unlocks.
+- **Career inbox:** Read monthly standings, financial statements, NPC messages and private duel invitations.
+- **Private duels:** Challenge NPCs in five supported games for cash stakes without affecting rated progression. Leaving an accepted duel forfeits the stake.
+- **NPC economy:** Rivals have individual game preferences, persistent duel wallets and recurring income.
+- **Customization:** New progression cosmetics and editable correspondence via `data/email_templates.json` (source or packaged data folder). See [email customization](docs/EMAIL_TEMPLATES.md).
+
 ### Beyond the Cards
 
 - **Silver Spring RPG:** A standalone role-playing adventure with five character classes, quests, followers and tactical combat. Available in Free Play and through AceGames in Career mode.

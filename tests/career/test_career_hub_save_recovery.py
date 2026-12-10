@@ -75,6 +75,15 @@ class CareerHubSaveRecoveryTests(unittest.TestCase):
         # Other callers still get the existing locked-save toast.
         self.assertEqual(self.controls.message, LOCKED_TOAST)
 
+    def test_transaction_accepts_recovery_but_not_guest(self):
+        with patch.object(career_saving, "save_profile", return_value=False):
+            self.assertTrue(career_saving.auto_save_career(accept_recovery=True))
+            self.assertTrue(career_saving.save_duel_progress())
+            state.guest_mode=True
+            self.assertFalse(career_saving.auto_save_career(accept_recovery=True))
+    def test_duel_save_failure_does_not_raise(self):
+        with patch.object(career_saving, "save_profile", side_effect=OSError("disk")):
+            self.assertFalse(career_saving.save_duel_progress())
     def test_auto_save_career_still_raises_os_errors(self):
         with patch.object(career_saving, "save_profile", side_effect=OSError("disk")):
             with self.assertRaises(OSError):

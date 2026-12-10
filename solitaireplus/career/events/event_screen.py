@@ -6,7 +6,6 @@ from solitaireplus.career.events.autographs import AutographEvent
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from solitaireplus.app.settings import DEFAULT_DIFFICULTY
 from solitaireplus.games.solitaire.head_to_head import HeadToHeadRace
-from solitaireplus.career.fans import MAX_FANS
 from solitaireplus.career.events.press_interview import answer_outcome
 from solitaireplus.games.solitaire.head_to_head_ui import draw_head_to_head_selection
 from solitaireplus.career.fans import fan_change_from_autograph_accuracy
@@ -155,7 +154,7 @@ def handle_press_interview_answer(answer_index):
         state.career_event_summary_lines = [
             f"Media reception: {temperature}",
             f"Fan change: {signed}",
-            f"Total Fans: {state.career_fans:,} / {MAX_FANS:,}",
+            f"Total Fans: {state.career_fans:,}",
         ]
         state.current_state = state_names.STATE_CAREER_EVENT_SUMMARY
 
@@ -192,7 +191,7 @@ def handle_sign_autograph_submit():
         state.career_event_summary_lines = [
             f"Average tracing accuracy: {average:.0f}%",
             f"Fan change: {signed}",
-            f"Total Fans: {state.career_fans:,} / {MAX_FANS:,}",
+            f"Total Fans: {state.career_fans:,}",
         ]
         state.current_state = state_names.STATE_CAREER_EVENT_SUMMARY
 
@@ -213,7 +212,7 @@ def begin_selected_head_to_head_race():
         ]
     )
 
-    ratings = opponent.get("ratings") or {}
+    ratings = opponent.get("ratings") or opponent.get("career_ratings") or {}
     opponent["race_rating"] = ratings.get(
         "solitaire",
         opponent.get("rating", 1000)

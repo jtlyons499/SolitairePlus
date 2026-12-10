@@ -6,10 +6,10 @@ from functools import lru_cache
 from itertools import combinations_with_replacement
 
 DIFFICULTIES = {
-    'easy': ('Easy', 'Fastest solved puzzles with numbers 1–10.', 30),
-    'standard': ('Standard', 'All solvable puzzles using numbers 1–10.', 50),
-    'difficult': ('Difficult', 'Slower half of ranked puzzles; J, Q and K included.', 70),
-    'extreme': ('Extreme', 'The 300 slowest ranked puzzles; J, Q and K included.', 90),
+    'easy': ('Easy', 'Fastest solved puzzles with numbers 1–10.', 20),
+    'standard': ('Standard', 'All solvable puzzles using numbers 1–10.', 40),
+    'difficult': ('Difficult', 'Slower half of ranked puzzles; J, Q and K included.', 60),
+    'extreme': ('Extreme', 'The 300 slowest ranked puzzles; J, Q and K included.', 100),
 }
 
 @lru_cache(maxsize=1)

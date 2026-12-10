@@ -1,6 +1,7 @@
 """Score Four screens: mode select, opponent select and the table (moved out of legacy.py)."""
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from solitaireplus.games.cards.score_four import ScoreFourGame
+from solitaireplus.games.cards.score_four_difficulty import DIFFICULTIES
 from solitaireplus.career import career_rewards
 from solitaireplus.profile import achievements
 from solitaireplus.career import career_saving
@@ -374,7 +375,7 @@ def settle_score_four_session_result():
             score_four_game.timed_new_record = achievements.record_score_four_time(
                 state.achievement_state, score_four_game.difficulty,
                 score_four_game.timed_seconds(), score_four_game.timed_assisted)
-        rating_change = career_rewards.award_career_rating('score_four', {'easy': 30, 'standard': 50, 'difficult': 70, 'extreme': 90}[score_four_game.difficulty])
+        rating_change = career_rewards.award_career_rating('score_four', DIFFICULTIES[score_four_game.difficulty][2])
         if state.current_game_mode == 'career':
             record_result(state.career_rating_results, 'score_four', 1.0, rating_change)
         career_rewards.award_fans_for_rating_win(rating_change, 'Score-Four completion')
@@ -385,6 +386,13 @@ def settle_score_four_session_result():
         state.career_event_has_activity = True
     elif score_four_game.mode == "competitive" and score_four_game.match_complete:
         player_won_match = score_four_game.match_winner == 'player'
+        if getattr(score_four_game, 'duel_id', None):
+            from solitaireplus.career import duels
+            duels.settle(state, score_four_game.duel_id, state.score_four_opponent_npc, 'won' if player_won_match else 'lost')
+            score_four_game.reward_claimed = True
+            score_four_game.last_rating_change = 0
+            career_saving.save_duel_progress()
+            return
         rating_change = career_rewards.rate_competitive_game('score_four', state.score_four_opponent_npc, player_won_match)
         if player_won_match:
             career_rewards.award_fans_for_rating_win(rating_change, 'Competitive Score-Four win')
@@ -663,6 +671,7 @@ def loop_event_score_four(event):
 
                 )
 
+
                 if state.current_game_mode == "free":
                     free_play_select.finish_free_play_sandbox()
                     if score_four_game.timed_new_record:
@@ -694,6 +703,11 @@ def loop_event_score_four(event):
                 sounds.audio.play_sound(
                     "button_click"
                 )
+
+                if getattr(score_four_game, 'duel_id', None):
+                    score_four_game.duel_id = None
+                    state.current_state = state_names.STATE_CAREER_HUB
+                    return
 
                 if state.current_game_mode == "free":
                     free_play_select.finish_free_play_sandbox()
@@ -802,6 +816,14 @@ def loop_event_score_four(event):
             elif score_four_exit_rect.collidepoint(
                     state.menu_mouse_pos
             ):
+
+                if getattr(score_four_game, 'duel_id', None):
+                    from solitaireplus.career import duels
+                    duels.settle(state, score_four_game.duel_id, state.score_four_opponent_npc, 'forfeit')
+                    score_four_game.duel_id = None
+                    career_saving.save_duel_progress()
+                    state.current_state = state_names.STATE_CAREER_HUB
+                    return
 
                 if state.current_game_mode == "free":
                     free_play_select.finish_free_play_sandbox()

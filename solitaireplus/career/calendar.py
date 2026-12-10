@@ -1,4 +1,5 @@
 """The career calendar: days, weeks, the schedule and moving to the next day (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 import random
 from solitaireplus.career import dmh_schedule
 from solitaireplus.career.alien_night import refresh_adventure_schedule
@@ -20,6 +21,15 @@ CAREER_WEEKDAY_NAMES = [
     "Thursday",
     "Friday",
 ]
+
+
+def completed_days_for_month(history, year, month):
+    """Index a month once, preserving the first historical entry for each day."""
+    result = {}
+    for item in history:
+        if item.get("year") == year and item.get("month") == month:
+            result.setdefault(item.get("day"), item)
+    return result
 
 
 def get_career_work_activity_name(rng=None):
@@ -102,6 +112,8 @@ def advance_career_day(
         state.career_current_schedule
     )
     ):
+        old_year, old_month = state.career_year, state.career_month
+        correspondence.set_baseline(state, leaderboard_engine.get_npc_leaderboard_snapshot())
         state.career_month += 1
 
         if state.career_month > 12:
@@ -114,6 +126,7 @@ def advance_career_day(
         # Update the competitive world
         # once per new Career month.
         leaderboard_engine.update_career_leaderboard_ratings()
+        correspondence.monthly(state, leaderboard_engine.get_npc_leaderboard_snapshot(), old_year, old_month, leaderboard_engine.CAREER_LEADERBOARD_PLAYERS)
         news_screen.maybe_add_monthly_flavor_news()
 
         state.career_current_schedule = (

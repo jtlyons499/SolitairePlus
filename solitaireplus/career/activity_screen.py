@@ -1,4 +1,5 @@
 """Career story activities screen (Bigfoot / Alien nights) (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.career.alien_night import STORY as ALIEN_STORY
 from solitaireplus.career.activities_ui import CareerActivityScreen
 from solitaireplus.career.activities import choose_option, night_is_valid
@@ -50,7 +51,9 @@ def handle_career_activity(action):
         story = state.career_alien_story if alien else state.career_bigfoot_story
         receipt = choose_option(story, activity, action[1], state.career_cash, data=ALIEN_STORY if alien else None)
         if receipt is not None:
+            correspondence.observe_cash(state)
             state.career_cash += receipt["cash"]
+            correspondence.observe_cash(state, 'Story activities')
             activity["fan_change"] = career_rewards.award_career_fans(receipt["fans"], "Alien Night" if alien else "Bigfoot Night") if receipt["fans"] else 0
             reconcile_story_cosmetics(story, state.unlocked_menu_backgrounds, state.unlocked_felts, state.unlocked_titles, data=ALIEN_STORY if alien else None)
             refresh_adventure_schedule(state.career_current_schedule, state.career_bigfoot_story, state.career_alien_story, state.career_day_of_month)

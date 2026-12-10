@@ -28,6 +28,10 @@ def get_unlock_asset_data(
 ):
     if unlock_type == 'cryptid_pack':
         return ({'name':f'{asset_id} Creature Card Packs'},None,'Cryptid Creatures')
+    if unlock_type == "cursor":
+        from solitaireplus.ui import cursors
+        return (cursors.cursor_cosmetics.get(asset_id, {"name": asset_id.replace("_", " ").title()}),
+                cursors.cursor_preview_surfaces.get(asset_id), "Cursor")
     if unlock_type == "background":
         return (
             MENU_BACKGROUNDS[asset_id],

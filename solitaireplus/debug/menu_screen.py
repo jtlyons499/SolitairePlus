@@ -1,4 +1,5 @@
 """The F10 debug menu screen (moved out of legacy.py)."""
+from solitaireplus.career import correspondence
 from solitaireplus.debug.menu import ACTION_ACE_INVADERS
 from solitaireplus.debug.menu import ACTION_ACHIEVEMENT_TEST
 from solitaireplus.debug.menu import ACTION_ADD_CASH
@@ -29,9 +30,9 @@ from solitaireplus.debug.menu import ACTION_FIVE_O_POKER
 from solitaireplus.debug.menu import ACTION_HEAD_TO_HEAD
 from solitaireplus.debug.menu import ACTION_HORSE_RACES
 from solitaireplus.debug.menu import ACTION_KING_PONG
-from solitaireplus.debug.menu import ACTION_LEVEL_10
-from solitaireplus.debug.menu import ACTION_LEVEL_3
-from solitaireplus.debug.menu import ACTION_LEVEL_6
+from solitaireplus.debug.menu import ACTION_ADD_FANS
+from solitaireplus.debug.menu import ACTION_ADD_LEVEL
+from solitaireplus.debug.menu import ACTION_ADD_TEN_LEVELS
 from solitaireplus.debug.menu import ACTION_LEVEL_MAX
 from solitaireplus.debug.menu import ACTION_NEW_CAREER_MONTH
 from solitaireplus.debug.menu import ACTION_POKER_NIGHT
@@ -132,6 +133,19 @@ def handle_event(event):
         # ==========================================
         # Career / event navigation
         # ==========================================
+
+        elif debug_action == "generate_duel_invitation":
+            from solitaireplus.career import duels
+            import solitaireplus.career.career_saving as career_saving
+            from solitaireplus.npc.manager import NPCS
+            if (state.debug_previous_state != state_names.STATE_CAREER_HUB
+                    or state.guest_mode or state.current_profile_slot is None):
+                show_debug_message("Open F10 from a saved career hub.")
+            elif duels.debug_invite(state,NPCS,game=duels.debug_game(pygame.key.get_mods(), pygame.KMOD_SHIFT, pygame.KMOD_CTRL, pygame.KMOD_ALT)):
+                career_saving.auto_save_career()
+                show_debug_message("Duel invitation delivered to your email.")
+            else:
+                show_debug_message("No eligible opponent or insufficient cash.")
 
         elif debug_action == ACTION_CAREER_HUB:
             sounds.audio.play_sound("button_click")
@@ -313,7 +327,9 @@ def handle_event(event):
 
         elif debug_action == ACTION_ADD_CASH:
             sounds.audio.play_sound("button_click")
+            correspondence.observe_cash(state)
             state.career_cash += 5000
+            correspondence.observe_cash(state, 'Debug adjustments')
             if state.debug_previous_state == state_names.STATE_FARO and not faro_screen.faro_game.cashed_out:
                 faro_screen.faro_game.cash += 5000
                 faro_screen.faro_game.starting_cash += 5000
@@ -332,7 +348,9 @@ def handle_event(event):
 
         elif debug_action == ACTION_ZERO_CASH:
             sounds.audio.play_sound("button_click")
+            correspondence.observe_cash(state)
             state.career_cash = 0
+            correspondence.observe_cash(state, 'Debug adjustments')
             print("Cash:", state.career_cash)
 
         elif debug_action == ACTION_ADD_RATING:
@@ -350,20 +368,24 @@ def handle_event(event):
             leveling.add_player_xp(1000)
             print("XP:", state.player_xp, "Level:", state.player_level)
 
-        elif debug_action == ACTION_LEVEL_3:
+        elif debug_action == ACTION_ADD_LEVEL:
             sounds.audio.play_sound("button_click")
-            actions.debug_set_player_level(3)
+            actions.debug_add_levels(1)
             print("Level:", state.player_level)
 
-        elif debug_action == ACTION_LEVEL_6:
+        elif debug_action == ACTION_ADD_TEN_LEVELS:
             sounds.audio.play_sound("button_click")
-            actions.debug_set_player_level(6)
+            actions.debug_add_levels(10)
             print("Level:", state.player_level)
 
-        elif debug_action == ACTION_LEVEL_10:
+        elif debug_action == ACTION_ADD_FANS:
             sounds.audio.play_sound("button_click")
-            actions.debug_set_player_level(10)
-            print("Level:", state.player_level)
+            if getattr(state, "free_play_snapshot", None) is None and state.current_game_mode in ("career", "head_to_head"):
+                from solitaireplus.career import career_rewards
+                career_rewards.award_career_fans(100_000, "Debug fan grant")
+                show_debug_message(f"Fans: {state.career_fans:,}")
+            else:
+                show_debug_message("Open Career to add fans.")
 
         elif debug_action == ACTION_LEVEL_MAX:
             sounds.audio.play_sound("button_click")
