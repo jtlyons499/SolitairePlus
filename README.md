@@ -24,7 +24,7 @@ This application has been verified Stuxnet free since September 2026.
 - [Latest release](https://github.com/jtlyons499/SolitairePlus/releases/latest)
 - [Full changelog](CHANGELOG.md)
 
-### Career, Correspondence & Prestige (next release)
+### Career, Correspondence & Prestige
 
 - **Solitaire:** Classic, Yukon and Stalactites, available in Career and Free Play.
 - **Prestige:** Reach Level 50, 4,000 Global Rating and 1,000,000 fans simultaneously to permanently qualify for a new progression cycle with additional lifestyle and cosmetic unlocks.
