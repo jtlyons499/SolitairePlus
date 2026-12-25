@@ -12,11 +12,11 @@ buttons = lazy("solitaireplus.ui.buttons")
 
 
 # ==================================================
-# HELP MENU
+# RESOURCES MENU
 # ==================================================
 
 help_expanded_categories = {
-    "solitaire": True,
+    "solitaire": False,
     "poker": False,
     "casual_cards": False,
     "score_four": False,
@@ -26,7 +26,30 @@ help_expanded_categories = {
     "niche_games": False,
     "career": False,
     "credits": False,
+    "debug": False
 }
+
+import sys
+import subprocess
+from solitaireplus.app import paths
+custom_npc_process = None
+custom_npc_error = ""
+
+def launch_custom_npcs():
+    global custom_npc_process, custom_npc_error
+    if getattr(sys, "frozen", False):
+        custom_npc_error = "NPC Editor is available in source builds only."
+        return
+    if custom_npc_process is not None and custom_npc_process.poll() is None:
+        return
+    try:
+        custom_npc_process = subprocess.Popen([sys.executable, "-m", "tools.player_npc_creator"], cwd=str(paths.root()))
+        custom_npc_error = ""
+    except OSError:
+        custom_npc_error = "Could not open Custom NPC Creator."
+
+
+
 
 help_category_rects = {}
 help_page_rects = {}
@@ -293,7 +316,7 @@ def draw_how_to_play():
     help_page_rects.clear()
 
     panels.draw_submenu_title(
-        "HELP",
+        "RESOURCES",
         y=60,
         width=300
     )
@@ -340,18 +363,22 @@ def draw_how_to_play():
 
             expanded = help_expanded_categories.get(category_id, False)
             arrow = "-" if expanded else "+"
+            direct = category_id in ("credits",)
+            label = category_data["name"]
             buttons.draw_menu_button(
                 category_rect,
-                f"{arrow}  {category_data['name']}",
+                label,
                 state.game_mouse_pos,
-                font=fonts.difficulty_detail_font
+                selected=direct and state.help_current_page == category_data["pages"][0][0],
+                font=fonts.difficulty_detail_font,
+                left_padding=14, prefix="" if direct else arrow
             )
 
         expanded = help_expanded_categories.get(category_id, False)
         current_y += 52
         unscrolled_y += 52
 
-        if expanded:
+        if expanded and category_id not in ("credits",):
             for page_id, page_name in category_data["pages"]:
                 page_rect = pygame.Rect(
                     nav_panel.x + 35,
@@ -367,7 +394,7 @@ def draw_how_to_play():
                         page_name,
                         state.game_mouse_pos,
                         selected=(state.help_current_page == page_id),
-                        font=fonts.difficulty_detail_font
+                        font=fonts.difficulty_detail_font, left_padding=24
                     )
 
                 current_y += 42
@@ -606,6 +633,10 @@ def draw_how_to_play():
     if state.help_current_page == "solitaire_basics":
         draw_solitaire_help_diagram(content_rect)
 
+    if custom_npc_error:
+        message = fonts.ui_small_font.render(custom_npc_error, True, (255, 180, 140))
+        window.game_surface.blit(message, message.get_rect(center=(1000, 715)))
+
     buttons.draw_menu_button(
         how_to_play_back_rect,
         "Return",
@@ -648,6 +679,12 @@ def handle_event(event):
             if category_rect.collidepoint(state.game_mouse_pos):
                 sounds.audio.play_sound("button_click")
 
+                if category_id in ("credits",):
+                    state.help_current_page = help_content.HELP_NAVIGATION[category_id]["pages"][0][0]
+                    state.help_content_scroll = 0
+                    click_handled = True
+                    break
+
                 was_expanded = help_expanded_categories.get(
                     category_id,
                     False
@@ -666,6 +703,10 @@ def handle_event(event):
             for page_id, page_rect in help_page_rects.items():
                 if page_rect.collidepoint(state.game_mouse_pos):
                     sounds.audio.play_sound("button_click")
+                    if page_id == "launch_npc_editor":
+                        launch_custom_npcs()
+                        click_handled = True
+                        break
                     state.help_current_page = page_id
                     state.help_content_scroll = 0
                     click_handled = True
@@ -683,3 +724,5 @@ def draw():
     """Old draw-chain branch for STATE_HOW_TO_PLAY."""
 
     draw_how_to_play()
+
+# Batch 12.0.2

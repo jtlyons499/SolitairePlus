@@ -4,6 +4,7 @@ get_npc_portrait_surface(npc, size): the NPC's portrait image at that size (its 
 loaded once per size, else composed from the artist's layers). draw_npc_portrait(npc, rect,
 style_id): a framed portrait on the game surface, in a table's style (NPC_PORTRAIT_STYLES).
 """
+from solitaireplus.ui.artwork import quality, scale_artwork
 import pygame
 
 from solitaireplus.app import window
@@ -42,12 +43,12 @@ def draw_npc_portrait(npc, rect, style_id):
 def get_npc_portrait_surface(npc, size):
     portrait_path = npc.get("portrait")
     if portrait_path:
-        cache_key = (portrait_path, size)
+        cache_key = (portrait_path, size, quality())
         if cache_key in npc_icon_cache:
             return npc_icon_cache[cache_key]
         try:
             image = pygame.image.load(portrait_path).convert_alpha()
-            image = pygame.transform.smoothscale(image, (size, size))
+            image = scale_artwork(image, (size, size))
             npc_icon_cache[cache_key] = image
             return image
         except (pygame.error, FileNotFoundError):

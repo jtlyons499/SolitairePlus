@@ -25,7 +25,7 @@ OLD_HOTSPOT = pygame.Rect(500, 175, 300, 55)
 
 HUB_RECT_NAMES = (
     "career_jobs_rect", "career_real_estate_rect", "career_leaderboards_rect", "career_news_rect",
-    "career_back_rect", "career_fast_skip_yes_rect", "career_fast_skip_no_rect",
+    "career_back_rect",
 )
 
 
@@ -195,18 +195,21 @@ class CareerHubHotspotTests(unittest.TestCase):
         self.assertEqual(self.env["current_state"], state_names.STATE_CAREER_HUB)
         self.assertEqual(self.sounds, ["button_click"])
 
-    def test_toolbar_and_skip_confirmation_still_work(self):
+    def test_toolbar_and_one_click_fast_skip_still_work(self):
         self.click(self.controls.toolbar_rects["options"].center)
         self.assertEqual(self.env["current_state"], state_names.STATE_OPTIONS)
         self.assertEqual(self.env["options_return_state"], state_names.STATE_CAREER_HUB)
 
         self.env["current_state"] = state_names.STATE_CAREER_HUB
         self.controls.future_days = {9}
-        self.controls.confirm_skip_day = 9
-        self.click(self.rects["career_fast_skip_yes_rect"].center)
-        self.assertIn(("skip_to_selected_career_day", ()), self.calls)
+        shortcut = pygame.Rect(800, 260, 24, 20)
+        self.controls.register_fast_skip(9, shortcut)
+        self.calls.clear()
+        self.sounds.clear()
+        self.click(shortcut.center)
+        self.assertEqual(self.calls, [("skip_to_selected_career_day", ())])
         self.assertEqual(self.controls.selected_day, 9)
-        self.assertIsNone(self.controls.confirm_skip_day)
+        self.assertEqual(self.sounds, ["button_click"])
 
 
 if __name__ == "__main__":

@@ -1,4 +1,6 @@
 """Calculator-inspired Score-Four screens at the game's 1366×768 canvas."""
+from solitaireplus.games.poker.card_art import poker_card_fronts
+from solitaireplus.ui.artwork import cached_artwork
 from solitaireplus.app import paths
 from pathlib import Path
 import time
@@ -98,7 +100,7 @@ def logo(surface, center=(683, 63), size=(390, 104)):
         text(surface, 'SCORE-FOUR', center, 48, center=True)
     else:
         ratio = min(size[0]/image.get_width(), size[1]/image.get_height())
-        image = pygame.transform.smoothscale(image, (int(image.get_width()*ratio), int(image.get_height()*ratio)))
+        image = cached_artwork(image, (int(image.get_width()*ratio), int(image.get_height()*ratio)))
         surface.blit(image, image.get_rect(center=center))
 
 def layout_button(surface, game, mouse):
@@ -164,10 +166,7 @@ def background(surface):
         except (OSError, pygame.error): _BACKGROUND[path] = None
     source = _BACKGROUND[path]
     if source is not None:
-        key = surface.get_size()
-        if key not in _BACKGROUND:
-            _BACKGROUND[key] = pygame.transform.smoothscale(source, key)
-        surface.blit(_BACKGROUND[key], (0, 0))
+        surface.blit(cached_artwork(source, surface.get_size()), (0, 0))
         return
     surface.fill((8, 15, 29))
     for x in range(0, 1366, 42):
@@ -227,7 +226,8 @@ def draw_score_four_table(surface, game, mouse, namespace):
         text(surface, 'TIMED RUN', (147, 189), 24, MUTED, True)
         text(surface, format_timed_ms(round(game.timed_seconds() * 1000)), (147, 225), 34, CYAN, True)
         text(surface, 'Assisted' if game.timed_assisted else 'Unassisted', (147, 251), 22, WHITE, True)
-    fronts = getattr(namespace.get('game'), 'card_fronts', {})
+    card_game = namespace.get('game')
+    fronts = poker_card_fronts(card_game) if hasattr(card_game, 'card_fronts') else {}
     for index, number in enumerate(game.original_numbers):
         rank = {1: 'A', 11: 'J', 12: 'Q', 13: 'K'}.get(number, str(number))
         suit = getattr(game, 'card_suits', ['Spades', 'Hearts', 'Clubs', 'Diamonds'])[index]

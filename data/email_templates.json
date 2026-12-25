@@ -2,14 +2,14 @@
   "templates": {
     "welcome": [
       {
-        "sender": "AceMail",
+        "sender": "S+Mail",
         "subject": "Welcome to your inbox!",
         "body": "Career messages, duel invitations, and unlock notices will appear here. New messages are marked unread until opened."
       }
     ],
     "prestige": [
       {
-        "sender": "AceMail",
+        "sender": "S+Mail",
         "subject": "Prestige 1 Unlocks",
         "body": "Congratulations on entering Prestige!\n\nCosmetics: Fresh Start background, Next Life felt, The Prestige title.\n\nNew job listings: Influencer, Fashion Model, Socialite, Dictator, Shadow Elite.\n\nNew residence listings: City Highrise, Dutton Ranch, Palais de Versailles, Domus Aurea, Moonbase.\n\nOpen Prestige listings in Jimbo's Job Finder or RealEstate.apt. Prices and rating requirements still apply."
       }
@@ -19,6 +19,11 @@
         "sender": "{npc}",
         "subject": "This isn't over...",
         "body": "Enjoy that {game} result for now. I'm gonna train harder. Next time will be different.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Rematch material",
+        "body": "That {game} result is tilting me. Don't expect the same outcome next time.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
       }
     ],
     "match_win": [
@@ -26,6 +31,11 @@
         "sender": "{npc}",
         "subject": "Good game",
         "body": "You earned that win in {game}. Well played. I'll reach out for a rematch some other time.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Credit where it is due",
+        "body": "You played a strong round of {game}. I'll switch my strats up.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
       }
     ],
     "match_loss_hostile": [
@@ -33,20 +43,35 @@
         "sender": "{npc}",
         "subject": "GG 2 EZ",
         "body": "That {game} match showed us who's #1. Still think you are better than me?\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Better luck next time",
+        "body": "Done bested you at {game}. Maybe review my play and take notes.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
       }
     ],
     "match_loss": [
       {
         "sender": "{npc}",
         "subject": "Until next time",
-        "body": "That {game} worked out well for me. See you next time!\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+        "body": "That {game} worked out pretty well hehe, ezpz. See you next time!\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Thanks for the match",
+        "body": "I enjoyed that round of {game}. Thought I could swing it but oh well, cya around!\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
       }
     ],
     "match_draw": [
       {
         "sender": "{npc}",
         "subject": "Nice draw",
-        "body": "A good ol' tie in {game}. We'll run it back another day.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+        "body": "Guess we're an even match at {game}. We'll run it back another day.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Nothing settled",
+        "body": "A draw in {game}. Next time we'll figure out who's the real powerhouse.\n\nOur record (your results): {wins} wins, {losses} losses, {draws} draws."
       }
     ],
     "match_forfeit": [
@@ -72,7 +97,7 @@
     ],
     "notice_fans": [
       {
-        "sender": "AceMail",
+        "sender": "S+Mail",
         "subject": "Your fanbase is growing!",
         "body": "{news_body}"
       }
@@ -217,6 +242,26 @@
         "sender": "{npc}",
         "subject": "bruh the Wordle today",
         "body": "I won't give the answer away but it was downright nonsense."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "We gaming soon??",
+        "body": "Long time no see. Would be cool to play some poker or whatever with ya sometime.",
+        "replies": {
+          "friendly": "Sounds like a plan!",
+          "neutral": "Busy now, sorry..",
+          "taunt": "Can you handle it?"
+        }
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Still on da grind",
+        "body": "I've been working all day every day improving my game. #MuscleEmoji bro!",
+        "replies": {
+          "friendly": "Nice, keep going!",
+          "neutral": "Cool.",
+          "taunt": "So you went from trash to mid?"
+        }
       }
     ],
     "monthly_hostile": [
@@ -294,6 +339,26 @@
         "sender": "{npc}",
         "subject": "hi",
         "body": "Nice job sorta managing to try at cards, but know that I always win when it counts."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Enjoy it while it lasts",
+        "body": "You're on a lucky streak, but be careful, you never know when it'll end. We'll see if you're made of something tougher.",
+        "replies": {
+          "friendly": "Haha, I guess we will!",
+          "neutral": "Alright, then.",
+          "taunt": "Enjoy my dust, nerd."
+        }
+      },
+      {
+        "sender": "{npc}",
+        "subject": "My bad Solitaire player detector is going off",
+        "body": "Beeping like crazy when I point it at your email address, that's weird. Jk it's not, u stink!",
+        "replies": {
+          "friendly": "If you say so.",
+          "neutral": "Sure.",
+          "taunt": "I don't think about you."
+        }
       }
     ],
     "spam_1": [
@@ -329,6 +394,11 @@
         "sender": "King High Properties",
         "subject": "Update on reported issues",
         "body": "To the annoying tenant who just HAD to complain about the rats...we are taking action to assist you.\nOur office has petitioned the government for a subsidized pest control employee."
+      },
+      {
+        "sender": "EXPERT HELP FREE",
+        "subject": "RATING INCEASEE NOW OVERNITE",
+        "body": "We are expert teacher who increse ur rating with powerful sophtware! Click link: free-rating.ga/cc-scanner."
       }
     ],
     "spam_6": [
@@ -336,6 +406,11 @@
         "sender": "Einstein Electric Co.",
         "subject": "Monthly lightbulb letter",
         "body": "No new news of noteworthy novelty. Your electricity bill was received."
+      },
+      {
+        "sender": "Businessperson Quarterly",
+        "subject": "Economy Updates! Stocks!",
+        "body": "Every smart business-oriented individual should grow their business by going public. Economy arrows go up, your stock goes up! Business."
       }
     ],
     "spam_7": [
@@ -343,6 +418,11 @@
         "sender": "Einstein Electric Co.",
         "subject": "Your recent energy usage report",
         "body": "Your energy usage was 16% greater this month than the last. For shame."
+      },
+      {
+        "sender": "Cardshark Airlines",
+        "subject": "Discounted flights!",
+        "body": "We have constructed an entire functioning airplane out of cards and poker chips. For just $13, you can be on the first flight. It will just be you, the pilot is an AI  agent."
       }
     ],
     "spam_8": [
@@ -350,6 +430,13 @@
         "sender": "Einstein Electric Co.",
         "subject": "Your recent energy usage report",
         "body": "You used more energy than your average, but thankfully your neighbors were more evil by 3%."
+      }
+    ],
+    "spam_9": [
+      {
+        "sender": "Einstein Electric Co.",
+        "subject": "Your recent energy usage report",
+        "body": "You used no energy this month...are you still with us?"
       }
     ],
     "duel_invite": [
@@ -368,23 +455,59 @@
     ],
     "duel_result_won": [
       {
-        "sender": "AceMail",
+        "sender": "S+Mail",
         "subject": "Duel result",
         "body": "You won the unrated {game} match against {npc}. Net cash: {net:+,} dollars."
       }
     ],
     "duel_result_lost": [
       {
-        "sender": "AceMail",
+        "sender": "S+Mail",
         "subject": "Duel result",
         "body": "You lost the unrated {game} match against {npc}. Net cash: {net:+,} dollars."
       }
     ],
     "duel_result_forfeit": [
       {
-        "sender": "AceMail",
+        "sender": "S+Mail",
         "subject": "Duel result",
         "body": "You forfeited the unrated {game} match against {npc}. Net cash: {net:+,} dollars."
+      }
+    ],
+    "reply_followup_friendly": [
+      {
+        "sender": "{npc}",
+        "subject": "Re: Good to hear from you",
+        "body": "I appreciate that. See you around the tables!"
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Re: Checking in",
+        "body": "Thanks for the reply. Good luck with the rest of your month."
+      }
+    ],
+    "reply_followup_neutral": [
+      {
+        "sender": "{npc}",
+        "subject": "Re: Checking in",
+        "body": "Fair enough. I'll see you around."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Re: Your message",
+        "body": "Understood. Until next time."
+      }
+    ],
+    "reply_followup_taunt": [
+      {
+        "sender": "{npc}",
+        "subject": "Re: Your message",
+        "body": "I'll remember that the next time we meet at the table."
+      },
+      {
+        "sender": "{npc}",
+        "subject": "Re: Checking in",
+        "body": "Very funny. We'll see who gets the last laugh."
       }
     ]
   },

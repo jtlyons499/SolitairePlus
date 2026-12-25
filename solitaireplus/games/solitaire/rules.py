@@ -339,16 +339,13 @@ class Game(
         self.variant_board = None
         deck = create_deck()
 
-        if self.deal_mode == DEAL_MODE_VERIFIED:
-            self.tableau, self.stock = build_verified_deal(
-                deck,
-                draw_count=self.stock_draw_count
-            )
-
-            if self.challenge_id == "all_or_nothing":
-                self.deal_status = "challenge_unverified"
-            else:
-                self.deal_status = "verified"
+        if (self.deal_mode == DEAL_MODE_VERIFIED
+                and self.stock_draw_count == 1
+                and self.challenge_id != "all_or_nothing"
+                and (self.stock_pass_limit is None or self.stock_pass_limit >= 8)):
+            from solitaireplus.games.solitaire.verified_klondike import build_deal
+            self.tableau, self.stock = build_deal(self.stock_pass_limit)
+            self.deal_status = "verified"
 
         else:
             self.tableau = deal_tableau(

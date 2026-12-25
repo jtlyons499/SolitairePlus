@@ -176,7 +176,7 @@ def tournament_decision(decision, context, equity, round_number, hands, stacks, 
     boundary = rivals[cutoff-1]
     gap = own - boundary
     from solitaireplus.career import poker_playoffs
-    maximum = poker_playoffs.hand_limits(round_number)[1]
+    minimum, maximum = poker_playoffs.hand_limits(round_number)
     urgency = max(0., min(1., (hands/maximum-.55)/.45))
     blind = max(1, context.get('minimum_open_bet', 250))
     cushion = max(4*blind, .08*sum(stacks))
@@ -203,5 +203,19 @@ def tournament_decision(decision, context, equity, round_number, hands, stacks, 
                             and 0 <= last_raiser < len(stacks)
                             and stacks[last_raiser] >= boundary and edge > .15):
                 result.update(action='raise' if context.get('current_bet',0) else 'bet', bluff=False)
+    # Cash-out first becomes possible after the minimum hand is completed.
+    # Add a modest, value-oriented push on the three preceding hands only.
+    # This is independent of the existing end-of-round urgency and never
+    # overturns a fold or weakens the side-pot / expensive-call guardrails.
+    remaining = minimum - hands
+    if 1 <= remaining <= 3 and context.get('can_raise'):
+        pressure = (4 - remaining) / 3
+        # Leaders need stronger holdings to risk their qualifying cushion.
+        threshold = .65 - .06 * pressure + (.10 if secure else 0.)
+        if (result.get('action') in ('call', 'check')
+                and equity >= threshold and risk <= .12
+                and (not cost or edge >= .16)):
+            result.update(action='raise' if context.get('current_bet', 0) else 'bet',
+                          bluff=False)
     result.update(tournament_cutoff=cutoff, tournament_gap=gap, tournament_urgency=urgency)
     return result

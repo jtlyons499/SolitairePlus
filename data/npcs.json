@@ -2061,5 +2061,131 @@
       "glasses": null
     },
     "playoff_reserve": true
+  },
+  {
+    "id": "zachary_ertz",
+    "name": "Zachary Ertz",
+    "bio": "Retired from professional football to pursue his true love: Solitaire.",
+    "country": "ITA",
+    "hometown": "Bologna, Italy",
+    "age": 32,
+    "birthday_month": 2,
+    "favorite_suit": "Hearts",
+    "skill_tier": "mid",
+    "game_personality": "balanced",
+    "public_appeal": "charming",
+    "personality_traits": {
+      "caution": 3,
+      "aggressiveness": 6,
+      "unpredictability": 3,
+      "escalation": 4,
+      "selectivity": 10,
+      "tenacity": 3,
+      "pessimism": 9,
+      "bitterness": 10
+    },
+    "portrait": "",
+    "avatar": {
+      "version": 1,
+      "seed": 4100093958937173145,
+      "background": null,
+      "base": "base_10",
+      "shirt": "shirt_10",
+      "nose": "nose_05",
+      "eyes": "eyes_08",
+      "smile": "smile_04",
+      "eyebrows": "eyebrows_01",
+      "hair": "hair_08",
+      "glasses": null
+    },
+    "initial_ratings": {
+      "strategy": 950,
+      "poker": 1150,
+      "casino": 1300
+    }
+  },
+  {
+    "id": "barndoor_schwab",
+    "name": "Barndoor Schwab",
+    "bio": "Runs a podcast about poker in a storage unit.",
+    "country": "FRA",
+    "hometown": "Lyon, France",
+    "age": 63,
+    "birthday_month": 6,
+    "favorite_suit": "Spades",
+    "skill_tier": "low",
+    "game_personality": "aggressive",
+    "public_appeal": "reserved",
+    "personality_traits": {
+      "caution": 3,
+      "aggressiveness": 9,
+      "unpredictability": 5,
+      "escalation": 8,
+      "selectivity": 8,
+      "tenacity": 7,
+      "pessimism": 9,
+      "bitterness": 5
+    },
+    "portrait": "",
+    "avatar": {
+      "version": 1,
+      "seed": 4252375625843183771,
+      "background": null,
+      "base": "base_05",
+      "shirt": "shirt_04",
+      "nose": "nose_06",
+      "eyes": "eyes_10",
+      "smile": "smile_10",
+      "eyebrows": "eyebrows_02",
+      "hair": "hair_06",
+      "glasses": null
+    },
+    "initial_ratings": {
+      "strategy": 1100,
+      "poker": 800,
+      "casino": 800
+    }
+  },
+  {
+    "id": "crisp_rat",
+    "name": "Crisp Rat",
+    "bio": "Is stinky.",
+    "country": "USA",
+    "hometown": "Los Angeles, California",
+    "age": 34,
+    "birthday_month": 11,
+    "favorite_suit": "Diamonds",
+    "skill_tier": "mid",
+    "game_personality": "opportunistic",
+    "public_appeal": "magnetic",
+    "personality_traits": {
+      "caution": 4,
+      "aggressiveness": 10,
+      "unpredictability": 7,
+      "escalation": 3,
+      "selectivity": 4,
+      "tenacity": 8,
+      "pessimism": 2,
+      "bitterness": 7
+    },
+    "portrait": "",
+    "avatar": {
+      "version": 1,
+      "seed": 8511495062705304140,
+      "background": null,
+      "base": "base_03",
+      "shirt": "shirt_01",
+      "nose": "nose_07",
+      "eyes": "eyes_08",
+      "smile": "smile_05",
+      "eyebrows": "eyebrows_06",
+      "hair": "hair_08",
+      "glasses": null
+    },
+    "initial_ratings": {
+      "strategy": 1250,
+      "poker": 1100,
+      "casino": 800
+    }
   }
 ]

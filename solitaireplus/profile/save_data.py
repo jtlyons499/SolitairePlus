@@ -3,6 +3,7 @@ from solitaireplus.games.arcade.support import ARCADE_PRIZE_CATALOG
 from solitaireplus.career.case_opening import ITEMS as CASE_ITEMS
 from solitaireplus.career.fans import clamp_player_fans
 import copy
+from solitaireplus.career import career_records
 from solitaireplus.career import prestige, inbox, correspondence
 from solitaireplus.profile.saves import make_default_profile
 from solitaireplus.profile.achievements import normalize_achievement_state
@@ -379,6 +380,7 @@ def build_profile_save_data():
         career_data["rounds_won"] = snapshot["career_rounds_won"]
         career_data["challenges_won"] = snapshot["career_challenges_won"]
         career_data["total_moves"] = snapshot["career_total_moves"]
+    career_records.capture_save(state, profile_data)
     return profile_data
 
 def apply_profile_save_data(
@@ -873,3 +875,4 @@ def apply_profile_save_data(
         correspondence.set_baseline(state, leaderboard_engine.get_npc_leaderboard_snapshot())
     table.sync_selected_cosmetics()
     cursors.apply_selected_cursor()
+    career_records.load(state, data)

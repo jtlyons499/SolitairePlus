@@ -16,11 +16,11 @@ class CareerHubControls:
         self.playoffs_intro_open = False
         self.playoffs_back_rect = pygame.Rect(350, 625, 285, 50)
         self.playoffs_start_rect = pygame.Rect(731, 625, 285, 50)
+        self.records_open = False
         self.selected_day = None
         self.future_days = set()
         self.day_rects = {}
         self.fast_skip_rects = {}
-        self.confirm_skip_day = None
         self.message = ""
         self.message_until = 0
         self.message_fade_ms = 700
@@ -43,7 +43,7 @@ class CareerHubControls:
         x = 335
         for action, width in (
             ("save", 52), ("profile", 62), ("switch", 108),
-            ("options", 68), ("customize", 86), ("skip_to_day", 140), ("cryptid",122), ("cases",132),
+            ("options", 68), ("customize", 86), ("career_records", 140), ("cryptid",122), ("cases",132),
         ):
             self.toolbar_rects[action] = pygame.Rect(x, 733, width, 27)
             x += width + 8
@@ -56,11 +56,11 @@ class CareerHubControls:
         self.event_warp_buttons = {}
         self.playoffs_intro_open = False
         self.warp_open = False
+        self.records_open = False
         self.selected_day = None
         self.future_days.clear()
         self.day_rects.clear()
         self.fast_skip_rects.clear()
-        self.confirm_skip_day = None
         self.message = ""
         self.message_until = 0
 
@@ -75,8 +75,6 @@ class CareerHubControls:
         self.fast_skip_rects.clear()
         if self.selected_day not in self.future_days:
             self.selected_day = None
-        if self.confirm_skip_day not in self.future_days:
-            self.confirm_skip_day = None
 
     def register_day(self, day, rect):
         if day in self.future_days:
@@ -97,18 +95,15 @@ class CareerHubControls:
         return False
 
     def request_fast_skip_at(self, position):
+        """Select the registered future day for immediate skipping."""
         if position is None:
             return None
         for day, rect in self.fast_skip_rects.items():
             if rect.collidepoint(position):
-                self.confirm_skip_day = day
                 self.selected_day = day
                 self.message = ""
                 return day
         return None
-
-    def clear_skip_confirmation(self):
-        self.confirm_skip_day = None
 
     def get_action(self, position):
         if position is None:
@@ -126,8 +121,6 @@ class CareerHubControls:
             return "acegames"
         for action, rect in self.toolbar_rects.items():
             if rect.collidepoint(position):
-                if action == "skip_to_day" and self.selected_day not in self.future_days:
-                    return None
                 return action
         return None
 
@@ -156,20 +149,10 @@ class CareerHubControls:
             "save": "Save", "profile": "Profile", "switch": "Switch Profile",
             "options": "Options", "customize": "Customize",
             "cryptid": "Cryptid Cards", "cases": "Cases / trophies",
-            "skip_to_day": (
-                f"Skip to day: {self.selected_day}"
-                if self.selected_day in self.future_days
-                else "Select future day"
-            ),
+            "career_records": "Career Records",
         }
         for action, rect in self.toolbar_rects.items():
-            if action == "skip_to_day" and self.selected_day not in self.future_days:
-                pygame.draw.rect(surface, (165, 175, 180), rect)
-                pygame.draw.rect(surface, (255, 255, 255), rect, 2)
-                text = font.render(labels[action], True, (35, 45, 50))
-                surface.blit(text, text.get_rect(center=rect.center))
-            else:
-                draw_button(rect, labels[action], font=font)
+            draw_button(rect, labels[action], font=font)
 
         if self.message and now >= self.message_until:
             self.message = ""

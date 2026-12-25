@@ -96,6 +96,12 @@ def relation(s,npc_id):
     return data(s)["relations"].setdefault(str(npc_id),{"affinity":0,"played":0,"wins":0,"losses":0,"streak":0,"last_mail_day":-1000})
 
 
+def affinity(s, npc_id):
+    """Read the relationship without creating a record just by viewing mail."""
+    data = getattr(s, "career_mail_state", None) or {}
+    return max(-100, min(100, integer(data.get("relations", {}).get(str(npc_id), {}).get("affinity"))))
+
+
 def match(s,npc,game,score, *, forfeit=False, recovering=False):
     """Record actual settled head-to-head or poker-table comparison, not simulated results."""
     if (not recovering and not active(s)) or not isinstance(npc,dict) or npc.get("id") is None:
@@ -129,9 +135,14 @@ def reply(s,message_id,choice):
     if not active(s): return False
     m=next((m for m in s.career_inbox if m["id"]==message_id),None)
     option=next((row for row in REPLIES if row[0]==choice),None)
-    if not m or (message_id.startswith("duel:") and message_id.endswith(":result")) or not m.get("replyable") or m.get("reply") or not m.get("sender_id") or not option: return False
+    if not m or m.get("deleted") or (message_id.startswith("duel:") and message_id.endswith(":result")) or not m.get("replyable") or m.get("reply") or not m.get("sender_id") or not option: return False
     r=relation(s,m["sender_id"]); r["affinity"]=max(-100,min(100,r["affinity"]+option[2]))
     m["reply"]=choice; m["read"]=True
+    # Monthly conversations get one short response, never a reply loop.
+    if message_id.startswith("npc_month:"):
+        key = message_id + ":reply"
+        response = copy.render_message("reply_followup_" + choice, key, npc=m["sender"])
+        inbox.deliver_template(s, key, response, kind="npc", sender_id=m["sender_id"], date=date(s))
     return True
 
 

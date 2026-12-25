@@ -25,3 +25,7 @@ release_preflight.json
 /batch_*.py
 /solitaire_batch*.py
 /check_batch_*_sources.py
+
+# Development patch backups
+*.bak
+batch11.3_progress.json

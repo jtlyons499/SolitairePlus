@@ -4,6 +4,7 @@ The module owns the real-time shooter state and rendering. Career/token/ticket
 settlement stays in main.py so Arcade Night remains the single economy owner.
 """
 from __future__ import annotations
+from solitaireplus.ui.artwork import scale_artwork, quality
 from solitaireplus.app import paths
 
 import os
@@ -538,7 +539,7 @@ class AceInvadersGame:
         return image
 
     def _fit_image(self, path, size):
-        cache_key = (path, tuple(size))
+        cache_key = (path, tuple(size), quality())
         if cache_key in self._asset_cache:
             return self._asset_cache[cache_key]
 
@@ -553,7 +554,7 @@ class AceInvadersGame:
             return None
 
         scale = min(size[0] / width, size[1] / height)
-        fitted = pygame.transform.smoothscale(
+        fitted = scale_artwork(
             source,
             (
                 max(1, int(round(width * scale))),
@@ -572,9 +573,9 @@ class AceInvadersGame:
             source = self._load_image(path)
         if source is None:
             return None
-        cache_key = ("scaled_background", path, tuple(size))
+        cache_key = ("scaled_background", path, tuple(size), quality())
         if cache_key not in self._asset_cache:
-            self._asset_cache[cache_key] = pygame.transform.smoothscale(source, tuple(size))
+            self._asset_cache[cache_key] = scale_artwork(source, tuple(size))
         return self._asset_cache[cache_key]
 
     def _draw_background(self, surface):

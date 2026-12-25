@@ -1,4 +1,5 @@
 """Crazy Eights table screen (moved out of legacy.py)."""
+from solitaireplus.games.poker.card_art import poker_card_fronts, poker_card_back
 from solitaireplus.games.cards.crazy_eights_ui import ACTION_CARD as CRAZY_EIGHTS_ACTION_CARD
 from solitaireplus.games.cards.crazy_eights_ui import ACTION_CONTINUE as CRAZY_EIGHTS_ACTION_CONTINUE
 from solitaireplus.games.cards.crazy_eights_ui import ACTION_DRAW as CRAZY_EIGHTS_ACTION_DRAW
@@ -122,7 +123,7 @@ def draw():
         window.game_surface,
         state.game_mouse_pos,
         crazy_eights_game,
-        table.game.card_fronts,
-        table.game.get_card_back_surface(),
+        poker_card_fronts(table.game),
+        poker_card_back(table.game),
         portrait_loader=game_portraits.get_npc_portrait_surface,
     )

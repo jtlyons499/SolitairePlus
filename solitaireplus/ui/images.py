@@ -4,6 +4,7 @@ scale-to-fit previews (moved out of legacy.py).
 A missing or unreadable file gives None (get_event_ui_asset, get_cover_scaled_ui_asset), so a
 screen can fall back to drawing without the art.
 """
+from solitaireplus.ui.artwork import scale_artwork, quality
 import pygame
 
 
@@ -33,7 +34,7 @@ def scale_surface_to_fit(
         int(height * scale)
     )
 
-    return pygame.transform.smoothscale(
+    return scale_artwork(
         surface,
         (
             new_width,
@@ -48,13 +49,13 @@ _event_ui_asset_cache = {}
 def get_event_ui_asset(path, size=None):
     if not path:
         return None
-    cache_key = (path, tuple(size) if size else None)
+    cache_key = (path, tuple(size) if size else None, quality())
     if cache_key in _event_ui_asset_cache:
         return _event_ui_asset_cache[cache_key]
     try:
         image = pygame.image.load(path).convert_alpha()
         if size is not None:
-            image = pygame.transform.smoothscale(image, size)
+            image = scale_artwork(image, size)
     except (pygame.error, FileNotFoundError):
         image = None
     _event_ui_asset_cache[cache_key] = image
@@ -70,7 +71,7 @@ def get_cover_scaled_ui_asset(path, size):
     if target_w <= 0 or target_h <= 0:
         return None
 
-    cache_key = ("cover", path, target_w, target_h)
+    cache_key = ("cover", path, target_w, target_h, quality())
     if cache_key in _event_ui_asset_cache:
         return _event_ui_asset_cache[cache_key]
 
@@ -93,6 +94,6 @@ def get_cover_scaled_ui_asset(path, size):
         crop_rect = pygame.Rect(0, crop_y, source_w, crop_h)
 
     cropped = source.subsurface(crop_rect).copy()
-    image = pygame.transform.smoothscale(cropped, (target_w, target_h))
+    image = scale_artwork(cropped, (target_w, target_h))
     _event_ui_asset_cache[cache_key] = image
     return image

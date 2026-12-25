@@ -1,3 +1,4 @@
+from solitaireplus.ui.artwork import quality, scale_artwork
 from solitaireplus.app import paths
 import os
 import pygame
@@ -21,13 +22,13 @@ _asset_cache = {}
 def _load_asset(path, size=None):
     if not path:
         return None
-    key = (path, tuple(size) if size else None)
+    key = (path, tuple(size) if size else None, quality())
     if key in _asset_cache:
         return _asset_cache[key]
     try:
         image = pygame.image.load(path).convert_alpha()
         if size:
-            image = pygame.transform.smoothscale(image, size)
+            image = scale_artwork(image, size)
     except (pygame.error, FileNotFoundError):
         image = None
     _asset_cache[key] = image

@@ -1,4 +1,5 @@
 """Compose NPC portraits from the artist's PNG layers or player-avatar art."""
+from solitaireplus.ui.artwork import quality, scale_artwork
 from solitaireplus.app import paths
 from collections import OrderedDict
 from pathlib import Path
@@ -32,7 +33,7 @@ def _square_image(image, size):
     scale = min(size / width, size / height)
     dimensions = (max(1, round(width * scale)), max(1, round(height * scale)))
     result = pygame.Surface((size, size), pygame.SRCALPHA)
-    scaled = pygame.transform.smoothscale(image, dimensions)
+    scaled = scale_artwork(image, dimensions)
     result.blit(scaled, scaled.get_rect(center=result.get_rect().center))
     return result
 
@@ -174,7 +175,7 @@ class NpcAvatarRenderer:
         self.refresh()
         choices = get_avatar_choices(npc)
         band = avatar_age_band(npc.get("age", 10))
-        key = (tuple(choices[part] for part in AVATAR_PARTS), band, int(size), self._revision)
+        key = (tuple(choices[part] for part in AVATAR_PARTS), band, int(size), self._revision, quality())
         if key in self._portraits:
             self._portraits.move_to_end(key)
             return self._portraits[key]

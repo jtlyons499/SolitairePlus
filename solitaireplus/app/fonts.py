@@ -1,15 +1,23 @@
 """Fonts created at start-up and shared by many screens (moved out of main.py)."""
 import pygame
 from solitaireplus.app import state
+from solitaireplus.app.app_settings import AppSettings
+from solitaireplus.ui.typefaces import make_ui_font, normalize_style
+
+# Choose at startup so cached labels and direct font references remain consistent.
+ui_font_style = normalize_style(AppSettings().get("ui_font_style"))
+
+def _ui_font(size, bold=False):
+    return make_ui_font(ui_font_style, size, bold)
+
+# The Options buttons preview each face even before a restart.
+ui_font_previews = {style: make_ui_font(style, 27) for style in ("classic", "clean", "retro")}
 
 # ==================================================
 # FONTS
 # ==================================================
 
-menu_title_font = pygame.font.SysFont(
-    None,
-    72
-)
+menu_title_font = _ui_font(72)
 
 old_english_names = [
     "Old English Text MT",
@@ -55,41 +63,19 @@ else:
         menu_title_font
     )
 
-menu_font = pygame.font.SysFont(
-    None,
-    42
-)
+menu_font = _ui_font(42)
 
-options_title_font = pygame.font.SysFont(
-    None,
-    60
-)
+options_title_font = _ui_font(60)
 
-option_label_font = pygame.font.SysFont(
-    None,
-    34
-)
+option_label_font = _ui_font(34)
 
-option_value_font = pygame.font.SysFont(
-    None,
-    27
-)
+option_value_font = _ui_font(27)
 
-difficulty_detail_font = pygame.font.SysFont(
-    None,
-    24
-)
+difficulty_detail_font = _ui_font(24)
 
-arcade_button_badge_font = pygame.font.SysFont(
-    None,
-    20,
-    bold=True,
-)
+arcade_button_badge_font = _ui_font(20, bold=True)
 
-tooltip_font = pygame.font.SysFont(
-    None,
-    22
-)
+tooltip_font = _ui_font(22)
 
 # Blackjack deliberately uses its own typography rather than the default UI
 # font so the table has a more distinct casino identity.
@@ -108,15 +94,9 @@ blackjack_small_font = pygame.font.SysFont(
 )
 
 
-ui_small_font = pygame.font.SysFont(
-    None,
-    24
-)
+ui_small_font = _ui_font(24)
 
-leaderboard_tiny_font = pygame.font.SysFont(
-    None,
-    16
-)
+leaderboard_tiny_font = _ui_font(16)
 
 score_four_score_font = pygame.font.Font(
     None,

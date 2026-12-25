@@ -52,6 +52,11 @@ def ensure_career_world(world, states, base_roster, year, month, seed=None):
                       "mid": (1150, 1750), "low": (750, 1300)}
             low, high = limits.get(npc.get("skill_tier"), limits["mid"])
             states[npc_id] = {"rating": rng.randint(low, high)}
+            if npc.get("initial_ratings"):
+                from solitaireplus.career.ratings import make_npc_rating_bundle
+                generated = make_npc_rating_bundle(states[npc_id]["rating"], npc.get("skill_tier"), rng)
+                generated.update(npc["initial_ratings"])
+                states[npc_id]["ratings"] = generated
         state = ensure_npc_career_state(states[npc_id], npc,
                                        random.Random(stable_seed(world["seed"], npc_id, "ratings")))
         states[npc_id] = state
@@ -72,16 +77,21 @@ def add_prospect(world, states, pool, year, month, force_prodigy=False):
     rng = random.Random(stable_seed(world["seed"], world["arrival_count"], serial, "prospect"))
     record = copy.deepcopy(rng.choice(available))
     ensure_prospect_avatar(record)
+    # Authored arrival details are opt-in; preserve existing roster generation.
     age = rng.randint(5, 10)
+    age = record.get("arrival_age", age)
     record["age"] = age
-    record["birthday_month"] = rng.randint(1, 12)
+    birthday = rng.randint(1, 12)
+    record["birthday_month"] = record.get("birthday_month", birthday)
     entry_rating = rng.randint(350, 650)
     ratings = {key: max(100, entry_rating + rng.randint(-60, 60)) for key in GAME_RATING_KEYS}
+    if record.get("initial_ratings"):
+        ratings.update(record["initial_ratings"])
     state = ensure_npc_career_state({"age": age, "rating": entry_rating,
                                      "ratings": ratings, "prospect_record": record,
                                      "joined_month": serial}, record, rng)
     ensure_npc_development(state, record, year, month, world["seed"],
-                           prospect=True, force_prodigy=force_prodigy)
+                           prospect=True, force_prodigy=force_prodigy or record.get("force_prodigy", False))
     state["prospect_record"]["skill_tier"] = rating_tier(state["rating"])
     states[record["id"]] = state
     world["used_prospect_ids"] = sorted(set(world["used_prospect_ids"]) | {record["id"]})

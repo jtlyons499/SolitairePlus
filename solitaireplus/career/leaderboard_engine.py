@@ -330,9 +330,12 @@ def initialize_career_leaderboard():
     # Pick this career's superstar
     # ==================================================
 
+    # Prefer NPCs whose starting ratings are not explicitly authored.
+    automatic_candidates = [npc for npc in CAREER_LEADERBOARD_PLAYERS
+                            if not npc.get("initial_ratings")]
     elite_candidates = [
         npc
-        for npc in CAREER_LEADERBOARD_PLAYERS
+        for npc in automatic_candidates
         if npc.get(
             "skill_tier"
         ) == "elite"
@@ -345,7 +348,7 @@ def initialize_career_leaderboard():
 
     else:
         star = random.choice(
-            CAREER_LEADERBOARD_PLAYERS
+            automatic_candidates or CAREER_LEADERBOARD_PLAYERS
         )
 
     state.career_leaderboard_star_id = (
@@ -425,6 +428,9 @@ def initialize_career_leaderboard():
             ),
         }
 
+        if npc.get("initial_ratings"):
+            npc_state["ratings"].update(npc["initial_ratings"])
+
         state.career_leaderboard_state[
             npc_id
         ] = ensure_npc_career_state(
@@ -470,7 +476,9 @@ def initialize_career_leaderboard():
                 state.career_leaderboard_star_id
             ]
 
-            boost_npc_overall(star_state, star_rating)
+            # Explicitly authored starting ratings take priority over the star boost.
+            if not star.get("initial_ratings"):
+                boost_npc_overall(star_state, star_rating)
 
     sync_career_npc_runtime_state()
 

@@ -10,6 +10,7 @@ while Smooth Movement interpolates the same grid simulation between steps.
 Career/token/ticket settlement stays in main.py.
 """
 from __future__ import annotations
+from solitaireplus.ui.artwork import scale_artwork, quality
 from solitaireplus.app import paths
 
 import os
@@ -416,7 +417,7 @@ class SuitSnakeGame:
         return image
 
     def _fit_image(self, path, size):
-        key = (path, tuple(size))
+        key = (path, tuple(size), quality())
         if key in self._asset_cache:
             return self._asset_cache[key]
         source = self._load_image(path)
@@ -426,7 +427,7 @@ class SuitSnakeGame:
         sw, sh = source.get_size()
         tw, th = size
         scale = min(tw / max(1, sw), th / max(1, sh))
-        scaled = pygame.transform.smoothscale(
+        scaled = scale_artwork(
             source,
             (max(1, int(sw * scale)), max(1, int(sh * scale))),
         )

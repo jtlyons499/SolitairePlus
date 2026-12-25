@@ -1,3 +1,4 @@
+from solitaireplus.ui.artwork import quality, scale_artwork
 from solitaireplus.app import paths
 import pygame
 from pathlib import Path
@@ -78,14 +79,14 @@ def _load_card(card, card_fronts, size=CARD_SIZE):
 
 def _load_portrait(npc, size=(86, 86)):
     path = npc.get("portrait") if isinstance(npc, dict) else None
-    key = (path, size)
+    key = (path, size, quality())
     if key in _portrait_cache:
         return _portrait_cache[key]
     image = None
     if path:
         try:
             image = pygame.image.load(path).convert_alpha()
-            image = pygame.transform.smoothscale(image, size)
+            image = scale_artwork(image, size)
         except (pygame.error, FileNotFoundError):
             image = None
     _portrait_cache[key] = image

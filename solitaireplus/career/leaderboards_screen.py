@@ -5,6 +5,7 @@ from solitaireplus.career.ratings import RATING_KEYS
 from solitaireplus.career.asset_images import get_country_flag_surface
 from solitaireplus.npc.personality import personality_summary
 import pygame
+from solitaireplus.ui.layout_text import render_fitted
 from solitaireplus.app import state
 from solitaireplus.app import state_names
 from solitaireplus.app.lazy import lazy
@@ -133,17 +134,7 @@ def draw_career_leaderboards():
         f"{selected_player_rating:,}"
     )
 
-    player_surface = (
-        fonts.option_label_font.render(
-            player_info,
-            True,
-            (
-                0,
-                0,
-                0
-            )
-        )
-    )
+    player_surface = render_fitted(fonts.option_label_font, player_info, (0, 0, 0), BASE_WIDTH - 80, 30)
 
     player_rect = (
         player_surface.get_rect(
@@ -287,25 +278,8 @@ def draw_career_leaderboards():
                 + 1
         )
 
-        rank_surface = (
-            fonts.difficulty_detail_font.render(
-                f"{rank}.",
-                True,
-                (
-                    0,
-                    0,
-                    0
-                )
-            )
-        )
-
-        window.game_surface.blit(
-            rank_surface,
-            (
-                row_rect.x + 7,
-                row_rect.y + 9
-            )
-        )
+        rank_surface = render_fitted(fonts.difficulty_detail_font, f"{rank}.", (0, 0, 0), 30, 25)
+        window.game_surface.blit(rank_surface, rank_surface.get_rect(midright=(row_rect.x + 35, row_rect.centery)))
 
         # ----------------------------------------------
         # Country flag thumbnail
@@ -356,27 +330,9 @@ def draw_career_leaderboards():
             "Unknown"
         )
 
-        name_surface = ui_text.render_text_fit(
-            display_name,
-            fonts.difficulty_detail_font,
-            168,
-            (
-                0,
-                0,
-                0
-            ),
-            minimum_size=11
-        )
-
+        name_surface = render_fitted(fonts.difficulty_detail_font, display_name, (0, 0, 0), 168, 19)
         name_x = row_rect.x + 76
-
-        window.game_surface.blit(
-            name_surface,
-            (
-                name_x,
-                row_rect.y + 3
-            )
-        )
+        window.game_surface.blit(name_surface, name_surface.get_rect(midleft=(name_x, row_rect.y + 12)))
 
         personality = personality_summary(entry.get("npc") or entry).split(" / ")[0]
 
@@ -385,17 +341,7 @@ def draw_career_leaderboards():
         ):
             personality = "You"
 
-        personality_surface = (
-            fonts.leaderboard_tiny_font.render(
-                personality,
-                True,
-                (
-                    95,
-                    95,
-                    95
-                )
-            )
-        )
+        personality_surface = render_fitted(fonts.leaderboard_tiny_font, personality, (95, 95, 95), 168, 14)
 
         window.game_surface.blit(
             personality_surface,
@@ -409,34 +355,10 @@ def draw_career_leaderboards():
         # Rating
         # ----------------------------------------------
 
-        rating_surface = (
-            fonts.difficulty_detail_font.render(
-                f"{round(entry['rating']):,}",
-                True,
-                (
-                    0,
-                    0,
-                    0
-                )
-            )
-        )
-
-        rating_rect = (
-            rating_surface.get_rect(
-                right=(
-                        row_rect.x
-                        + 355
-                ),
-                centery=(
-                    row_rect.centery
-                )
-            )
-        )
-
-        window.game_surface.blit(
-            rating_surface,
-            rating_rect
-        )
+        rating_surface = render_fitted(fonts.difficulty_detail_font, f"{round(entry['rating']):,}",
+                                       (0, 0, 0), 102, 25)
+        rating_rect = rating_surface.get_rect(midright=(row_rect.x + 355, row_rect.centery))
+        window.game_surface.blit(rating_surface, rating_rect)
 
         # ----------------------------------------------
         # Last movement in the selected game category
@@ -447,7 +369,7 @@ def draw_career_leaderboards():
 
         if rating_change > 0:
             change_text = (
-                f"+{rating_change}"
+                f"+{rating_change:,}"
             )
             change_color = (
                 25,
@@ -456,9 +378,7 @@ def draw_career_leaderboards():
             )
 
         elif rating_change < 0:
-            change_text = str(
-                rating_change
-            )
+            change_text = f"{rating_change:,}"
             change_color = (
                 190,
                 35,
@@ -469,21 +389,9 @@ def draw_career_leaderboards():
             change_text = ""
 
         if change_text:
-            change_surface = (
-                ui_text.get_font(None, 24).render(
-                    change_text,
-                    True,
-                    change_color
-                )
-            )
-
-            window.game_surface.blit(
-                change_surface,
-                (
-                    rating_rect.right + 5,
-                    row_rect.centery - change_surface.get_height() // 2
-                )
-            )
+            change_surface = render_fitted(fonts.difficulty_detail_font, change_text, change_color, 53, 25)
+            window.game_surface.blit(change_surface,
+                                     change_surface.get_rect(midright=(row_rect.x + 415, row_rect.centery)))
 
         # ----------------------------------------------
         # View Bio
@@ -543,17 +451,7 @@ def draw_career_leaderboards():
             f"with {selected_player_rating:,} Rating."
         )
 
-        outside_surface = (
-            fonts.option_label_font.render(
-                outside_text,
-                True,
-                (
-                    0,
-                    0,
-                    0
-                )
-            )
-        )
+        outside_surface = render_fitted(fonts.option_label_font, outside_text, (0, 0, 0), BASE_WIDTH - 80, 28)
 
         outside_rect = (
             outside_surface.get_rect(

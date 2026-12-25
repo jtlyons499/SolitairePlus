@@ -97,7 +97,7 @@ HOW_TO_PLAY_CONTENT = {
             "",
             "Different difficulty levels in game may limit stock passes, hints, and undo history.",
             "",
-            "Random deals are currently the standard. Verified Solvable deals are temporarily disabled while that generator is being rebuilt.",
+            "Random deals are the default. Verified Solvable is optional for supported Klondike modes. It does not apply to Impossible, 3 Draw or All or Nothing.",
             "",
             "Career challenges may use special rules such as No Undo, No Hints, or All or Nothing.",
         ],
@@ -113,14 +113,15 @@ HOW_TO_PLAY_CONTENT = {
             "",
             "Play regular rounds and challenge rounds to improve your career rating. Don\'t want to play a challenge round? Days in the calendar can be skipped without consequence!",
             "",
-            "Work side jobs to earn bonus cash. Higher-paying jobs are unlocked by improving your rating; employers respect results.",
+            "Work side jobs to earn bonus cash. Higher-paying jobs are unlocked by improving your global rating, as are new places to live!",
             "",
-            "Overall is the rounded average of your seven game ratings. Wins and losses change only the game you played. Overall determines your main international ranking and job eligibility.",
+            "Global rating is the average of three rating categories: strategy, poker, and casino. You can see what games are rated or unrated on selection screens.",
             "",
-            "Rivals age on their own birthdays. Young competitors develop toward varied peaks; veterans decline gently. New prospects enter every few months, with rare prodigies capable of challenging the leaders.",
+            "Rivals age each year. Young competitors typically (but not always) improve, while veterans decline slowly. New prospects enter every few months, including rare prodigies with high ceilings.",
         ],
     },
 }
+
 
 HELP_NAVIGATION = {
     "solitaire": {
@@ -209,6 +210,14 @@ HELP_NAVIGATION = {
             ("career_progression", "Progression"),
             ("career_money", "Money"),
             ("career_head_to_head", "Head-to-Head"),
+        ],
+    },
+
+    "debug": {
+        "name": "Tools",
+        "pages": [
+            ("debug_tools", "Debug Menu"),
+            ("launch_npc_editor", "Launch NPC Editor"),
         ],
     },
 }
@@ -622,7 +631,20 @@ HELP_CONTENT = {
             "",
             "Both racers are trying to move all 52 cards to their foundations. Your opponent's progress appears in the race HUD while you play the real Solitaire board.",
             "",
-            "Race deals are independently shuffled Draw-1 layouts with checked winning paths. Wins, losses and forfeits change Solitaire ratings. Normal Verified Solvable remains disabled.",
+            "Race deals are independently shuffled Draw-1 layouts with checked winning paths. Wins, losses and forfeits change Solitaire ratings. Verified Solvable is optional for supported ordinary Klondike modes.",
+        ],
+    },
+
+    "debug_tools": {
+        "title": "Debug Menu",
+        "lines": [
+            "Press F10 to activate the debug menu.",
+            "",
+            "This menu provides quick access to games, events, and progression/career modifications.",
+            "",
+            "Modify cash, fans, XP, rating, etc. to play around or test specific features and unlocks.",
+            "",
+            "The NPC Editor button beneath this tab launches a standalone tool for users to add new NPCs and modify existing ones.",
         ],
     },
 }

@@ -79,6 +79,7 @@ holdem_quick_chat_open = False
 holdem_quick_chat_target_mode = None
 holdem_options_open = False
 holdem_table_speed = "normal"
+poker_artwork_quality = "original"
 career_holdem_preferences = {}
 holdem_auto_deal_enabled = True
 holdem_table_chat_enabled = True

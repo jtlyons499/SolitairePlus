@@ -20,6 +20,8 @@ def track_night_cash(namespace, game_id, net):
         return
     totals = namespace.setdefault('career_event_money_totals', {})
     totals[game_id] = int(totals.get(game_id, 0)) + int(net)
+    from solitaireplus.career.career_records import record_finance
+    record_finance(namespace.get('career_records'), net, namespace.get('career_day', 1))
 
 
 def night_cash_total(namespace, game_id, fallback=0):

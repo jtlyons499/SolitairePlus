@@ -2,6 +2,7 @@
 from solitaireplus.app.settings import RESOLUTION_OPTIONS
 from solitaireplus.app import app_settings as app_settings_module
 import pygame
+from solitaireplus.ui.typefaces import STYLES, STYLE_LABELS
 from solitaireplus.app import state
 from solitaireplus.app import state_names
 from solitaireplus.app.lazy import lazy
@@ -158,8 +159,33 @@ options_back_rect = pygame.Rect(
 )
 
 app_settings = app_settings_module.AppSettings()
+artwork_crusty_rect = pygame.Rect(1000, 354, 125, 42)
+artwork_original_rect = pygame.Rect(1135, 354, 125, 42)
 update_now_rect = pygame.Rect(1000, 530, 260, 42)
 update_auto_rect = pygame.Rect(1000, 590, 260, 42)
+
+
+ui_font_rects = [pygame.Rect(1000 + i*89, 224, 82, 38) for i in range(3)]
+
+
+def set_ui_font_style(style):
+    if style not in STYLES:
+        return False
+    app_settings.update({"ui_font_style": style})
+    app_settings.flush()
+    return True
+
+
+def draw_font_options_panel():
+    chosen = app_settings.get("ui_font_style")
+    label = fonts.option_label_font.render("UI Font", True, (255, 255, 255))
+    window.game_surface.blit(label, (1000, 181))
+    for rect, style in zip(ui_font_rects, STYLES):
+        buttons.draw_menu_button(rect, STYLE_LABELS[style], state.game_mouse_pos,
+                                 selected=chosen == style, font=fonts.ui_font_previews[style])
+    if chosen != fonts.ui_font_style:
+        note = fonts.ui_small_font.render("Restart to apply", True, (255, 226, 120))
+        window.game_surface.blit(note, (1000, 268))
 
 
 def handle_update_button():
@@ -178,11 +204,13 @@ def current_app_settings_values():
         "double_click_mode": table.game.double_click_mode,
         "window_size": [state.WINDOWED_WIDTH, state.WINDOWED_HEIGHT],
         "fullscreen": state.fullscreen_enabled,
+        "poker_artwork_quality": state.poker_artwork_quality,
     }
 
 
 def apply_saved_app_settings():
     """Restore the Options choices from the last session (called once, before the main loop)."""
+    state.poker_artwork_quality = app_settings.get("poker_artwork_quality")
     mode = app_settings.get("music_mode")
     if mode and mode != sounds.audio.music_mode:
         sounds.audio.set_music_mode(mode)
@@ -200,6 +228,29 @@ def apply_saved_app_settings():
             window.set_window_size(*size)
     if app_settings.get("fullscreen"):
         window.set_fullscreen_enabled(True)
+
+
+def set_poker_artwork_quality(quality):
+    """Update the global artwork preference and save immediately."""
+    if quality not in ("crusty", "original"):
+        return False
+    state.poker_artwork_quality = quality
+    app_settings.update({"poker_artwork_quality": quality})
+    app_settings.flush()
+    return True
+
+
+def draw_artwork_options_panel():
+    label = fonts.option_label_font.render("Artwork Quality", True, (255, 255, 255))
+    window.game_surface.blit(label, (1000, 304))
+    for rect, quality, title in (
+            (artwork_crusty_rect, "crusty", "Crusty"),
+            (artwork_original_rect, "original", "Full Res")):
+        buttons.draw_menu_button(rect, title, state.game_mouse_pos,
+                                 selected=state.poker_artwork_quality == quality,
+                                 font=fonts.option_value_font)
+    note = fonts.ui_small_font.render("Overall visuals quality.", True, (220, 220, 220))
+    window.game_surface.blit(note, (1000, 405))
 
 
 def draw_update_options_panel():
@@ -587,6 +638,24 @@ def draw_options_menu():
             selected=(table.game.deal_mode == "verified"),
             font=fonts.option_value_font
         )
+        if state.game_mouse_pos is not None and deal_verified_rect.collidepoint(state.game_mouse_pos):
+            tooltip_lines = (
+                "Use deals with checked winning paths.",
+                "Does not apply to Impossible, 3 Draw or All or Nothing.",
+                "Supports Yukon and both Stalactites modes.",
+            )
+            rendered = [fonts.difficulty_detail_font.render(line, True, (240, 235, 218)) for line in tooltip_lines]
+            width = max(line.get_width() for line in rendered) + 24
+            height = sum(line.get_height() for line in rendered) + 16
+            tip = pygame.Rect(0, 0, width, height)
+            tip.midbottom = (deal_verified_rect.centerx, deal_verified_rect.top - 6)
+            tip.clamp_ip(window.game_surface.get_rect())
+            pygame.draw.rect(window.game_surface, (22, 26, 24), tip, border_radius=7)
+            pygame.draw.rect(window.game_surface, (205, 178, 90), tip, 2, border_radius=7)
+            y = tip.top + 8
+            for line in rendered:
+                window.game_surface.blit(line, (tip.left + 12, y))
+                y += line.get_height()
     else:
         pygame.draw.rect(
             window.game_surface,
@@ -731,6 +800,8 @@ def draw_options_menu():
         font=fonts.option_value_font
     )
 
+    draw_font_options_panel()
+    draw_artwork_options_panel()
     draw_update_options_panel()
 
     # ----------------------------
@@ -743,6 +814,24 @@ def draw_options_menu():
         state.game_mouse_pos,
         font=fonts.difficulty_detail_font
     )
+
+    pos = state.game_mouse_pos
+    if pos is not None:
+        lines = None
+        if artwork_crusty_rect.collidepoint(pos):
+            lines = ("Legacy texture quality from previous versions.", "Lower resolution to accommodate old display code.")
+        elif artwork_original_rect.collidepoint(pos):
+            lines = ("Original texture resolution as designed.", "Sharper, more detailed visuals.")
+        if lines:
+            images = [fonts.difficulty_detail_font.render(line, True, (240,235,218)) for line in lines]
+            rect = pygame.Rect(pos[0]+12,pos[1]+18,max(i.get_width() for i in images)+24,sum(i.get_height() for i in images)+18)
+            rect.clamp_ip(window.game_surface.get_rect())
+            pygame.draw.rect(window.game_surface,(22,26,24),rect,border_radius=7)
+            pygame.draw.rect(window.game_surface,(205,178,90),rect,2,border_radius=7)
+            y=rect.y+9
+            for img in images:
+                window.game_surface.blit(img,(rect.x+12,y))
+                y+=img.get_height()
 
 
 def handle_event(event):
@@ -758,6 +847,12 @@ def handle_event(event):
             and event.button == 1
             and state.game_mouse_pos is not None
     ):
+
+        for rect, style in zip(ui_font_rects, STYLES):
+            if rect.collidepoint(state.game_mouse_pos):
+                sounds.audio.play_sound("button_click")
+                set_ui_font_style(style)
+                return
 
         # ----------------------------
         # Music mode
@@ -928,6 +1023,14 @@ def handle_event(event):
         # Updates
         # ----------------------------
 
+        elif artwork_crusty_rect.collidepoint(state.game_mouse_pos):
+            sounds.audio.play_sound("button_click")
+            set_poker_artwork_quality("crusty")
+
+        elif artwork_original_rect.collidepoint(state.game_mouse_pos):
+            sounds.audio.play_sound("button_click")
+            set_poker_artwork_quality("original")
+
         elif update_now_rect.collidepoint(state.game_mouse_pos):
             sounds.audio.play_sound("button_click")
             handle_update_button()
@@ -1094,3 +1197,5 @@ def draw():
     """Old draw-chain branch for STATE_OPTIONS."""
 
     draw_options_menu()
+
+# Batch 12.0.4

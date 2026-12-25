@@ -113,7 +113,13 @@ CAREER_ENTRIES = (
     ("generate_duel_invitation", "Generate Duel Invitation"),
 )
 
+ACTION_KLONDIKE_TOGGLE = "klondike_toggle"
+ACTION_STANDARD = "solitaire_standard"
+ACTION_YUKON = "solitaire_yukon"
+ACTION_STALACTITES = "solitaire_stalactites"
+
 CHALLENGE_ENTRIES = (
+    (ACTION_STANDARD, "Standard"),
     (ACTION_CHALLENGE_DRAW_3, "3 Draw"),
     (ACTION_CHALLENGE_NO_UNDO, "No Undo"),
     (ACTION_CHALLENGE_NO_HINTS, "No Hints"),
@@ -121,16 +127,13 @@ CHALLENGE_ENTRIES = (
 )
 
 PROGRESSION_ENTRIES = (
-    (ACTION_ADD_CASH, "+$5,000 Cash"),
-    (ACTION_ZERO_CASH, "Set Cash to $0"),
-    (ACTION_ADD_RATING, "+100 Rating"),
-    (ACTION_SUB_RATING, "-100 Rating"),
-    (ACTION_ADD_XP, "+1,000 XP"),
-    (ACTION_ADD_LEVEL, "+1 Level"),
-    (ACTION_ADD_TEN_LEVELS, "+10 Levels"),
-    (ACTION_ADD_FANS, "+100,000 Fans"),
+    (ACTION_ADD_CASH, "Set Profile Cash"),
+    (ACTION_ADD_LEVEL, "Set Profile Level"),
+    (ACTION_ADD_RATING, "Add Rating"),
+    (ACTION_SUB_RATING, "Lower Rating"),
+    (ACTION_ADD_XP, "Add XP"),
+    (ACTION_ADD_FANS, "Add Fans"),
     (ACTION_LEVEL_MAX, "Max Level / Unlock All"),
-    (ACTION_ACHIEVEMENT_TEST, "Unlock Next Achievement"),
 )
 
 # This is intentionally an accordion instead of a growing flat list. Only one
@@ -210,6 +213,7 @@ _CATEGORY_ACTION_TO_ID = {
 # go back to the game, so they keep the sandbox.
 LAUNCH_ACTIONS = frozenset(
     [action for action, _label in CAREER_ENTRIES + CHALLENGE_ENTRIES]
+    + [ACTION_YUKON, ACTION_STALACTITES]
     + [action for _id, _toggle, _label, entries in MINIGAME_CATEGORIES for action, _name in entries]
 )
 
@@ -225,6 +229,7 @@ CAREER_HUB_JUMP_ACTIONS = frozenset((
 ))
 
 _ui.expanded_minigame_category = None
+_ui.klondike_expanded = False
 _ACTION_RECTS = {}
 _CATEGORY_RECTS = {}
 _CHILD_ACTIONS = set()
@@ -243,8 +248,20 @@ def _rebuild_action_rects():
     for row_index, (action, _label) in enumerate(CAREER_ENTRIES):
         _ACTION_RECTS[action] = _column_rect(0, row_index)
 
-    for row_index, (action, _label) in enumerate(CHALLENGE_ENTRIES):
+    global _WIN_SOLITAIRE_ROUND_RECT
+    _ACTION_RECTS[ACTION_KLONDIKE_TOGGLE] = _column_rect(1, 0)
+    row_index = 1
+    if _ui.klondike_expanded:
+        for action, _label in CHALLENGE_ENTRIES:
+            rect = _column_rect(1, row_index)
+            rect.x += _CHILD_INDENT
+            rect.width -= _CHILD_INDENT
+            _ACTION_RECTS[action] = rect
+            row_index += 1
+    for action in (ACTION_YUKON, ACTION_STALACTITES):
         _ACTION_RECTS[action] = _column_rect(1, row_index)
+        row_index += 1
+    _WIN_SOLITAIRE_ROUND_RECT = _column_rect(1, row_index + 1)
     _ACTION_RECTS[ACTION_WIN_SOLITAIRE_ROUND] = _WIN_SOLITAIRE_ROUND_RECT
 
     y = _BUTTON_START_Y
@@ -290,11 +307,15 @@ _rebuild_action_rects()
 
 
 def is_minigame_category_action(action):
-    return action in _CATEGORY_ACTION_TO_ID
+    return action == ACTION_KLONDIKE_TOGGLE or action in _CATEGORY_ACTION_TO_ID
 
 
 def toggle_minigame_category(action):
     """Expand one Minigames section, collapsing the previously open one."""
+    if action == ACTION_KLONDIKE_TOGGLE:
+        _ui.klondike_expanded = not _ui.klondike_expanded
+        _rebuild_action_rects()
+        return True
     category_id = _CATEGORY_ACTION_TO_ID.get(action)
     if category_id is None:
         return False
@@ -411,7 +432,7 @@ def _draw_minigame_accordion(
         option_label_font,
         difficulty_detail_font,
 ):
-    header = option_label_font.render("MINIGAMES", True, (255, 225, 105))
+    header = option_label_font.render("OTHER GAMES", True, (255, 225, 105))
     game_surface.blit(
         header,
         header.get_rect(center=(_COLUMN_X[2] + _COLUMN_WIDTH // 2, _HEADER_Y)),
@@ -482,7 +503,7 @@ def draw_debug_menu(
     draw_submenu_title("DEBUG MENU")
 
     hint_surface = difficulty_detail_font.render(
-        "F10 toggles this menu. Expand a Minigames category to jump directly into a test.",
+        "F10 toggles this menu. Expand a game category to jump directly into a test.",
         True,
         (225, 225, 225),
     )
@@ -498,16 +519,13 @@ def draw_debug_menu(
         option_label_font,
         difficulty_detail_font,
     )
-    _draw_fixed_column(
-        game_surface,
-        1,
-        "SOLITAIRE CHALLENGES",
-        CHALLENGE_ENTRIES,
-        mouse_pos,
-        draw_menu_button,
-        option_label_font,
-        difficulty_detail_font,
-    )
+    header = option_label_font.render("SOLITAIRE GAMES", True, (255, 225, 105))
+    game_surface.blit(header, header.get_rect(center=(_COLUMN_X[1] + _COLUMN_WIDTH // 2, _HEADER_Y)))
+    marker = "-" if _ui.klondike_expanded else "+"
+    draw_menu_button(_ACTION_RECTS[ACTION_KLONDIKE_TOGGLE], f"{marker} Klondike Solitaire", mouse_pos, font=difficulty_detail_font)
+    entries = (CHALLENGE_ENTRIES if _ui.klondike_expanded else ()) + ((ACTION_YUKON, "Yukon"), (ACTION_STALACTITES, "Stalactites"))
+    for action, label in entries:
+        draw_menu_button(_ACTION_RECTS[action], label, mouse_pos, font=difficulty_detail_font)
     _draw_win_solitaire_round_button(
         game_surface,
         solitaire_win_available,
@@ -541,3 +559,19 @@ def draw_debug_menu(
     )
 
     _draw_debug_message(game_surface, option_label_font)
+    tips = {ACTION_STANDARD: "Normal Klondike rules.", ACTION_CHALLENGE_DRAW_3: "Draw three cards from the stock.", ACTION_CHALLENGE_NO_UNDO: "Undo is disabled.", ACTION_CHALLENGE_NO_HINTS: "Hints are disabled.", ACTION_CHALLENGE_ALL_OR_NOTHING: "Move complete suited runs to the foundations."}
+    if mouse_pos is not None:
+        for action, tip in tips.items():
+            rect = _ACTION_RECTS.get(action)
+            if rect is not None and rect.collidepoint(mouse_pos):
+                text = difficulty_detail_font.render(tip, True, (255, 240, 185))
+                box = text.get_rect(topleft=(rect.x, rect.bottom + 4)).inflate(16, 10)
+                box.clamp_ip(game_surface.get_rect())
+                pygame.draw.rect(game_surface, (20, 22, 26), box, border_radius=6)
+                pygame.draw.rect(game_surface, (255, 210, 95), box, 1, border_radius=6)
+                game_surface.blit(text, text.get_rect(center=box.center))
+                break
+
+# Batch 12.0.2
+
+# Batch 12.0.3

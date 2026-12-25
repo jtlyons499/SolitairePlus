@@ -6,6 +6,7 @@ Joker projectile. The player defends the lower-left fort against three Career
 NPC rivals.
 """
 from __future__ import annotations
+from solitaireplus.ui.artwork import scale_artwork, quality
 from solitaireplus.app import paths
 from solitaireplus.ui import text as ui_text
 
@@ -613,14 +614,14 @@ class BattleBossesGame:
         return image
 
     def _scaled_image(self, path, size):
-        key = (path, tuple(size))
+        key = (path, tuple(size), quality())
         if key in self._scaled_cache:
             return self._scaled_cache[key]
         image = self._load_image(path)
         if image is None:
             self._scaled_cache[key] = None
             return None
-        scaled = pygame.transform.smoothscale(image, size)
+        scaled = scale_artwork(image, size)
         self._scaled_cache[key] = scaled
         return scaled
 

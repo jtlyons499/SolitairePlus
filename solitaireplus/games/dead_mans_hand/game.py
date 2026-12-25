@@ -6,6 +6,7 @@ needed: this is a classic CPU raycaster with billboard card enemies.
 """
 
 from __future__ import annotations
+from solitaireplus.ui.artwork import quality, scale_artwork, cached_artwork
 from solitaireplus.app import paths
 
 from dataclasses import dataclass
@@ -968,18 +969,19 @@ class DeadMansHandGame:
         if not self.game_over and all(not enemy.alive for enemy in self.enemies):
             # Weapon pickups never gate room completion. If the player leaves one
             # behind, the room still advances normally after the clear banner.
-            if self.level_clear_timer <= 0.0:
+            if self.level_index == len(LEVELS) - 1:
+                # Final enemy defeated: finish now rather than showing the
+                # intermediate room-clear banner or allowing an abandon loss.
+                self.score += 500 + self.level_index * 250 + 5000
+                self.level_clear_timer = 0.0
+                self.prototype_complete = True
+            elif self.level_clear_timer <= 0.0:
                 self.level_clear_timer = 1.65
                 self.score += 500 + self.level_index * 250
             else:
                 self.level_clear_timer -= dt
                 if self.level_clear_timer <= 0.0:
-                    next_index = self.level_index + 1
-                    if next_index < len(LEVELS):
-                        self._load_level(next_index, preserve_health=True)
-                    else:
-                        self.prototype_complete = True
-                        self.score += 5000
+                    self._load_level(self.level_index + 1, preserve_health=True)
 
     # ------------------------------------------------------------------
     # Raycaster
@@ -1090,10 +1092,10 @@ class DeadMansHandGame:
         if skybox is not None:
             sh = max(1, horizon)
             sw = max(RENDER_WIDTH * 2, int(skybox.get_width() * sh / max(1, skybox.get_height())))
-            cache_key = ("sky_scaled", self.level_index, weather, sw, sh)
+            cache_key = ("sky_scaled", self.level_index, weather, sw, sh, quality())
             scaled = self._level_surfaces.get(cache_key)
             if scaled is None:
-                scaled = pygame.transform.smoothscale(skybox, (sw, sh))
+                scaled = scale_artwork(skybox, (sw, sh))
                 for old_key in tuple(self._level_surfaces):
                     if old_key[0] == "sky_scaled" and old_key != cache_key:
                         del self._level_surfaces[old_key]
@@ -1135,10 +1137,10 @@ class DeadMansHandGame:
         floor_tex = self._level_asset("floor.png")
         floor_h = max(1, RENDER_HEIGHT - horizon)
         if floor_tex is not None:
-            cache_key = ("floor_scaled", self.level_index, RENDER_WIDTH, floor_h)
+            cache_key = ("floor_scaled", self.level_index, RENDER_WIDTH, floor_h, quality())
             scaled = self._level_surfaces.get(cache_key)
             if scaled is None:
-                scaled = pygame.transform.smoothscale(floor_tex, (RENDER_WIDTH, floor_h))
+                scaled = scale_artwork(floor_tex, (RENDER_WIDTH, floor_h))
                 for old_key in tuple(self._level_surfaces):
                     if old_key[0] == "floor_scaled" and old_key != cache_key:
                         del self._level_surfaces[old_key]
@@ -1648,8 +1650,9 @@ class DeadMansHandGame:
         top_y = bottom_y - height
         left_x = center_x - width // 2
 
-        sprite = pygame.transform.smoothscale(card, (width, height))
+        sprite = cached_artwork(card, (width, height))
         if enemy.hit_flash > 0.0:
+            sprite = sprite.copy()
             flash = pygame.Surface(sprite.get_size(), pygame.SRCALPHA)
             flash.fill((255, 70, 70, 105))
             sprite.blit(flash, (0, 0), special_flags=pygame.BLEND_RGBA_ADD)
@@ -1745,7 +1748,7 @@ class DeadMansHandGame:
         source = self._load_pickup_surface(pickup.weapon_id, pickup.pickup_type)
         aspect = source.get_width() / max(1, source.get_height())
         draw_width = max(22, int(base_height * aspect))
-        sprite = pygame.transform.smoothscale(source, (draw_width, base_height))
+        sprite = cached_artwork(source, (draw_width, base_height))
 
         horizon = self.camera_horizon()
         floor_drop = max(8, min(80, int((88.0 / corrected) * zoom_scale)))
@@ -1923,7 +1926,7 @@ class DeadMansHandGame:
         weapon_rect = None
         if weapon is not None:
             target_w = max(1, int(weapon.get_width() * target_h / max(1, weapon.get_height())))
-            scaled = pygame.transform.smoothscale(weapon, (target_w, target_h))
+            scaled = cached_artwork(weapon, (target_w, target_h))
             weapon_rect = scaled.get_rect(midbottom=(int(anchor_x + bob_x), int(anchor_y + bob_y + recoil_y)))
             self.render_surface.blit(scaled, weapon_rect)
         else:
@@ -2126,12 +2129,12 @@ class DeadMansHandGame:
             overlay.fill((0, 0, 0, 145))
             target.blit(overlay, (0, 0))
             if self.prototype_complete:
-                headline = "RUN COMPLETE"
+                headline = "CHALLENGE COMPLETED"
                 detail = f"Ten levels cleared  -  Final score {self.score:,}"
             else:
-                headline = "DEAD MAN'S HAND"
+                headline = "GAME OVER"
                 detail = f"You were dealt out  -  Score {self.score:,}"
-            title = title_font.render(headline, True, (225, 61, 61))
+            title = title_font.render(headline, True, (255, 226, 104) if self.prototype_complete else (225, 61, 61))
             info = self._font(28, True).render(detail, True, (245, 235, 214))
             hint = small_font.render(("Press ESC for results / return" if getattr(self, "singleplayer_career", False) else "Press R to restart or ESC for menu"), True, (220, 220, 220))
             target.blit(title, title.get_rect(center=(width // 2, height // 2 - 54)))

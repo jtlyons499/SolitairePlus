@@ -1,4 +1,5 @@
 """Submenu title plaques and darkened submenu backgrounds (moved out of main.py)."""
+from solitaireplus.ui.artwork import cached_artwork
 import pygame
 from solitaireplus.games.solitaire.rules import BASE_WIDTH, BASE_HEIGHT
 from solitaireplus.app import state
@@ -82,9 +83,9 @@ def draw_submenu_background(
         overlay_alpha=120
 ):
     window.game_surface.blit(
-        assets.menu_background_surfaces[
+        cached_artwork(assets.menu_background_surfaces[
             state.selected_menu_background
-        ],
+        ]),
         (
             0,
             0

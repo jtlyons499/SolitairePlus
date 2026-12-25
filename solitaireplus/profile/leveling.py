@@ -47,7 +47,7 @@ def award_game_xp(game_id, won=False, bonus=0):
     result = add_player_xp(amount)
     if result.get("level_up_screens"):
         state.level_up_queue.extend(result["level_up_screens"])
-    return amount
+    return result["xp_added"]
 
 
 def award_achievement_fans(difficulty="normal", achievement_name="Achievement"):
@@ -263,14 +263,26 @@ def unlock_rewards_for_level(level):
 
     return newly_unlocked
 
-def add_player_xp(amount):
+def add_player_xp(amount, *, boost=True):
+    """Award XP using the level at the start of the reward.
 
+    Keep the cumulative XP thresholds and existing saves unchanged.
+    Exact/debug XP grants can opt out of the earning multiplier.
+    """
     old_level = state.player_level
+    amount = max(0, amount)
+    if boost and old_level > 12:
+        if old_level <= 20:
+            multiplier = 1.25
+        elif old_level <= 30:
+            multiplier = 1.5
+        elif old_level <= 40:
+            multiplier = 1.75
+        else:
+            multiplier = 2.0
+        amount = int(amount * multiplier + 0.5)
 
-    state.player_xp += max(
-        0,
-        amount
-    )
+    state.player_xp += amount
 
     new_level = get_level_from_xp(
         state.player_xp
@@ -358,7 +370,7 @@ def apply_round_rewards(
     print(
         "XP DEBUG:",
         "earned =",
-        xp_earned,
+        progression_result["xp_added"],
         "| total XP =",
         progression_result[
             "total_xp"
@@ -396,6 +408,8 @@ def apply_round_rewards(
     round_data[
         "sp_earned"
     ] = sp_earned
+    # Show the actual XP earned without inflating Solitaire Points.
+    round_data["xp_earned"] = progression_result["xp_added"]
 
     # Defaults for Free Play
     round_data[

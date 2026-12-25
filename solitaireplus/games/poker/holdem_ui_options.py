@@ -33,7 +33,7 @@ holdem_options_panel_rect = pygame.Rect(
     438,
     185,
     490,
-    430
+    510
 )
 
 holdem_options_close_rect = pygame.Rect(
@@ -88,6 +88,10 @@ holdem_chat_popups_toggle_rect = pygame.Rect(
     144,
     38
 )
+
+# Artwork quality
+holdem_artwork_crusty_rect = pygame.Rect(515, 616, 164, 38)
+holdem_artwork_original_rect = pygame.Rect(687, 616, 164, 38)
 
 # More UI
 # ==================================================
@@ -527,6 +531,14 @@ def handle_holdem_options_click(
             not is_poker_chat_popups_enabled()
         )
         return True
+
+    if holdem_artwork_crusty_rect.collidepoint(mouse_pos):
+        from solitaireplus.menus.options_screen import set_poker_artwork_quality
+        return set_poker_artwork_quality("crusty")
+
+    if holdem_artwork_original_rect.collidepoint(mouse_pos):
+        from solitaireplus.menus.options_screen import set_poker_artwork_quality
+        return set_poker_artwork_quality("original")
 
     return False
 
@@ -1177,6 +1189,17 @@ def draw_holdem_options_overlay(
         accent_color=popup_color
     )
 
+    # Artwork quality
+    quality_label = name_font.render("Artwork Quality", True, WHITE)
+    surface.blit(quality_label, (515, 578))
+    for rect, quality, title in (
+            (holdem_artwork_crusty_rect, "crusty", "Crusty"),
+            (holdem_artwork_original_rect, "original", "Full Res")):
+        draw_modern_button(
+            surface, rect, title, mouse_pos, small_font, enabled=True,
+            accent_color=(70, 95, 125) if state.poker_artwork_quality == quality else None
+        )
+
     # ==================================================
     # Small explanatory text
     # ==================================================
@@ -1197,7 +1220,7 @@ def draw_holdem_options_overlay(
         note_surface.get_rect(
             center=(
                 holdem_options_panel_rect.centerx,
-                592
+                672
             )
         )
     )

@@ -18,6 +18,7 @@ from solitaireplus.debug.menu import ACTION_CAREER_YEAR
 from solitaireplus.debug.menu import ACTION_CASINO_NIGHT
 from solitaireplus.debug.menu import ACTION_CASUAL_CARDS
 from solitaireplus.debug.menu import ACTION_CHALLENGE_ALL_OR_NOTHING
+from solitaireplus.debug.menu import ACTION_STANDARD, ACTION_YUKON, ACTION_STALACTITES
 from solitaireplus.debug.menu import ACTION_CHALLENGE_DRAW_3
 from solitaireplus.debug.menu import ACTION_CHALLENGE_NO_HINTS
 from solitaireplus.debug.menu import ACTION_CHALLENGE_NO_UNDO
@@ -75,6 +76,95 @@ blind_mans_bluff_screen = lazy("solitaireplus.games.poker.blind_mans_bluff_scree
 solitaire_screen = lazy("solitaireplus.games.solitaire.screen")
 
 
+def _debug_cash_minimum(action):
+    # Shared poker minimum is $100; Faro and Horse Races require $10.
+    if action in (ACTION_DEAD_MANS_HAND, ACTION_DEAD_MANS_HAND_DEBUG):
+        return 15000  # Covers every difficulty's defeat penalty.
+    if action in (ACTION_POKER_NIGHT, ACTION_CASUAL_CARDS, ACTION_CASINO_NIGHT,
+                  ACTION_TEXAS_HOLDEM, ACTION_FIVE_CARD_DRAW, ACTION_SEVEN_CARD_STUD,
+                  ACTION_FIVE_O_POKER, ACTION_BLIND_MANS_BLUFF):
+        return 100
+    if action in (ACTION_FARO, ACTION_HORSE_RACES, ACTION_BLACKJACK, ACTION_ROULETTE):
+        return 10
+    return 0
+
+
+
+_amount_modal = None
+
+def _open_amount(title, prompt, initial, minimum, maximum, callback):
+    global _amount_modal
+    if getattr(state, "free_play_snapshot", None) is not None:
+        show_debug_message("Exit Free Play before changing profile progression.")
+        return
+    _amount_modal = dict(title=title, prompt=prompt, text=str(int(initial)),
+                         minimum=minimum, maximum=maximum, callback=callback,
+                         selected=True, error="")
+
+def _amount_rects():
+    panel = pygame.Rect(0, 0, 560, 290)
+    panel.center = window.game_surface.get_rect().center
+    return panel, pygame.Rect(panel.x+45,panel.y+112,470,48), pygame.Rect(panel.x+45,panel.bottom-65,220,42), pygame.Rect(panel.right-265,panel.bottom-65,220,42)
+
+def _amount_event(event):
+    global _amount_modal
+    m = _amount_modal
+    _, field, cancel, confirm = _amount_rects()
+    submit = False
+    if event.type == pygame.KEYDOWN:
+        if event.key in (pygame.K_ESCAPE, pygame.K_F10):
+            _amount_modal = None
+            return
+        if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            submit = True
+        elif event.key == pygame.K_a and event.mod & pygame.KMOD_CTRL:
+            m['selected'] = True
+        elif event.key == pygame.K_BACKSPACE:
+            m['text'] = '' if m['selected'] else m['text'][:-1]
+            m['selected'] = False
+        elif event.unicode and event.unicode in '0123456789':
+            m['text'] = ('' if m['selected'] else m['text']) + event.unicode
+            m['text'] = m['text'][:12]
+            m['selected'] = False
+    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+        pos = state.game_mouse_pos
+        if pos is not None:
+            if cancel.collidepoint(pos):
+                _amount_modal = None
+                return
+            if field.collidepoint(pos): m['selected'] = True
+            submit = confirm.collidepoint(pos)
+    if submit:
+        try: value = int(m['text'])
+        except ValueError: value = -1
+        if not m['minimum'] <= value <= m['maximum']:
+            m['error'] = f"Enter {m['minimum']:,} to {m['maximum']:,}."
+            return
+        _amount_modal = None
+        m['callback'](value)
+
+def _draw_amount():
+    m = _amount_modal
+    if m is None: return
+    surface = window.game_surface
+    shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+    shade.fill((0,0,0,165))
+    surface.blit(shade,(0,0))
+    panel, field, cancel, confirm = _amount_rects()
+    pygame.draw.rect(surface,(240,239,229),panel,border_radius=10)
+    pygame.draw.rect(surface,(130,94,57),panel,3,border_radius=10)
+    def label(text, font, color, center):
+        img=font.render(text,True,color)
+        surface.blit(img,img.get_rect(center=center))
+    label(m['title'].upper(),fonts.option_label_font,(30,30,30),(panel.centerx,panel.y+32))
+    label(m['prompt'],fonts.difficulty_detail_font,(30,30,30),(panel.centerx,panel.y+82))
+    pygame.draw.rect(surface,(255,255,255),field,border_radius=5)
+    pygame.draw.rect(surface,(90,130,180) if m['selected'] else (90,90,90),field,2,border_radius=5)
+    label(m['text'] or '|',fonts.option_label_font,(20,20,20),field.center)
+    label(m['error'],fonts.difficulty_detail_font,(170,30,30),(panel.centerx,panel.y+183))
+    buttons.draw_menu_button(cancel,'Cancel',state.game_mouse_pos,font=fonts.difficulty_detail_font)
+    buttons.draw_menu_button(confirm,'Confirm',state.game_mouse_pos,font=fonts.difficulty_detail_font)
+
 def solitaire_win_available():
     """The 'Win this Solitaire round' button works only when the menu was opened from the
     Solitaire table (D1), and not while its 'Restart this hand?' prompt is open (that prompt
@@ -85,6 +175,9 @@ def solitaire_win_available():
 
 def handle_event(event):
     """Old main-loop event branch for STATE_DEBUG_MENU."""
+    if _amount_modal is not None:
+        _amount_event(event)
+        return
 
     if (
             event.type == pygame.MOUSEBUTTONDOWN
@@ -117,6 +210,10 @@ def handle_event(event):
             return
         if debug_action in DEBUG_LAUNCH_ACTIONS:
             actions.debug_end_free_play_sandbox()
+            # Only fund game/night launches, never calendar jumps.
+            minimum = _debug_cash_minimum(debug_action)
+            if minimum and state.career_cash < minimum:
+                state.career_cash = minimum
 
         # A jump to the Career Hub also leaves the "debug" mode of a debug night the player
         # did not end, so the real hub never runs in "debug" mode (B22).
@@ -196,6 +293,14 @@ def handle_event(event):
         # ==========================================
         # Solitaire challenges
         # ==========================================
+
+        elif debug_action == ACTION_STANDARD:
+            sounds.audio.play_sound("button_click")
+            actions.debug_open_solitaire_challenge(None)
+
+        elif debug_action in (ACTION_YUKON, ACTION_STALACTITES):
+            sounds.audio.play_sound("button_click")
+            actions.debug_open_solitaire_variant("yukon" if debug_action == ACTION_YUKON else "stalactites")
 
         elif debug_action == ACTION_CHALLENGE_DRAW_3:
             sounds.audio.play_sound("button_click")
@@ -330,90 +435,57 @@ def handle_event(event):
         # Progression controls
         # ==========================================
 
-        elif debug_action == ACTION_ADD_CASH:
+        elif debug_action in (ACTION_ADD_CASH, ACTION_ADD_LEVEL, ACTION_ADD_RATING, ACTION_SUB_RATING, ACTION_ADD_XP, ACTION_ADD_FANS):
             sounds.audio.play_sound("button_click")
-            correspondence.observe_cash(state)
-            state.career_cash += 5000
-            correspondence.observe_cash(state, 'Debug adjustments')
-            if state.debug_previous_state == state_names.STATE_FARO and not faro_screen.faro_game.cashed_out:
-                faro_screen.faro_game.cash += 5000
-                faro_screen.faro_game.starting_cash += 5000
-            elif state.debug_previous_state == state_names.STATE_HORSE_RACES:
-                horse_races_screen.horse_races_game.bankroll += 5000
-                horse_races_screen.horse_races_game.starting_cash += 5000
-            elif state.debug_previous_state == state_names.STATE_FIVE_O_POKER:
-                five_o_screen.five_o_poker_game.player_stack += 5000
-                five_o_screen.five_o_poker_game.starting_stack += 5000
-                state.five_o_poker_starting_stack += 5000
-            elif state.debug_previous_state == state_names.STATE_BLIND_MANS_BLUFF:
-                blind_mans_bluff_screen.blind_mans_bluff_game.player_stack += 5000
-                blind_mans_bluff_screen.blind_mans_bluff_game.starting_stack += 5000
-                state.blind_mans_bluff_starting_stack += 5000
-            print("Cash:", state.career_cash)
-
-        elif debug_action == ACTION_ZERO_CASH:
-            sounds.audio.play_sound("button_click")
-            correspondence.observe_cash(state)
-            state.career_cash = 0
-            correspondence.observe_cash(state, 'Debug adjustments')
-            print("Cash:", state.career_cash)
-
-        elif debug_action == ACTION_ADD_RATING:
-            sounds.audio.play_sound("button_click")
-            actions.adjust_debug_ratings(100)
-            print("Rating:", state.career_rating)
-
-        elif debug_action == ACTION_SUB_RATING:
-            sounds.audio.play_sound("button_click")
-            actions.adjust_debug_ratings(-100)
-            print("Rating:", state.career_rating)
-
-        elif debug_action == ACTION_ADD_XP:
-            sounds.audio.play_sound("button_click")
-            leveling.add_player_xp(1000)
-            print("XP:", state.player_xp, "Level:", state.player_level)
-
-        elif debug_action == ACTION_ADD_LEVEL:
-            sounds.audio.play_sound("button_click")
-            actions.debug_add_levels(1)
-            print("Level:", state.player_level)
-
-        elif debug_action == ACTION_ADD_TEN_LEVELS:
-            sounds.audio.play_sound("button_click")
-            actions.debug_add_levels(10)
-            print("Level:", state.player_level)
-
-        elif debug_action == ACTION_ADD_FANS:
-            sounds.audio.play_sound("button_click")
-            if getattr(state, "free_play_snapshot", None) is None and state.current_game_mode in ("career", "head_to_head"):
-                from solitaireplus.career import career_rewards
-                career_rewards.award_career_fans(100_000, "Debug fan grant")
-                show_debug_message(f"Fans: {state.career_fans:,}")
-            else:
+            def apply(amount):
+                if debug_action == ACTION_ADD_CASH:
+                    correspondence.observe_cash(state)
+                    state.career_cash = amount
+                    correspondence.observe_cash(state, 'Debug adjustments')
+                    show_debug_message(f"Profile cash set to ${amount:,}")
+                elif debug_action == ACTION_ADD_LEVEL:
+                    actions.debug_set_player_level(amount)
+                    show_debug_message(f"Profile level: {state.player_level}")
+                elif debug_action in (ACTION_ADD_RATING, ACTION_SUB_RATING):
+                    actions.adjust_debug_ratings(-amount if debug_action == ACTION_SUB_RATING else amount)
+                    show_debug_message(f"Rating: {state.career_rating:,.0f}")
+                elif debug_action == ACTION_ADD_XP:
+                    leveling.add_player_xp(amount, boost=False)
+                    show_debug_message(f"XP: {state.player_xp:,} / Level: {state.player_level}")
+                elif debug_action == ACTION_ADD_FANS:
+                    from solitaireplus.career import career_rewards
+                    career_rewards.award_career_fans(amount, "Debug fan grant")
+                    show_debug_message(f"Fans: {state.career_fans:,}")
+            if debug_action == ACTION_ADD_FANS and state.current_game_mode not in ("career", "head_to_head"):
                 show_debug_message("Open Career to add fans.")
+                return
+            config = {
+                ACTION_ADD_CASH: ("Set Profile Cash", "Desired total cash balance:", state.career_cash, 0, 999999999999),
+                ACTION_ADD_LEVEL: ("Set Profile Level", "Desired level:", state.player_level, 1, max(LEVEL_XP_THRESHOLDS)),
+                ACTION_ADD_RATING: ("Add Rating", "Amount to increase each category:", 100, 1, 999999999),
+                ACTION_SUB_RATING: ("Lower Rating", "Amount to decrease each category:", 100, 1, 999999999),
+                ACTION_ADD_XP: ("Add XP", "XP to add:", 1000, 1, 999999999),
+                ACTION_ADD_FANS: ("Add Fans", "Fans to add:", 100000, 1, 999999999),
+            }
+            _open_amount(*config[debug_action], apply)
 
         elif debug_action == ACTION_LEVEL_MAX:
             sounds.audio.play_sound("button_click")
-            actions.debug_set_player_level(
-                max(LEVEL_XP_THRESHOLDS)
-            )
+            if getattr(state, "free_play_snapshot", None) is not None:
+                show_debug_message("Exit Free Play before unlocking everything.")
+                return
+            actions.debug_set_player_level(max(LEVEL_XP_THRESHOLDS))
             from solitaireplus.debug.unlocks import debug_unlock_everything
+            from solitaireplus.profile.achievements import ACHIEVEMENT_DEFINITIONS
             unlock_summary = debug_unlock_everything(game_globals.game_namespace())
-            show_debug_message(
-                "Max level + all current unlocks enabled"
-            )
+            unlocked = state.achievement_state.setdefault("unlocked", [])
+            for definition in ACHIEVEMENT_DEFINITIONS:
+                if definition["id"] not in unlocked:
+                    unlocked.append(definition["id"])
+            from solitaireplus.career import career_saving
+            career_saving.auto_save_career()
+            show_debug_message("Max level + all current unlocks enabled")
             print("Level:", state.player_level, "Unlocks:", unlock_summary)
-
-        elif debug_action == ACTION_ACHIEVEMENT_TEST:
-            sounds.audio.play_sound("button_click")
-            unlocked_title = actions.debug_unlock_next_achievement()
-            if unlocked_title:
-                show_debug_message(
-                    f"Unlocked: {unlocked_title}",
-                    duration=2200,
-                )
-            else:
-                show_debug_message("All achievements unlocked")
 
         # ==========================================
         # Close
@@ -450,5 +522,14 @@ def draw():
     )
 
 
+    _draw_amount()
+
+
 # The old loop drew this screen in its second draw chain (see app/loop.py).
 DRAWS_LATE = True
+
+# Batch 12.0.2
+
+# Batch 12.0.3
+
+# Batch 12.0.4

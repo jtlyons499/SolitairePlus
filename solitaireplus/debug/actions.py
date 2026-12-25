@@ -433,7 +433,7 @@ def debug_open_solitaire_challenge(
         DEFAULT_DIFFICULTY
     )
 
-    if not table.game.set_challenge(
+    if challenge_id is not None and not table.game.set_challenge(
             challenge_id
     ):
         if entered_debug_mode:
@@ -445,6 +445,15 @@ def debug_open_solitaire_challenge(
     state.current_state = state_names.STATE_PLAYING
 
     return True
+
+
+def debug_open_solitaire_variant(variant):
+    from solitaireplus.games.solitaire import variant_screen
+    state.pending_career_activity_index = None
+    state.pending_career_activity_type = None
+    state.pending_career_challenge_id = None
+    enter_debug_game_mode()
+    variant_screen.start(variant)
 
 
 def debug_set_player_level(
@@ -475,7 +484,7 @@ def debug_add_levels(count):
     target = min(max(LEVEL_XP_THRESHOLDS), state.player_level + max(0, int(count)))
     if target > state.player_level:
         # Award the same XP and unlocks as normal level progression, without 10 queued popups.
-        leveling.add_player_xp(max(0, LEVEL_XP_THRESHOLDS[target] - state.player_xp))
+        leveling.add_player_xp(max(0, LEVEL_XP_THRESHOLDS[target] - state.player_xp), boost=False)
     if getattr(state, "free_play_snapshot", None) is None:
         prestige.refresh(state)
     return state.player_level

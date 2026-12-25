@@ -1,4 +1,5 @@
 """Bounded PNG/image cache with safe reload when artists replace files."""
+from solitaireplus.ui.artwork import scale_artwork, quality, cached_artwork
 from collections import OrderedDict
 from pathlib import Path
 import time
@@ -16,7 +17,7 @@ class ImageCache:
         if dimensions is not None and (len(dimensions) != 2 or min(dimensions) <= 0):
             raise ValueError('Image dimensions must be two positive numbers')
         path = self.root / relative_path
-        key = (str(path), dimensions, bool(fit))
+        key = (str(path), dimensions, bool(fit), quality())
         now = time.monotonic()
         old = self._entries.get(key)
         if old is not None and now < old[2]:
@@ -42,7 +43,9 @@ class ImageCache:
                             width, height = image.get_size()
                             scale = min(dimensions[0] / width, dimensions[1] / height)
                             target = (max(1, round(width * scale)), max(1, round(height * scale)))
-                        image = pygame.transform.smoothscale(image, target)
+                        image = scale_artwork(image, target)
+                    else:
+                        image = cached_artwork(image)
                 except (pygame.error, OSError):
                     image = None
         self._entries[key] = (signature, image, now + self.refresh_interval)

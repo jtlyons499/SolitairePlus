@@ -1,3 +1,4 @@
+from solitaireplus.ui.artwork import quality, scale_artwork
 from solitaireplus.app import paths
 import os
 import pygame
@@ -18,12 +19,12 @@ def get_poker_logo(game_id, size=POKER_LOGO_DRAW_SIZE):
     path = POKER_LOGO_PATHS.get(game_id)
     if not path:
         return None
-    cache_key = (game_id, tuple(size))
+    cache_key = (game_id, tuple(size), quality())
     if cache_key in _logo_cache:
         return _logo_cache[cache_key]
     try:
         image = pygame.image.load(path).convert_alpha()
-        image = pygame.transform.smoothscale(image, size)
+        image = scale_artwork(image, size)
     except (pygame.error, FileNotFoundError):
         image = None
     _logo_cache[cache_key] = image
@@ -79,12 +80,12 @@ def draw_playoff_tracker(surface, game, player_name):
     # 700x300 source: header ends at y=180, lower interior starts at (6,180).
     x, y, w, header_h = 22, 8, 300, 77
     panel_h = 130
-    key = ("playoff_header", game.playoff_round, w, header_h)
+    key = ("playoff_header", game.playoff_round, w, header_h, quality())
     if key not in _logo_cache:
         try:
             image = pygame.image.load(str(paths.asset(f"poker/playoffs/round_{game.playoff_round:02d}.png"))).convert_alpha()
             header = image.subsurface((0, 0, image.get_width(), round(image.get_height()*0.6)))
-            _logo_cache[key] = pygame.transform.smoothscale(header, (w, header_h))
+            _logo_cache[key] = scale_artwork(header, (w, header_h))
         except (pygame.error, OSError, ValueError):
             _logo_cache[key] = None
     def label(value, px, py, size, color, width=None, right=False):
