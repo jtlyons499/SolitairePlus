@@ -131,6 +131,8 @@ def build_profile_save_data():
     prestige.refresh(state)
     career_data["inbox"] = inbox.normalize(state.career_inbox)
     correspondence.observe_cash(state)
+    from solitaireplus.career import press_triggers
+    press_triggers.observe(state)
     career_data["mail_state"] = copy.deepcopy(correspondence.data(state))
     career_data["prestige"] = state.career_prestige
     career_data["prestige_eligible"] = state.career_prestige_eligible

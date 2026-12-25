@@ -44,6 +44,8 @@ def normalize_fan_trend(history, limit=24):
         if not change:
             continue
         row = {"change": change}
+        if isinstance(entry, dict) and type(entry.get("appeal_change")) is int:
+            row["appeal_change"] = entry["appeal_change"]
         if reason:
             row["reason"] = reason
         if isinstance(day, int):
@@ -52,7 +54,7 @@ def normalize_fan_trend(history, limit=24):
     return cleaned[-limit:]
 
 
-def record_fan_trend(history, change, reason="", day=None, limit=24):
+def record_fan_trend(history, change, reason="", day=None, limit=24, *, appeal_change=None):
     rows = normalize_fan_trend(history, limit=limit)
     try:
         change = int(round(change))
@@ -65,51 +67,55 @@ def record_fan_trend(history, change, reason="", day=None, limit=24):
         row["reason"] = str(reason)[:80]
     if isinstance(day, int):
         row["day"] = day
+    if type(appeal_change) is int:
+        row["appeal_change"] = appeal_change
     rows.append(row)
     return rows[-limit:]
 
 
-def get_player_public_appeal_trait(history, current_fans=0):
-    """Derive player appeal from recent fan momentum rather than raw fame.
+def get_player_public_appeal_score(history, current_day=None):
+    """Bounded momentum from the existing persisted fan history.
 
-    Recent changes weigh most.  A huge established fanbase cannot hide a long
-    losing trend, while a smaller player on a sustained upswing can become
-    Charming/Magnetic quickly.
+    Each event contributes at most one point; missing events are neutral.
+    Older dated events gradually lose influence after 14 career days.
     """
     rows = normalize_fan_trend(history)
-    if not rows:
-        return "steady"
-    weighted_net = 0.0
-    weighted_abs = 0.0
-    positive_weight = 0.0
-    total_weight = 0.0
-    for age, row in enumerate(reversed(rows[-12:])):
-        weight = 0.86 ** age
-        change = float(row["change"])
-        weighted_net += change * weight
-        weighted_abs += abs(change) * weight
-        total_weight += weight
-        if change > 0:
-            positive_weight += weight
-    direction = weighted_net / max(25.0, weighted_abs)
-    consistency = positive_weight / max(0.001, total_weight)
-    # Consistency breaks ties: many modest gains are more magnetic than one
-    # jackpot followed by losses.
-    score = direction * 0.78 + (consistency - 0.5) * 0.44
-    if score <= -0.48:
+    score = 0.0
+    for row in rows:
+        if row.get("reason", "").lower().startswith("debug"):
+            continue
+        change = row.get("appeal_change", row["change"])
+        weight = 1.0
+        day = row.get("day")
+        if isinstance(current_day, int) and isinstance(day, int):
+            weight = max(0.0, 1.0 - max(0, current_day - day - 14) / 60.0)
+        score += math.copysign(min(1.0, abs(change) / 25.0), change) * weight
+    return max(-100.0, min(100.0, score * 100.0 / 24.0))
+
+
+def get_player_public_appeal_trait(history, current_fans=0, current_day=None):
+    score = get_player_public_appeal_score(history, current_day)
+    if score <= -65:
         return "camera_shy"
-    if score <= -0.14:
+    if score <= -25:
         return "reserved"
-    if score < 0.18:
+    if score < 25:
         return "steady"
-    if score < 0.52:
+    if score < 65:
         return "charming"
     return "magnetic"
 
 
-def get_player_public_appeal_display_name(history, current_fans=0):
-    return get_public_appeal_display_name(get_player_public_appeal_trait(history, current_fans))
+def get_player_public_appeal_display_name(history, current_fans=0, current_day=None):
+    return get_public_appeal_display_name(get_player_public_appeal_trait(history, current_fans, current_day))
 
+
+PLAYER_APPEAL_MULTIPLIERS = {"camera_shy": 0.85, "reserved": 0.95, "steady": 1.0, "charming": 1.10, "magnetic": 1.20}
+
+def adjusted_player_fan_gain(amount, trait, reason=""):
+    if amount <= 0 or str(reason).lower().startswith("debug"):
+        return amount
+    return max(1, round(amount * PLAYER_APPEAL_MULTIPLIERS.get(trait, 1.0)))
 
 def _stable_value(identity):
     text = str(identity or "npc")

@@ -32,6 +32,14 @@ def ranking(rows, s):
 
 def normalize(raw, s):
     raw = raw if isinstance(raw, dict) else {}
+    from solitaireplus.career import sponsors
+    contracts = sponsors.normalize(raw.get("sponsors"))
+    from solitaireplus.career import tabloid
+    press = tabloid.normalize(raw.get("press"))
+    from solitaireplus.career import press_triggers
+    triggers = press_triggers.normalize(raw.get("press_triggers"))
+    from solitaireplus.career.watchlist import normalize_ids
+    watched = normalize_ids(raw.get("watchlist"))
     cash = integer(s.career_cash)
     wallets = raw.get('duel_wallets', {})
     wallets = {str(k): max(0, integer(v)) for k,v in wallets.items()} if isinstance(wallets,dict) else {}
@@ -51,7 +59,7 @@ def normalize(raw, s):
     if raw.get("period",date(s)) != date(s):
         # A legacy/manual calendar warp cannot reconstruct missed periods. Start at this balance.
         raw={}; sources={}; previous=[]
-    return {"duel_wallets":wallets, "duel_income_month":income_month, "relations":relations, "period":str(raw.get("period",date(s))), "cash_open":integer(raw.get("cash_open"),cash),
+    return {"watchlist":watched, "press_triggers":triggers, "press":press, "sponsors":contracts, "duel_wallets":wallets, "duel_income_month":income_month, "relations":relations, "period":str(raw.get("period",date(s))), "cash_open":integer(raw.get("cash_open"),cash),
             "cash_seen":integer(raw.get("cash_seen"),cash), "cash_sources":sources,
             "ranking":previous, "partial":bool(raw.get("partial",True))}
 

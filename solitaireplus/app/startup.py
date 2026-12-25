@@ -312,19 +312,9 @@ print(
 from solitaireplus.ui import text as ui_text  # start-up code of this module runs here, as it did in main.py
 from solitaireplus.ui import buttons  # start-up code of this module runs here, as it did in main.py
 
-state.career_jobs_rect = pygame.Rect(
-    740,
-    703,
-    390,
-    26
-)
-
-state.career_real_estate_rect = pygame.Rect(
-    335,
-    703,
-    390,
-    26
-)
+state.career_real_estate_rect = pygame.Rect(335, 703, 255, 26)
+state.career_jobs_rect = pygame.Rect(605, 703, 255, 26)
+state.career_pr_rect = pygame.Rect(875, 703, 255, 26)
 
 state.career_leaderboards_rect = pygame.Rect(
     1175,

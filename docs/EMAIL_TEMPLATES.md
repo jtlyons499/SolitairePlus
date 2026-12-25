@@ -33,3 +33,18 @@ Keep a separate backup of personalized artwork and JSON. Do not edit profile sav
 All Mail and View Unread share a scrollable message list. Scroll the list and message separately with the mouse wheel or drag either scrollbar. Opening a message marks it read, but the reader remains open even if the unread filter removes its row. Relationships are per NPC, range from -100 to +100, and show the existing affinity value. Reply buttons show their usual relationship effect before applying the existing bounds.
 
 Delete asks for confirmation and hides the message permanently, retaining its ID and duel history in the career save so notices cannot be redelivered. Deleting a pending invitation declines it without a wager; a started duel cannot be deleted until settled.
+
+## Paragraph arrays
+
+The body may be a string or a nonempty array of nonblank strings. Each array entry becomes a paragraph separated by a blank line. Sender and subject remain strings. Existing strings and placeholders work unchanged.
+
+```json
+{
+  "sender": "{npc}",
+  "subject": "[PLACEHOLDER: Subject]",
+  "body": [
+    "[PLACEHOLDER: Opening paragraph]",
+    "[PLACEHOLDER: Second paragraph involving {npc}]"
+  ]
+}
+```

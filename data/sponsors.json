@@ -1,0 +1,174 @@
+{
+  "sponsors": [
+    {
+      "id": "sponsor_01",
+      "name": "[PLACEHOLDER: Sponsor 01 name]",
+      "description": "[PLACEHOLDER: Sponsor 01 description]",
+      "tier": 1,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 1000,
+          "pay": 250
+        },
+        "magnetic": {
+          "fans": 1000,
+          "pay": 500
+        }
+      }
+    },
+    {
+      "id": "sponsor_02",
+      "name": "Blitzen Energy",
+      "description": "[PLACEHOLDER: Sponsor 02 description]",
+      "tier": 1,
+      "controversial": true,
+      "terms": {
+        "charming": {
+          "fans": 1000,
+          "pay": 500
+        },
+        "magnetic": {
+          "fans": 1000,
+          "pay": 1000
+        }
+      }
+    },
+    {
+      "id": "sponsor_03",
+      "name": "[PLACEHOLDER: Sponsor 03 name]",
+      "description": "[PLACEHOLDER: Sponsor 03 description]",
+      "tier": 2,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 5000,
+          "pay": 750
+        },
+        "magnetic": {
+          "fans": 7500,
+          "pay": 1000
+        }
+      }
+    },
+    {
+      "id": "sponsor_04",
+      "name": "[PLACEHOLDER: Sponsor 04 name]",
+      "description": "[PLACEHOLDER: Sponsor 04 description]",
+      "tier": 2,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 5000,
+          "pay": 750
+        },
+        "magnetic": {
+          "fans": 7500,
+          "pay": 1000
+        }
+      }
+    },
+    {
+      "id": "sponsor_05",
+      "name": "[PLACEHOLDER: Sponsor 05 name]",
+      "description": "[PLACEHOLDER: Sponsor 05 description]",
+      "tier": 3,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 25000,
+          "pay": 1500
+        },
+        "magnetic": {
+          "fans": 25000,
+          "pay": 2500
+        }
+      }
+    },
+    {
+      "id": "sponsor_06",
+      "name": "[PLACEHOLDER: Sponsor 06 name]",
+      "description": "[PLACEHOLDER: Sponsor 06 description]",
+      "tier": 3,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 25000,
+          "pay": 1500
+        },
+        "magnetic": {
+          "fans": 25000,
+          "pay": 2500
+        }
+      }
+    },
+    {
+      "id": "sponsor_07",
+      "name": "[PLACEHOLDER: Sponsor 07 name]",
+      "description": "[PLACEHOLDER: Sponsor 07 description]",
+      "tier": 4,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 100000,
+          "pay": 4000
+        },
+        "magnetic": {
+          "fans": 100000,
+          "pay": 6000
+        }
+      }
+    },
+    {
+      "id": "sponsor_08",
+      "name": "[PLACEHOLDER: Sponsor 08 name]",
+      "description": "[PLACEHOLDER: Sponsor 08 description]",
+      "tier": 4,
+      "controversial": true,
+      "terms": {
+        "charming": {
+          "fans": 100000,
+          "pay": 8000
+        },
+        "magnetic": {
+          "fans": 100000,
+          "pay": 12000
+        }
+      }
+    },
+    {
+      "id": "sponsor_09",
+      "name": "[PLACEHOLDER: Sponsor 09 name]",
+      "description": "[PLACEHOLDER: Sponsor 09 description]",
+      "tier": 5,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 500000,
+          "pay": 10000
+        },
+        "magnetic": {
+          "fans": 500000,
+          "pay": 15000
+        }
+      }
+    },
+    {
+      "id": "sponsor_10",
+      "name": "[PLACEHOLDER: Sponsor 10 name]",
+      "description": "[PLACEHOLDER: Sponsor 10 description]",
+      "tier": 5,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 500000,
+          "pay": 10000
+        },
+        "magnetic": {
+          "fans": 500000,
+          "pay": 15000
+        }
+      }
+    }
+  ]
+}

@@ -175,6 +175,10 @@ def solitaire_win_available():
 
 def handle_event(event):
     """Old main-loop event branch for STATE_DEBUG_MENU."""
+    from solitaireplus.debug import scribe_tools
+    if scribe_tools.is_open():
+        scribe_tools.handle_event(event)
+        return
     if _amount_modal is not None:
         _amount_event(event)
         return
@@ -235,6 +239,10 @@ def handle_event(event):
         # ==========================================
         # Career / event navigation
         # ==========================================
+
+        elif debug_action == "scribe_tools":
+            from solitaireplus.debug import scribe_tools
+            scribe_tools.open_tools()
 
         elif debug_action == "generate_duel_invitation":
             from solitaireplus.career import duels
@@ -523,6 +531,8 @@ def draw():
 
 
     _draw_amount()
+    from solitaireplus.debug import scribe_tools
+    scribe_tools.draw()
 
 
 # The old loop drew this screen in its second draw chain (see app/loop.py).

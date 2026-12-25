@@ -6,7 +6,7 @@ STYLES = ("classic", "clean", "retro")
 STYLE_LABELS = {"classic": "Classic", "clean": "Clean", "retro": "Retro"}
 # Prefer Windows-native families, with common cross-platform fallbacks.
 FAMILIES = {
-    "clean": ("Segoe UI", "Arial", "Liberation Sans", "DejaVu Sans"),
+    "clean": ("Arial", "Liberation Sans", "DejaVu Sans", "Segoe UI"),
     "retro": ("Tahoma", "Verdana", "DejaVu Sans", "Liberation Sans"),
 }
 PROBES = ("Global Rating", "Foundation + Tableau", "$1,234,567", "0123456789",
@@ -32,6 +32,8 @@ def make_ui_font(style, nominal_size, bold=False):
     Point sizes are not comparable across families. Use physical font metrics to
     avoid inflating rows and labels when a different system typeface is chosen.
     """
+    # Small UI labels need stronger strokes at the logical canvas resolution.
+    bold = bool(bold or (normalize_style(style) != "classic" and nominal_size <= 24))
     legacy = pygame.font.SysFont(None, nominal_size, bold=bold)
     family = _family(normalize_style(style))
     if not family:

@@ -15,7 +15,7 @@ from solitaireplus.career.asset_images import get_career_hub_image
 from solitaireplus.games.solitaire import head_to_head_screen
 from solitaireplus.career.case_opening import purchase as purchase_loot_case
 import pygame
-from solitaireplus.ui.layout_text import draw_pair, render_fitted
+from solitaireplus.ui.layout_text import draw_pair, render_fitted, wrapped_lines
 from solitaireplus.career.event_progress import restore_event_progress
 from solitaireplus.games.cryptid.collection import reward_battle
 from solitaireplus.profile import save_data
@@ -1977,26 +1977,14 @@ def draw_career_hub():
             )
         )
 
-        headline_rect = pygame.Rect(
-            news_rect.x + 12,
-            preview_y,
-            news_rect.width - 24,
-            70
-        )
-
-        ui_text.draw_wrapped_text(
-            headline,
-            fonts.difficulty_detail_font,
-            (
-                0,
-                0,
-                0
-            ),
-            headline_rect,
-            line_spacing=3
-        )
-
-        preview_y += 72
+        headline_font = fonts.difficulty_detail_font
+        line_step = headline_font.get_linesize() + 3
+        headline_lines = wrapped_lines(headline_font, headline, news_rect.width - 24, 4)
+        for line in headline_lines:
+            image = render_fitted(headline_font, line, (0, 0, 0), news_rect.width - 24, line_step)
+            window.game_surface.blit(image, (news_rect.x + 12, preview_y))
+            preview_y += line_step
+        preview_y += 6
 
         # ----------------------------------------------
         # Date
@@ -2024,59 +2012,17 @@ def draw_career_hub():
             )
         )
 
-        preview_y += 34
+        preview_y += date_surface.get_height() + 12
+        body_font = fonts.ui_small_font
+        body_step = body_font.get_linesize() + 2
+        available = max(0, state.career_news_rect.top - 8 - preview_y)
+        max_lines = min(4, available // body_step)
+        for line in wrapped_lines(body_font, item.get("body", ""), news_rect.width - 24, max_lines):
+            image = render_fitted(body_font, line, (40, 40, 40), news_rect.width - 24, body_step)
+            window.game_surface.blit(image, (news_rect.x + 12, preview_y))
+            preview_y += body_step
 
-        # ----------------------------------------------
-        # Body preview
-        # ----------------------------------------------
-
-        body_preview = (
-            item.get(
-                "body",
-                ""
-            )
-        )
-
-        ui_text.draw_wrapped_text_limited(
-            body_preview,
-            fonts.ui_small_font,
-            (
-                40,
-                40,
-                40
-            ),
-            pygame.Rect(
-                news_rect.x + 12,
-                preview_y,
-                news_rect.width - 24,
-                100
-            ),
-            max_lines=4,
-            line_spacing=2
-        )
-
-    buttons.draw_button(
-        state.career_news_rect,
-        "View Newspaper"
-    )
-
-    ui_text.draw_wrapped_text_limited(
-        body_preview,
-        fonts.ui_small_font,
-        (
-            40,
-            40,
-            40
-        ),
-        pygame.Rect(
-            news_rect.x + 12,
-            preview_y,
-            news_rect.width - 24,
-            100
-        ),
-        max_lines=4,
-        line_spacing=2
-    )
+    buttons.draw_button(state.career_news_rect, "View Newspaper")
 
     # ==================================================
     # BOTTOM WEBSITE LINKS
@@ -2121,6 +2067,8 @@ def draw_career_hub():
         "Visit JimbosJobFinder.sk",
         font=fonts.difficulty_detail_font
     )
+
+    buttons.draw_button(state.career_pr_rect, "Visit PublicRelations.ug", font=fonts.difficulty_detail_font)
 
     career_hub_controls.draw_time_warp(window.game_surface,date_header_rect,buttons.draw_button,career_hub_controls.font)
 
@@ -2392,6 +2340,10 @@ def handle_event(event):
                         else:
                             state.current_state = state_names.STATE_CAREER_EVENT
 
+        elif state.career_pr_rect.collidepoint(state.game_mouse_pos):
+            sounds.audio.play_sound("button_click")
+            state.current_state = state_names.STATE_CAREER_PR
+
         elif state.career_jobs_rect.collidepoint(
                 state.game_mouse_pos
         ):
@@ -2417,6 +2369,8 @@ def handle_event(event):
                 "button_click"
             )
 
+            from solitaireplus.career import leaderboards_screen
+            leaderboards_screen.reset_view()
             state.current_state = state_names.STATE_CAREER_LEADERBOARDS
 
         elif state.career_news_rect.collidepoint(

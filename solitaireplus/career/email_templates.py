@@ -10,6 +10,8 @@ DEFAULTS = {'templates': {'welcome': [{'sender': 'S+Mail', 'subject': 'Welcome t
 # Fallbacks for the additional editable correspondence.
 DEFAULTS["templates"].update({'reply_followup_friendly': [{'sender': '{npc}', 'subject': 'Re: Good to hear from you', 'body': 'I appreciate that. See you around the tables!'}, {'sender': '{npc}', 'subject': 'Re: Checking in', 'body': 'Thanks for the reply. Good luck with the rest of your month.'}], 'reply_followup_neutral': [{'sender': '{npc}', 'subject': 'Re: Checking in', 'body': "Fair enough. I'll see you around."}, {'sender': '{npc}', 'subject': 'Re: Your message', 'body': 'Understood. Until next time.'}], 'reply_followup_taunt': [{'sender': '{npc}', 'subject': 'Re: Your message', 'body': "I'll remember that the next time we meet at the table."}, {'sender': '{npc}', 'subject': 'Re: Checking in', 'body': "Very funny. We'll see who gets the last laugh."}], 'spam_5': [{'sender': 'AceRank Consultants', 'subject': 'Get rated overnight', 'body': 'For just three easy payments, we promise to explain why your rating is not higher. Rating increases not included.'}], 'spam_6': [{'sender': 'The Cardboard Times', 'subject': 'Urgent felt recall', 'body': 'An alarming number of tables have been found with four corners. Please remain calm.'}], 'spam_7': [{'sender': 'International Deck Registry', 'subject': 'Your cards need a passport', 'body': 'Our records indicate that your deck may have crossed a border without authorization. Kindly ignore this notice.'}]})
 
+DEFAULTS["templates"].update({'reputation_camera_shy': [{'sender': '[PLACEHOLDER: reputation_camera_shy sender]', 'subject': '[PLACEHOLDER: reputation_camera_shy subject]', 'body': '[PLACEHOLDER: reputation_camera_shy body] {appeal}'}], 'reputation_reserved': [{'sender': '[PLACEHOLDER: reputation_reserved sender]', 'subject': '[PLACEHOLDER: reputation_reserved subject]', 'body': '[PLACEHOLDER: reputation_reserved body] {appeal}'}], 'reputation_steady': [{'sender': '[PLACEHOLDER: reputation_steady sender]', 'subject': '[PLACEHOLDER: reputation_steady subject]', 'body': '[PLACEHOLDER: reputation_steady body] {appeal}'}], 'reputation_charming': [{'sender': '[PLACEHOLDER: reputation_charming sender]', 'subject': '[PLACEHOLDER: reputation_charming subject]', 'body': '[PLACEHOLDER: reputation_charming body] {appeal}'}], 'reputation_magnetic': [{'sender': '[PLACEHOLDER: reputation_magnetic sender]', 'subject': '[PLACEHOLDER: reputation_magnetic subject]', 'body': '[PLACEHOLDER: reputation_magnetic body] {appeal}'}], 'reputation_sponsor': [{'sender': '[PLACEHOLDER: reputation_sponsor sender]', 'subject': '[PLACEHOLDER: reputation_sponsor subject]', 'body': '[PLACEHOLDER: reputation_sponsor body] {appeal} ${bonus:,}'}]})
+
 from types import SimpleNamespace as _StateHolder
 _ui_state = _StateHolder()
 _ui_state._catalog_cache = None
@@ -52,13 +54,22 @@ def artwork_name(value):
 def valid_labels(value):
     return {k: value[k] for k in REPLY_KEYS if isinstance(value, dict) and isinstance(value.get(k), str) and value[k].strip() and len(value[k]) <= 120}
 
+def _template_text(row, field):
+    value = row[field]
+    if field == 'body' and isinstance(value, list):
+        if not value or any(not isinstance(part, str) or not part.strip() for part in value):
+            raise ValueError('Invalid body paragraphs')
+        return '\n\n'.join(value)
+    return value
+
+
 def validate_variant(key, row):
     if not isinstance(row,dict): raise ValueError('Expected object')
     defaults=DEFAULTS['templates'].get(key)
     if defaults is None and not key.startswith('spam_'): raise ValueError('Unknown template')
-    allowed=set().union(*(fields(v) for v in defaults[0].values())) if defaults else set()
+    allowed=set().union(*(fields(_template_text(defaults[0], f)) for f in ('sender', 'subject', 'body'))) if defaults else set()
     for field in ('sender','subject','body'):
-        value=row[field]
+        value=_template_text(row,field)
         if not isinstance(value,str) or not value.strip(): raise ValueError('Empty or invalid '+field)
         for _,name,spec,conversion in Formatter().parse(value):
             if name is not None and (name not in allowed or '{' in spec or '}' in spec or conversion):
@@ -74,11 +85,11 @@ def render_message(key, seed, **values):
     for row in rows if isinstance(rows,list) else []:
         try:
             validate_variant(key,row)
-            valid.append((row,tuple(row[f].format(**values) for f in ('sender','subject','body'))))
+            valid.append((row,tuple(_template_text(row,f).format(**values) for f in ('sender','subject','body'))))
         except (ValueError,KeyError,TypeError,IndexError,AttributeError): continue
     if not valid:
         row=DEFAULTS['templates'].get(key,DEFAULTS['templates']['spam_1'])[0]
-        valid=[(row,tuple(row[f].format(**values) for f in ('sender','subject','body')))]
+        valid=[(row,tuple(_template_text(row,f).format(**values) for f in ('sender','subject','body')))]
     row, text=valid[int.from_bytes(sha256(str(seed).encode()).digest()[:8],'big')%len(valid)]
     labels=dict(DEFAULTS['replies']); labels.update(valid_labels(catalog.get('replies')))
     labels.update(MONTHLY_REPLIES.get(key,{}))

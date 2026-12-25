@@ -72,6 +72,7 @@ SCREENS = {
     state_names.STATE_ACHIEVEMENTS: "solitaireplus.menus.achievements_screen",
     state_names.STATE_HOW_TO_PLAY: "solitaireplus.menus.help_screen",
     state_names.STATE_CAREER_JOBS: "solitaireplus.career.jobs_screen",
+    state_names.STATE_CAREER_PR: "solitaireplus.career.public_relations_screen",
     state_names.STATE_CAREER_LEADERBOARD_BIO: "solitaireplus.career.leaderboard_bio_screen",
     state_names.STATE_CAREER_LEADERBOARDS: "solitaireplus.career.leaderboards_screen",
     state_names.STATE_CAREER_NEWS: "solitaireplus.career.news_screen",
@@ -213,7 +214,16 @@ def run():
     last_pointer_event = None   # position of the last mouse event, not clamped to the picture
     pointer_in_window = True
 
+    from solitaireplus.career import playtime
+    playtime_activity = False
     while state.running:
+        playtime_game = None
+        if state.current_state == state_names.STATE_PLAYING:
+            from solitaireplus.games.solitaire import table
+            board = getattr(table.game, 'variant_board', None)
+            playtime_game = getattr(board, 'variant', None) or 'klondike'
+        playtime.tick(state, pygame.key.get_focused() and pygame.display.get_active(), playtime_activity, game=playtime_game)
+        playtime_activity = False
 
         # A screen change made outside the event loop (per-frame updates, draw chains).
         entered_state = run_screen_hooks(entered_state)
@@ -242,6 +252,8 @@ def run():
         sounds.audio.update()
 
         for event in pygame.event.get():
+            if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION, pygame.MOUSEWHEEL):
+                playtime_activity = True
 
             if event.type == pygame.QUIT:
                 state.running = False

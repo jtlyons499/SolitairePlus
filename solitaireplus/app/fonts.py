@@ -56,11 +56,11 @@ else:
 
     print(
         "Old English Text MT not found. "
-        "Using fallback."
+        "Using serif masthead fallback."
     )
 
     state.courrier_title_font = (
-        menu_title_font
+        pygame.font.SysFont(("Georgia", "Times New Roman", "Liberation Serif", "DejaVu Serif"), 48, bold=True)
     )
 
 menu_font = _ui_font(42)

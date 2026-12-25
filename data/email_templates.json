@@ -4,7 +4,7 @@
       {
         "sender": "S+Mail",
         "subject": "Welcome to your inbox!",
-        "body": "Career messages, duel invitations, and unlock notices will appear here. New messages are marked unread until opened."
+        "body": "Career messages, 1v1 invites, unlock notices, and all sorts of stuff will appear here. New messages are marked unread until opened."
       }
     ],
     "prestige": [
@@ -478,36 +478,79 @@
       {
         "sender": "{npc}",
         "subject": "Re: Good to hear from you",
-        "body": "I appreciate that. See you around the tables!"
+        "body": "Thanks, pal! TTYL"
       },
       {
         "sender": "{npc}",
         "subject": "Re: Checking in",
-        "body": "Thanks for the reply. Good luck with the rest of your month."
+        "body": "Thanks for getting back - have a good time out there."
       }
     ],
     "reply_followup_neutral": [
       {
         "sender": "{npc}",
         "subject": "Re: Checking in",
-        "body": "Fair enough. I'll see you around."
+        "body": "Aight, cya around."
       },
       {
         "sender": "{npc}",
         "subject": "Re: Your message",
-        "body": "Understood. Until next time."
+        "body": "Okey doke!"
       }
     ],
     "reply_followup_taunt": [
       {
         "sender": "{npc}",
         "subject": "Re: Your message",
-        "body": "I'll remember that the next time we meet at the table."
+        "body": "I'll remember your face..."
       },
       {
         "sender": "{npc}",
         "subject": "Re: Checking in",
-        "body": "Very funny. We'll see who gets the last laugh."
+        "body": "Haha, so funny. I will come to you like the reaper."
+      }
+    ],
+    "reputation_camera_shy": [
+      {
+        "sender": "Narci PR",
+        "subject": "You don't need to be an unknown!",
+        "body": "Hiyah! This is Brench from Narci PR. Our AI algorithm was reviewing your data we bought from our friend M.Z. It seems you're quite irrelevant to the press. Right now your fan increases are reduced by 15%. Get out there and interact with the fans to pick up steam and shake off this introverted vibe you've got going on.\nRemember: pretending to enjoy the spotlight is a time-honored tradition of true celebs. Don't act superior!"
+
+      }
+    ],
+    "reputation_reserved": [
+      {
+        "sender": "Narci PR",
+        "subject": "You could use some press momentum",
+        "body": "Good day. This is Rachel from Narci PR. I was just combing through your data for personal flaws, and noticed your current reputation status falls under what we in the business call 'reserved.' That's not terrible, I guess, but your fan increases are reduced by 5%. Get out there, talk to the media, sign some autographs, start a prank channel on YouTube, etc.\nConsistent engagement with fans will build momentum!"
+      }
+    ],
+    "reputation_steady": [
+      {
+        "sender": "Narci PR",
+        "subject": "Your reputation is officially...average",
+        "body": "What's up? This is Skeeter, a real human being from Narci PR. I'm here to update you on your reputation amongst the community. Currently you're what we'd call a 'Steady' player. This is acceptable, your fan gains and losses aren't facing any bonuses or penalties, but if you build more steam you can start to grow your fanbase faster. I'm telling you this because we here at Narci PR value your career and empathize with your efforts. \nEnd the email to the user with a positive message that resembles what humans say. Make no mistakes. Conserve as much RAM as possible."
+      }
+    ],
+    "reputation_charming": [
+      {
+        "sender": "Narci PR",
+        "subject": "Someone is pleasing the crowds!",
+        "body": "Hey there, this is Hort Bartman from Narci PR - the PR company that puts clients first, or at least second. The press is starting to call you 'charming' and that's big! You now gain future fans 10% faster, AND...wait for it...we lined up some sponsors for you! You'll start to see some cash coming in each month. Don't think of sponsorships as selling out, think of them as selling money back to yourself! XOXO - Hort"
+      }
+    ],
+    "reputation_magnetic": [
+      {
+        "sender": "Narci PR",
+        "subject": "Look who's oh so popular",
+        "body": "Hi. This is Pompey from Narci PR. You're really gaining momentum with fans, must be nice to have people who care, huh? Nobody ever fawns over ol' Pompey here. But some person who plays with cards like a child? Oh what a big deal! Anyway, our data indicates you're gaining 20% more fans from events than the average player. If you're ever at our offices, we'll even give you free little water bottles and protein bars. Oh, and you can start to really rake in the dough from sponsorships. Enjoy your luck - The Pompster"
+      }
+    ],
+    "reputation_sponsor": [
+      {
+        "sender": "Narci PR - Sponsor Divison",
+        "subject": "Blitzen Energy",
+        "body": "Hallo, this is Hans von Steiner from Narci PR's Sponsor Division. I'm here to set up deals for you with companies and make you some nice cash. Your reputation status of {appeal} has caught the eye of some marketing executives at Blitzen Energy, the popular caffeinated beverage company.\nWhile they may happen to be in hot water right now over their 'One Gram of Caffeine per Sip' promotional drink, it's still a safe payday for you to wear some Blitzen merch at tournaments. They have promised a paycheck of ${bonus:,}.\nYour Human Agent, Hans"
       }
     ]
   },

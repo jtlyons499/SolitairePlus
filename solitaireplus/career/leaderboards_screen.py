@@ -5,6 +5,7 @@ from solitaireplus.career.ratings import RATING_KEYS
 from solitaireplus.career.asset_images import get_country_flag_surface
 from solitaireplus.npc.personality import personality_summary
 import pygame
+from solitaireplus.career import watchlist
 from solitaireplus.ui.layout_text import render_fitted
 from solitaireplus.app import state
 from solitaireplus.app import state_names
@@ -18,15 +19,31 @@ fonts = lazy("solitaireplus.app.fonts")
 buttons = lazy("solitaireplus.ui.buttons")
 
 
+_query = ""
+_focus = False
+_followed = False
+_search_rect = pygame.Rect(205, 164, 250, 32)
+_clear_rect = pygame.Rect(459, 164, 42, 32)
+_watch_rect = pygame.Rect(875, 164, 285, 32)
+
+
+def reset_view():
+    global _query, _focus, _followed
+    _query = ""
+    _focus = _followed = False
+    state.career_leaderboard_page = 0
+
+
+def filtered_rows(rating_key):
+    return watchlist.filter_rows(leaderboard_engine.get_career_leaderboard(rating_key),
+                                 _query, set(watchlist.ids(state)) if _followed else None)
+
+
 def get_career_leaderboard_total_pages(
         entries_per_page=20,
         rating_key=None
 ):
-    leaderboard = (
-        leaderboard_engine.get_career_leaderboard(
-            rating_key=rating_key
-        )
-    )
+    leaderboard = filtered_rows(rating_key)
 
     return max(
         1,
@@ -190,11 +207,24 @@ def draw_career_leaderboards():
     # Table
     # ==================================================
 
-    leaderboard = (
-        leaderboard_engine.get_career_leaderboard(
-            state.career_leaderboard_rating_key
-        )
-    )
+    leaderboard = filtered_rows(state.career_leaderboard_rating_key)
+    state.career_leaderboard_page = min(state.career_leaderboard_page, max(0, (len(leaderboard)-1)//20))
+    pygame.draw.rect(window.game_surface, (255,255,255), _search_rect, border_radius=4)
+    pygame.draw.rect(window.game_surface, (48,91,75) if _focus else (110,120,130), _search_rect, 2, border_radius=4)
+    font = fonts.difficulty_detail_font
+    shown = _query
+    while shown and font.size(shown)[0] > _search_rect.width-22:
+        shown = shown[1:]
+    label = shown or ("" if _focus else "Search players...")
+    window.game_surface.blit(font.render(label, True, (25,35,48) if shown else (110,120,130)), (_search_rect.x+8, _search_rect.y+5))
+    if _focus and pygame.time.get_ticks()%1000 < 500:
+        x = _search_rect.x+8+font.size(shown)[0]
+        pygame.draw.line(window.game_surface,(25,35,48),(x,_search_rect.y+5),(x,_search_rect.bottom-5),2)
+    buttons.draw_button(_clear_rect, "X", font=font)
+    buttons.draw_button(_watch_rect, "Following only" if _followed else "All players / Watchlist", font=font)
+    if not leaderboard:
+        msg = font.render("No matching players.", True, (70,70,70))
+        window.game_surface.blit(msg, msg.get_rect(center=(BASE_WIDTH//2, 350)))
 
     entries_per_page = 20
 
@@ -272,11 +302,7 @@ def draw_career_leaderboards():
             2
         )
 
-        rank = (
-                start_index
-                + index
-                + 1
-        )
+        rank = entry["display_rank"]
 
         rank_surface = render_fitted(fonts.difficulty_detail_font, f"{rank}.", (0, 0, 0), 30, 25)
         window.game_surface.blit(rank_surface, rank_surface.get_rect(midright=(row_rect.x + 35, row_rect.centery)))
@@ -421,14 +447,14 @@ def draw_career_leaderboards():
             )
         )
 
-        window.game_surface.blit(
-            bio_surface,
-            bio_rect
-        )
+        bio_hit = pygame.Rect(row_rect.right-43, row_rect.y+2, 41, row_rect.height-4)
+        if state.game_mouse_pos is not None and bio_hit.collidepoint(state.game_mouse_pos):
+            pygame.draw.rect(window.game_surface, (210,225,245), bio_hit, border_radius=4)
+        window.game_surface.blit(bio_surface, bio_surface.get_rect(center=bio_hit.center))
 
         state.career_leaderboard_bio_rects.append(
             (
-                bio_rect.copy(),
+                bio_hit.copy(),
                 entry
             )
         )
@@ -439,11 +465,7 @@ def draw_career_leaderboards():
 
     if (
         player_rank is not None
-        and not (
-            start_index
-            < player_rank
-            <= end_index
-        )
+        and not any(row.get("is_player") for row in visible_entries)
     ):
 
         outside_text = (
@@ -536,6 +558,32 @@ def draw_career_leaderboards():
 
 def handle_event(event):
     """Old main-loop event branch for STATE_CAREER_LEADERBOARDS."""
+    global _query, _focus, _followed
+    if _focus and event.type == pygame.KEYDOWN:
+        if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_ESCAPE):
+            _focus = False
+        elif event.key == pygame.K_BACKSPACE:
+            _query = _query[:-1]
+            state.career_leaderboard_page = 0
+        elif getattr(event, "unicode", "").isprintable() and len(_query) < 60:
+            _query += event.unicode
+            state.career_leaderboard_page = 0
+        return
+    if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+        pos = state.game_mouse_pos
+        if pos is None:
+            return
+        _focus = _search_rect.collidepoint(pos)
+        if _focus:
+            return
+        if _clear_rect.collidepoint(pos):
+            _query = ""
+            state.career_leaderboard_page = 0
+            return
+        if _watch_rect.collidepoint(pos):
+            _followed = not _followed
+            state.career_leaderboard_page = 0
+            return
 
     if (
             event.type
@@ -612,6 +660,8 @@ def handle_event(event):
                         entry
                     )
 
+                    from solitaireplus.career import leaderboard_bio_screen
+                    leaderboard_bio_screen.return_to_pr = False
                     state.current_state = state_names.STATE_CAREER_LEADERBOARD_BIO
 
                     bio_clicked = True

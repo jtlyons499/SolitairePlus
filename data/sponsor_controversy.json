@@ -1,0 +1,11 @@
+{
+  "events": [
+    {
+      "subject": "[PLACEHOLDER: Controversy headline for {sponsor}]",
+      "body": [
+        "[PLACEHOLDER: Controversy description]",
+        "Fans lost: {loss:,}"
+      ]
+    }
+  ]
+}

@@ -16,8 +16,12 @@ hub = lazy('solitaireplus.career.hub_screen')
 _art = ImageCache(paths.root(), maximum=64)
 
 PANEL = pygame.Rect(104, 38, 1158, 692)
-ALL = pygame.Rect(128, 113, 175, 35)
-UNREAD = pygame.Rect(310, 113, 193, 35)
+ALL = pygame.Rect(128, 113, 75, 35)
+UNREAD = pygame.Rect(209, 113, 98, 35)
+READ = pygame.Rect(313, 113, 70, 35)
+MARK_ALL = pygame.Rect(389, 113, 122, 35)
+SEARCH = pygame.Rect(560, 113, 608, 35)
+CLEAR = pygame.Rect(1174, 113, 36, 35)
 LIST = pygame.Rect(128, 159, 361, 499)
 LIST_TRACK = pygame.Rect(497, 159, 14, 499)
 ROW_STEP = 68
@@ -38,7 +42,7 @@ TEAL = (31, 85, 90)
 
 
 def _new_ui():
-    return SimpleNamespace(unread_only=False, list_scroll=0., list_target=0.,
+    return SimpleNamespace(unread_only=False, read_only=False, query="", search_focus=False, list_scroll=0., list_target=0.,
                            body_scroll=0., body_target=0., tick=None, drag=None,
                            confirm=None, _selected_index=-1, _line_cache=None,
                            view_cache=None)
@@ -49,7 +53,7 @@ _textures = {}
 
 
 def _font(size=23, bold=False):
-    return get_font(('Segoe UI', 'Arial', 'DejaVu Sans'), size-3, bold=bold, sysfont=True)
+    return get_font(('Arial', 'Liberation Sans', 'DejaVu Sans', 'Segoe UI'), size-3, bold=bold or size <= 20, sysfont=True)
 
 
 def _texture(size, base):
@@ -114,7 +118,13 @@ def _visible():
         unread = [m for m in rows if not m['read']]
         cache = (messages, len(messages), rows, unread)
         _ui_state.view_cache = cache
-    return cache[3] if _ui_state.unread_only else cache[2]
+    rows = cache[3] if _ui_state.unread_only else cache[2]
+    if _ui_state.read_only:
+        rows = [m for m in rows if m['read']]
+    query = _ui_state.query.strip().casefold()
+    if query:
+        rows = [m for m in rows if all(word in (str(m.get('subject', '')) + ' ' + _sender(m) + ' ' + str(m.get('body', ''))).casefold() for word in query.split())]
+    return rows
 
 
 def _invalidate():
@@ -348,8 +358,21 @@ def draw():
     _, _, all_rows, unread_rows = _ui_state.view_cache
     count = _font(25, True).render(f'{len(unread_rows)} unread', True, CREAM)
     s.blit(count, count.get_rect(midright=(1210, 77)))
-    _button(s, ALL, 'All Mail', not _ui_state.unread_only)
-    _button(s, UNREAD, 'View Unread', _ui_state.unread_only)
+    _button(s, ALL, 'All', not _ui_state.unread_only and not _ui_state.read_only)
+    _button(s, UNREAD, 'Unread', _ui_state.unread_only)
+    _button(s, READ, 'Read', _ui_state.read_only)
+    _button(s, MARK_ALL, 'Mark all read', enabled=bool(unread_rows))
+    pygame.draw.rect(s, CREAM, SEARCH, border_radius=4)
+    pygame.draw.rect(s, GOLD if _ui_state.search_focus else MUTED, SEARCH, 2, border_radius=4)
+    font = _font(23)
+    value = _ui_state.query
+    while value and font.size(value)[0] > SEARCH.width-24:
+        value = value[1:]
+    _line(s, value or (' ' if _ui_state.search_focus else 'Search sender, subject or message...'), SEARCH.x+10, SEARCH.y+7, INK if value else MUTED, font)
+    if _ui_state.search_focus and pygame.time.get_ticks() % 1000 < 500:
+        x = SEARCH.x+10+font.size(value)[0]
+        pygame.draw.line(s, INK, (x, SEARCH.y+7), (x, SEARCH.bottom-7), 2)
+    _button(s, CLEAR, 'X', enabled=bool(_ui_state.query))
     pygame.draw.rect(s, (17, 35, 41), LIST)
     old = s.get_clip()
     s.set_clip(LIST.clip(old))
@@ -365,7 +388,7 @@ def draw():
         _line(s, _sender(m)+('  |  '+m['date'] if m.get('date') else ''), rect.x+12, rect.y+35,
               MUTED, _font(20), rect.width-23)
     if not _visible():
-        _line(s, 'No unread mail.' if _ui_state.unread_only else 'No messages.', LIST.x+12, LIST.y+17, CREAM)
+        _line(s, 'No matching messages.' if _ui_state.query else 'No unread mail.' if _ui_state.unread_only else 'No messages.', LIST.x+12, LIST.y+17, CREAM)
     s.set_clip(old)
     _scrollbar(s, 'list')
     footer = pygame.Rect(LIST.x, LIST.bottom + 6, LIST_TRACK.right - LIST.x, 30)
@@ -447,10 +470,28 @@ def draw():
         _draw_confirmation(s, m)
 
 
-def _filter(unread_only):
+def _filter(unread_only, read_only=False):
     _ui_state.unread_only = unread_only
+    _ui_state.read_only = read_only
     _ui_state.list_scroll = _ui_state.list_target = 0.
     _ui_state.drag = None
+
+
+def _set_query(value):
+    _ui_state.query = value[:200]
+    _filter(_ui_state.unread_only, _ui_state.read_only)
+
+
+def _mark_all_read():
+    changed = False
+    for message in inbox.visible(state):
+        if not message['read']:
+            message['read'] = True
+            changed = True
+    if changed:
+        _invalidate()
+        _filter(_ui_state.unread_only, _ui_state.read_only)
+        _save()
 
 
 def _wheel_area(pos):
@@ -475,6 +516,14 @@ def handle_event(event):
                 _ui_state.confirm = None
         return
     if event.type == pygame.KEYDOWN:
+        if _ui_state.search_focus:
+            if event.key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_KP_ENTER):
+                _ui_state.search_focus = False
+            elif event.key == pygame.K_BACKSPACE:
+                _set_query(_ui_state.query[:-1])
+            elif getattr(event, 'unicode', '').isprintable():
+                _set_query(_ui_state.query + event.unicode)
+            return
         if event.key == pygame.K_ESCAPE:
             state.career_inbox_open = False
         elif event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_PAGEUP, pygame.K_PAGEDOWN):
@@ -491,6 +540,7 @@ def handle_event(event):
         _ui_state.drag = None
         return
     if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWLEAVE):
+        _ui_state.search_focus = False
         _ui_state.drag = None
         return
     if event.type == pygame.MOUSEMOTION and _ui_state.drag and pos is not None:
@@ -504,6 +554,18 @@ def handle_event(event):
         _move(area, (-1 if event.button==4 else 1)*(ROW_STEP*2 if area=='list' else (_font().get_linesize()+4)*3))
         return
     if event.button != 1:
+        return
+    _ui_state.search_focus = SEARCH.collidepoint(pos)
+    if _ui_state.search_focus:
+        return
+    if CLEAR.collidepoint(pos):
+        _set_query('')
+        return
+    if MARK_ALL.collidepoint(pos):
+        _mark_all_read()
+        return
+    if READ.collidepoint(pos):
+        _filter(False, True)
         return
     for area, track in (('list', LIST_TRACK), ('body', BODY_TRACK)):
         if track.collidepoint(pos) and _max_scroll(area):

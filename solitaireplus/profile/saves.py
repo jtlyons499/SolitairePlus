@@ -332,20 +332,62 @@ def backup_path(slot):
     return get_profile_path(slot) + ".bak"
 
 
-def keep_backup(path):
-    """Before overwriting a save, keep the previous one as <name>.bak if it is readable.
+BACKUP_COUNT = 5
+BACKUP_INTERVAL = 300
 
-    A damaged file never replaces a good backup.
-    """
-    if not os.path.isfile(path):
-        return
+
+def backup_paths(slot):
+    base = backup_path(slot)
+    return [Path(base), *(Path(f"{base}.{i}.bak") for i in range(1, BACKUP_COUNT))]
+
+
+def _validated_backup(path):
+    data = _read_save(path)
+    if any(not isinstance(data.get(key), dict) for key in DICT_SECTIONS):
+        raise ValueError("incomplete profile")
+    version = data.get("profile_version", 0)
+    if not isinstance(version, int) or not 0 <= version <= PROFILE_VERSION:
+        raise ValueError("unsupported profile version")
+    return data
+
+
+def _atomic_copy(source, destination):
+    temporary = None
     try:
-        with open(path, "r", encoding="utf-8") as file:
-            if not isinstance(json.load(file), dict):
-                return
-        shutil.copy2(path, path + ".bak")
-    except (OSError, ValueError):
-        pass
+        with tempfile.NamedTemporaryFile(dir=os.path.dirname(destination), delete=False) as file:
+            temporary = file.name
+            with open(source, "rb") as original:
+                shutil.copyfileobj(original, file)
+            file.flush()
+            os.fsync(file.fileno())
+        replace_with_retry(temporary, destination)
+    finally:
+        if temporary and os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def keep_backup(path):
+    """Keep five validated snapshots, at most one per five real minutes."""
+    base = path + ".bak"
+    paths = [base, *(f"{base}.{i}.bak" for i in range(1, BACKUP_COUNT))]
+    try:
+        _validated_backup(path)
+        if os.path.isfile(base):
+            try:
+                _validated_backup(base)
+                if 0 <= time.time() - os.path.getmtime(base) < BACKUP_INTERVAL:
+                    return
+            except (OSError, ValueError):
+                pass
+        for i in range(BACKUP_COUNT - 1, 0, -1):
+            try:
+                _validated_backup(paths[i - 1])
+            except (OSError, ValueError):
+                continue
+            _atomic_copy(paths[i - 1], paths[i])
+        _atomic_copy(path, base)
+    except (OSError, ValueError) as error:
+        print(f"Backup skipped: {error}")
 
 
 def replace_with_retry(source, destination):
@@ -416,8 +458,7 @@ def load_profile(
     candidates += sorted((p for p in [Path(get_profile_path(slot)), *recovery_paths(slot)]
                           if p.is_file() and p != newest),
                          key=lambda p: p.stat().st_mtime_ns, reverse=True)
-    if Path(backup_path(slot)).is_file():
-        candidates.append(Path(backup_path(slot)))
+    candidates.extend(p for p in backup_paths(slot) if p.is_file())
     if not candidates:
         return None
 
@@ -425,6 +466,12 @@ def load_profile(
     for path in candidates:
         try:
             data = _read_save(path)
+            # Reject empty or structurally damaged current-version saves.
+            if not data or (data.get("profile_version") == PROFILE_VERSION and
+                            any(not isinstance(data.get(k), dict) for k in DICT_SECTIONS)):
+                raise ValueError("incomplete profile")
+            if path != newest:
+                print(f"Profile {slot}: recovered from {path}")
             break
         except (OSError, ValueError):
             _keep_damaged_copy(path)
@@ -455,7 +502,7 @@ def load_profile(
 # ==================================================
 
 def profile_exists(slot):
-    return latest_profile_path(slot) is not None
+    return latest_profile_path(slot) is not None or any(p.is_file() for p in backup_paths(slot))
 
 
 # ==================================================
@@ -475,6 +522,7 @@ def delete_profile(slot):
         )
     for recovery in recovery_paths(slot):
         recovery.unlink()
-    if os.path.exists(backup_path(slot)):
-        os.remove(backup_path(slot))
+    for backup in backup_paths(slot):
+        if backup.is_file():
+            backup.unlink()
 

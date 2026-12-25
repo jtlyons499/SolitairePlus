@@ -134,6 +134,7 @@ PROGRESSION_ENTRIES = (
     (ACTION_ADD_XP, "Add XP"),
     (ACTION_ADD_FANS, "Add Fans"),
     (ACTION_LEVEL_MAX, "Max Level / Unlock All"),
+    ("scribe_tools", "Public Relations Tools"),
 )
 
 # This is intentionally an accordion instead of a growing flat list. Only one

@@ -127,12 +127,17 @@ def advance_career_day(
         # once per new Career month.
         leaderboard_engine.update_career_leaderboard_ratings()
         correspondence.monthly(state, leaderboard_engine.get_npc_leaderboard_snapshot(), old_year, old_month, leaderboard_engine.CAREER_LEADERBOARD_PLAYERS)
+        from solitaireplus.career import sponsors
+        sponsors.settle_month(state)
+        # Scandal Scribe publication is checked after each career day.
         news_screen.maybe_add_monthly_flavor_news()
 
         state.career_current_schedule = (
             build_default_career_schedule()
         )
 
+    from solitaireplus.career import press_triggers
+    press_triggers.observe(state)
     if save_after:
         career_saving.auto_save_career()
 
