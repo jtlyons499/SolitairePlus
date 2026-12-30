@@ -1,0 +1,12 @@
+{
+  "player_draw": "You draw your revolver on {name}!",
+  "npc_draw": "{name} draws on you!",
+  "unprovoked_warning": "You have not earned a personal duel with {name}. Drawing now will provoke {count} armed outlaw(s). One miss may end your run.",
+  "recovery": "Your hands are still shaking. Let a full hand pass before another confrontation.",
+  "gunfight_hit": "{name} falls to your shot.",
+  "gunfight_loss": "An armed outlaw returned fire. Your run is over.",
+  "gunfight_win": "You survived. The remaining outlaws watch you carefully.",
+  "gunfight_killed": "{name} is dead. The survivors go quiet.",
+  "reload": "You reload your revolver. Six rounds ready.",
+  "full_ammo": "Your revolver is already fully loaded."
+}

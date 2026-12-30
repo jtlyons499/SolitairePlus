@@ -114,7 +114,8 @@
           "body": [
             "Hey there, it's Hans from Narci PR!",
             "We received word from Blitzen Energy that they'd like to sponsor your career. The big energy drink company! They'd like to pay you some decent cash in exchange for you slamming back their energy drinks during your games.",
-            "As your PR sponsorship advisor, I feel a slight obligation to let you know that Blitzen has been in the news quite a bit lately...and not for the best reasons. Some 'allegations' as they say.\nWhat I'm getting at is that Blitzen is down to throw around more cash than the average sponsor, but they're probably doing that because associating with them isn't the best for social goodwill right now.",
+            "As your PR sponsorship advisor, I feel a slight obligation to let you know that Blitzen has been in the news quite a bit lately...and not for the best reasons. Some 'allegations' as they say.",
+            "What I'm getting at is that Blitzen is down to throw around more cash than the average sponsor, but they're probably doing that because associating with them isn't the best for social goodwill right now.",
             "The money is good, but don't forget your brand, either.\nBest, Hans"
           ]
         },
@@ -152,8 +153,8 @@
           ]
         },
         "signed_repeat": {
-          "sender": "To Blitz and Beyond!",
-          "subject": "Contract signed",
+          "sender": "{sponsor}",
+          "subject": "To Blitz and Beyond!",
           "body": [
             "Thank you for signing yet another deal with us. Much love.",
             "Cordially, Beth"
@@ -344,7 +345,7 @@
           "sender": "{sponsor}",
           "subject": "One more for the books",
           "body": [
-            "Your contract has concluded. Great teammwork.",
+            "Your contract has concluded. Great teamwork.",
             "- Linda"
           ]
         },
@@ -568,7 +569,7 @@
           "subject": "Thank you for accepting our offer",
           "body": [
             "Good evening, this is Jack. You may also know me as Big Boss, or the Boss of Victory.",
-            "I'm happy to see you've signed a contract with us to help get our name out there. Between realizing my goal of creating the ultimate military without borders, and sneaking past the security guards at Walmart by disusing myself as a cardboard box to steal cellphone chargers and energy drinks, I've got my hands quite full. Getting someone the media adores on our side will speed up a lot of the peripheral work I haven't been able to address lately. That's not even mentioning the top-secret bipedal tank capable of launching nuclear warheads we're developing. JK!",
+            "I'm happy to see you've signed a contract with us to help get our name out there. Between realizing my goal of creating the ultimate military without borders, and sneaking past the security guards at Walmart by disguising myself as a cardboard box to steal cellphone chargers and energy drinks, I've got my hands quite full. Getting someone the media adores on our side will speed up a lot of the peripheral work I haven't been able to address lately. That's not even mentioning the top-secret bipedal tank capable of launching nuclear warheads we're developing. JK!",
             "Ok, anyway, thanks again. Don't worry if you see any men wearing balaclavas and/or wielding rifles at your events, just think of them as guardian angels. Sometimes our enemies go after our associates if they can't hit us directly. But I'm sure that won't happen...Big Boss out."
           ]
         },
@@ -745,7 +746,7 @@
     {
       "id": "solitaire",
       "name": "Solitaire+",
-      "description": "Solitaire+ is the premier solitaire enterprise across the universe. They offer high-quality solo and competitive solitaire gameplay in addition to myriad other card games. With a userbase of over 78 million, they are in constant development of new products.",
+      "description": "Solitaire+ is the premier solitaire enterprise across the universe. They offer high-quality solo and competitive solitaire gameplay in addition to myriad other card games. With a userbase of over 78 million, they are in constant development of new products to keep fans engaged.",
       "tier": 6,
       "controversial": false,
       "terms": {
@@ -797,26 +798,11 @@
           "sender": "{sponsor}",
           "subject": "Good work on our contract",
           "body": [
-            "Thank you for continuing to fulfill contracts with us! We sincerely appreciate it."
+            "Thank you for continuing to fulfill contracts with us! We sincerely appreciate it.",
+            "If you'd like to sign another, just check if you meet the requirements and then go for it."
           ]
         }
       }
     }
-  ],
-  "agency_emails": {
-    "intro": {
-      "sender": "Narci PR - Sponsor Division",
-      "subject": "Sponsorship eligibility",
-      "body": [
-        "[PLACEHOLDER: intro email body]"
-      ]
-    },
-    "tier": {
-      "sender": "Narci PR - Sponsor Division",
-      "subject": "Sponsorship tier {tier}",
-      "body": [
-        "[PLACEHOLDER: tier email body]"
-      ]
-    }
-  }
+  ]
 }

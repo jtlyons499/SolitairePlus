@@ -38,6 +38,8 @@ STATE_TEXAS_HOLDEM = (
     "texas_holdem"
 )
 
+STATE_WILD_WEST_HOLDEM = "wild_west_holdem"
+
 STATE_FIVE_CARD_DRAW_BUY_IN = (
     "five_card_draw_buy_in"
 )

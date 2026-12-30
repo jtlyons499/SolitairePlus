@@ -532,9 +532,10 @@ class CashOnHandTests(unittest.TestCase):
                 self.assertLessEqual(context["maximum_open_bet"], cap)
                 self.assertEqual(context["soft_maximum_raise_to"], min(stack + round_bet, cap))
                 self.assertEqual(context["maximum_raise_to"], stack + round_bet)
-                # The NPC's real opening bet stays within the cap.
+                # Isolate real wager sizing from the separate forehead strategy filter.
                 BMB.force_open_round(game, stacks_with(BMB, 1, stack))
-                with Decisions(BMB, "bet"):
+                with Decisions(BMB, "bet"), mock.patch.object(
+                        game, "_refine_forehead_decision", side_effect=lambda seat, ctx, decision: decision):
                     game._npc_take_turn(1)
                 self.assertGreater(game.round_bets[1], 0)
                 self.assertLessEqual(game.round_bets[1], cap)
@@ -784,8 +785,20 @@ class ReadsAndTendencyTests(unittest.TestCase):
         for adapter in (FIVE_O, BMB):
             with self.subTest(adapter.key):
                 game = open_round(adapter, adapter.new_game(rng_for(adapter, "reveal")))
-                human_bets(adapter, game, reply="call")
+                if adapter is BMB:
+                    # Force calls only for this observation test, not for gameplay.
+                    with mock.patch.object(game, "_refine_forehead_decision",
+                                           side_effect=lambda seat, ctx, decision: decision):
+                        human_bets(adapter, game, reply="call")
+                    self.assertEqual(len(game.get_active_indexes()), adapter.seat_count)
+                else:
+                    human_bets(adapter, game, reply="call")
+                # Five-O settles before its animated reveal finishes.
+                self.assertEqual(game.phase, "showdown")
+                if adapter is BMB:
+                    self.assertTrue(game.hand_complete)
                 awards = adapter.awards(game)
+                self.assertTrue(any(len(award["eligible"]) > 1 for award in awards))
                 won = any(award["payouts"].get(0, 0) > 0 for award in awards)
                 self.assertEqual(list(game.table_reads.reveals[0]), [not won])
                 # NPCs that only called have no late aggression to explain.

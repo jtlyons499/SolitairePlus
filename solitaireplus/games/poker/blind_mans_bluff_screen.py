@@ -115,6 +115,8 @@ def start_blind_mans_bluff_session(starting_stack=None, opponent_count=3):
     blind_mans_bluff_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if state.current_game_mode == "career" else None
     # The last session's Quick Chat menu, queued replies and history do not carry over.
     reset_variant_quick_chat("blind_mans_bluff")
+    from solitaireplus.games.poker.npc_inputs import career_poker_opponent
+    opponents = [career_poker_opponent(state, npc) for npc in opponents]
     if not blind_mans_bluff_game.start_session(opponents, starting_stack):
         correspondence.observe_cash(state)
         state.career_cash += starting_stack

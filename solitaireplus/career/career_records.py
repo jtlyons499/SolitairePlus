@@ -219,7 +219,7 @@ def draw_detail(surface, state, records, text):
             text(playtime.duration(value),20,x+285,y,align="right")
         return
     if _tab == "Games":
-        games = (("solitaire", "Solitaire (head-to-head)"), ("score_four", "Score-Four"), ("texas_holdem", "Texas Hold'em"), ("five_card_draw", "Five Card Draw"), ("seven_card_stud", "Seven Card Stud"), ("five_o_poker", "Five-O Poker"), ("blackjack", "Blackjack"), ("roulette", "Roulette"), ("faro", "Faro"))
+        games = (("solitaire_head_to_head", "Solitaire (Head-to-Head)"), ("score_four", "Score-Four"), ("texas_holdem", "Texas Hold'em"), ("five_card_draw", "Five Card Draw"), ("seven_card_stud", "Seven Card Stud"), ("five_o_poker", "Five-O Poker"), ("blackjack", "Blackjack"), ("roulette", "Roulette"), ("faro", "Faro"))
         text("Recorded rated results | Poker counts rated sessions, not hands",22,683,181)
         cols=(290,600,745,880,1010,1160)
         for x,label in zip(cols,("Game","Played","Wins","Draws","Losses","Win %")):

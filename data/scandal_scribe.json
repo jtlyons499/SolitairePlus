@@ -32,6 +32,15 @@
         "While we have not physically met or even seen Yank, the brilliant articles he sends via email generate thrice the attention of Amber Alerts.",
         "Yank's IP addresses have been linked to India, Taiwan, Russia, and the Canary Islands, demonstrating dedication on an international scale."
       ]
+    },
+    {
+      "id": "max",
+      "name": "Max Lipton",
+      "bio": [
+        "Max jumped out onto the journalism scene when she began writing news articles in the form of avant-garde poetry for the spiritually wholesome literary activist network: Poets for Peace.",
+        "She lives in a penthouse in New York City, where she claims the residence's four balconies deliver unto her the creative powers of earth, wind, air, and fire.",
+        "Max has an affinity for old movies, playing the lute, and working for companies that do not require drug tests."
+      ]
     }
   ]
 }

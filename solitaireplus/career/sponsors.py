@@ -128,12 +128,6 @@ def notify_eligibility(s):
     if not correspondence.active(s): return
     eligible = [o for o in offers(s) if o["eligible"]]
     if not eligible: return
-    config = json.loads(paths.data("sponsors.json").read_text(encoding="utf-8-sig")).get("agency_emails", {})
-    if not isinstance(config, dict): config = {}
-    _mail(s, "sponsor:intro", config.get("intro"), _values(s, eligible[0]), _fallback("intro"))
-    for tier in sorted({o["tier"] for o in eligible} - {1}):
-        offer = next(o for o in eligible if o["tier"] == tier)
-        _mail(s, f"sponsor:tier:{tier}", config.get("tier"), _values(s, offer), _fallback("tier"))
     for offer in eligible:
         templates = offer.get("emails", {})
         _mail(s, "sponsor:offer:" + offer["id"], templates.get("offer") if isinstance(templates, dict) else None, _values(s, offer), _fallback("offer"))

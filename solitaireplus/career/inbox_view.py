@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pygame
 from solitaireplus.app import state, paths
 from solitaireplus.app.lazy import lazy
-from solitaireplus.career import inbox, correspondence, duels
+from solitaireplus.career import inbox, correspondence, duels, mail_subscriptions
 from solitaireplus.ui.image_cache import ImageCache
 from solitaireplus.ui.text import get_font
 
@@ -22,6 +22,11 @@ READ = pygame.Rect(313, 113, 70, 35)
 MARK_ALL = pygame.Rect(389, 113, 122, 35)
 SEARCH = pygame.Rect(560, 113, 608, 35)
 CLEAR = pygame.Rect(1174, 113, 36, 35)
+SETTINGS = pygame.Rect(960, 56, 135, 38)
+SUB_PANEL = pygame.Rect(325, 67, 716, 636)
+SUB_CLOSE = pygame.Rect(831, 646, 170, 37)
+SUB_ALL = pygame.Rect(362, 646, 155, 37)
+SUB_NONE = pygame.Rect(527, 646, 155, 37)
 LIST = pygame.Rect(128, 159, 361, 499)
 LIST_TRACK = pygame.Rect(497, 159, 14, 499)
 ROW_STEP = 68
@@ -44,7 +49,7 @@ TEAL = (31, 85, 90)
 def _new_ui():
     return SimpleNamespace(unread_only=False, read_only=False, query="", search_focus=False, list_scroll=0., list_target=0.,
                            body_scroll=0., body_target=0., tick=None, drag=None,
-                           confirm=None, _selected_index=-1, _line_cache=None,
+                           confirm=None, subscriptions_open=False, _selected_index=-1, _line_cache=None,
                            view_cache=None)
 
 
@@ -113,10 +118,11 @@ def _button(s, rect, label, active=False, enabled=True):
 def _visible():
     messages = state.career_inbox
     cache = _ui_state.view_cache
-    if cache is None or cache[0] is not messages or cache[1] != len(messages):
+    prefs = mail_subscriptions.normalize(getattr(state, "career_mail_subscriptions", None))
+    if cache is None or cache[0] is not messages or cache[1] != len(messages) or cache[4] != prefs:
         rows = inbox.visible(state)
         unread = [m for m in rows if not m['read']]
-        cache = (messages, len(messages), rows, unread)
+        cache = (messages, len(messages), rows, unread, prefs)
         _ui_state.view_cache = cache
     rows = cache[3] if _ui_state.unread_only else cache[2]
     if _ui_state.read_only:
@@ -354,8 +360,9 @@ def draw():
     s.blit(_texture(header.size, (26, 58, 65)), header)
     pygame.draw.line(s, GOLD, (header.left, header.bottom), (header.right-1, header.bottom), 2)
     _line(s, 'S+Mail', 128, 50, GOLD, get_font('Georgia', 42, bold=True, sysfont=True))
+    _button(s, SETTINGS, "Settings")
     _visible()
-    _, _, all_rows, unread_rows = _ui_state.view_cache
+    _, _, all_rows, unread_rows, _ = _ui_state.view_cache
     count = _font(25, True).render(f'{len(unread_rows)} unread', True, CREAM)
     s.blit(count, count.get_rect(midright=(1210, 77)))
     _button(s, ALL, 'All', not _ui_state.unread_only and not _ui_state.read_only)
@@ -468,6 +475,8 @@ def draw():
     _button(s, close_rect, 'Close')
     if m and _ui_state.confirm == m['id']:
         _draw_confirmation(s, m)
+    if _ui_state.subscriptions_open:
+        _draw_subscriptions(s)
 
 
 def _filter(unread_only, read_only=False):
@@ -498,8 +507,100 @@ def _wheel_area(pos):
     return 'list' if pos is not None and pos[0] < BODY.left else 'body'
 
 
+def _subscription_rows():
+    y = 152
+    result = []
+    for heading, items in mail_subscriptions.GROUPS:
+        y += 37
+        for key, label, tooltip in items:
+            result.append((key, label, tooltip, pygame.Rect(365, y, 605, 32)))
+            y += 37
+        y += 8
+    return result
+
+
+def _draw_subscriptions(s):
+    overlay = pygame.Surface(s.get_size(), pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, 195))
+    s.blit(overlay, (0, 0))
+    _skin(s, SUB_PANEL, 'panel', (23, 46, 52), GOLD)
+    _line(s, "Subscriptions", 360, 85, GOLD, _font(35, True))
+    _line(s, "Uncheck to hide emails. Email events will still occur, just in the background.",
+          362, 125, CREAM, _font(19))
+    prefs = mail_subscriptions.normalize(state.career_mail_subscriptions)
+    mouse = state.game_mouse_pos
+    hovered = None
+    y = 152
+    for heading, items in mail_subscriptions.GROUPS:
+        _line(s, heading, 360, y, GOLD, _font(25, True))
+        y += 37
+        for key, label, tooltip in items:
+            rect = pygame.Rect(365, y, 605, 32)
+            check = pygame.Rect(rect.x, rect.y+5, 21, 21)
+            pygame.draw.rect(s, CREAM, check, border_radius=3)
+            if prefs[key]:
+                pygame.draw.line(s, TEAL, (check.x+4, check.y+10), (check.x+9, check.y+16), 3)
+                pygame.draw.line(s, TEAL, (check.x+9, check.y+16), (check.x+18, check.y+4), 3)
+            _line(s, label, 398, y+2, CREAM, _font(21))
+            info = pygame.Rect(946, y+5, 23, 23)
+            pygame.draw.circle(s, GOLD, info.center, 10, 2)
+            question_font = _font(19, True)
+            question_surface = question_font.render('?', True, GOLD)
+            visible = question_surface.get_bounding_rect()
+            if visible.width and visible.height:
+                s.blit(question_surface, (
+                    info.centerx - visible.centerx,
+                    info.centery - visible.centery,
+                ))
+            if mouse is not None and info.collidepoint(mouse):
+                hovered = (tooltip, y)
+            y += 37
+        y += 8
+    _button(s, SUB_ALL, "Select all")
+    _button(s, SUB_NONE, "Clear all")
+    _button(s, SUB_CLOSE, "Done")
+    if hovered:
+        tip, y = hovered
+        font = _font(19)
+        width = min(620, max(260, font.size(tip)[0]+24))
+        rect = pygame.Rect(350, min(y+29, 600), width, 38)
+        pygame.draw.rect(s, CREAM, rect, border_radius=5)
+        pygame.draw.rect(s, GOLD, rect, 2, border_radius=5)
+        _line(s, tip, rect.x+12, rect.y+9, INK, font, rect.width-24)
+
+
+def _handle_subscriptions(event, pos):
+    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+        _ui_state.subscriptions_open = False
+        return
+    if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1 or pos is None:
+        return
+    if SUB_CLOSE.collidepoint(pos):
+        _ui_state.subscriptions_open = False
+        return
+    prefs = mail_subscriptions.normalize(state.career_mail_subscriptions)
+    if SUB_ALL.collidepoint(pos):
+        prefs = {key: True for key in prefs}
+    elif SUB_NONE.collidepoint(pos):
+        prefs = {key: False for key in prefs}
+    else:
+        for key, label, tooltip, rect in _subscription_rows():
+            if rect.collidepoint(pos):
+                prefs[key] = not prefs[key]
+                break
+        else:
+            return
+    state.career_mail_subscriptions = prefs
+    if state.career_inbox_selected and not any(m['id'] == state.career_inbox_selected for m in inbox.visible(state)):
+        state.career_inbox_selected = None
+    _invalidate()
+    _save()
+
 def handle_event(event):
     pos = state.game_mouse_pos
+    if _ui_state.subscriptions_open:
+        _handle_subscriptions(event, pos)
+        return
     m = _selected()
     delete_rect, close_rect = _footer_buttons(m)
     if _ui_state.confirm:
@@ -557,6 +658,10 @@ def handle_event(event):
         return
     _ui_state.search_focus = SEARCH.collidepoint(pos)
     if _ui_state.search_focus:
+        return
+    if SETTINGS.collidepoint(pos):
+        _ui_state.subscriptions_open = True
+        _ui_state.search_focus = False
         return
     if CLEAR.collidepoint(pos):
         _set_query('')
@@ -638,7 +743,12 @@ def _launch_solitaire_duel(m, npc):
     try:
         state.head_to_head_opponents = [npc]
         state.head_to_head_selected_index = 0
-        if not event_screen.begin_selected_head_to_head_race():
+        state.head_to_head_force_verified = True
+        try:
+            started = event_screen.begin_selected_head_to_head_race()
+        finally:
+            state.head_to_head_force_verified = False
+        if not started:
             raise RuntimeError('Race unavailable')
         event_screen.head_to_head_race.duel_id = m['id']
         if not career_saving.auto_save_career(accept_recovery=True): raise OSError('Save unavailable')

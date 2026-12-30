@@ -9,6 +9,7 @@ BASE_WIDTH = 1366
 BASE_HEIGHT = 768
 
 HEAD_TO_HEAD_RETURN_RECT = pygame.Rect(148, 646, 250, 62)
+HEAD_TO_HEAD_SOLVABLE_RECT = pygame.Rect(505, 646, 355, 62)
 HEAD_TO_HEAD_START_RECT = pygame.Rect(968, 646, 250, 62)
 
 OPPONENT_CARD_RECTS = [
@@ -64,6 +65,8 @@ def get_selection_action(mouse_pos, opponent_count):
     for index, rect in enumerate(OPPONENT_CARD_RECTS[:opponent_count]):
         if rect.collidepoint(mouse_pos):
             return ("opponent", index)
+    if HEAD_TO_HEAD_SOLVABLE_RECT.collidepoint(mouse_pos):
+        return ("solvable", None)
     if HEAD_TO_HEAD_RETURN_RECT.collidepoint(mouse_pos):
         return ("return", None)
     if HEAD_TO_HEAD_START_RECT.collidepoint(mouse_pos):
@@ -84,6 +87,7 @@ def draw_head_to_head_selection(
         body_font,
         small_font,
         player_avatar=None,
+        guaranteed_solvable=True,
 ):
     background = _load_asset(
         str(paths.asset("events/head_to_head/background.png")),
@@ -119,27 +123,7 @@ def draw_head_to_head_selection(
     surface.blit(shade, rect.inflate(24, 12))
     surface.blit(subtitle, subtitle.get_rect(center=(BASE_WIDTH // 2, 134)))
 
-    player_panel = pygame.Rect(468, 145, 430, 52)
-    panel = pygame.Surface(player_panel.size, pygame.SRCALPHA)
-    pygame.draw.rect(panel, (10, 18, 18, 190), panel.get_rect(), border_radius=8)
-    surface.blit(panel, player_panel.topleft)
-    pygame.draw.rect(surface, (180, 159, 91), player_panel, 2, border_radius=8)
-    if player_avatar is not None:
-        avatar = pygame.transform.smoothscale(player_avatar, (36, 43))
-        surface.blit(avatar, (player_panel.x + 14, player_panel.y + 4))
-
-    player_label = small_font.render(
-        f"{player_name}  •  Strategy {int(player_rating):,}",
-        True,
-        (246, 237, 203),
-    )
-    label_center_x = player_panel.centerx + (18 if player_avatar is not None else 0)
-    surface.blit(
-        player_label,
-        player_label.get_rect(center=(label_center_x, player_panel.centery))
-    )
-
-    note = ui_text.get_font(None, 27).render('Rated race: wins earn Strategy points; losses and forfeits cost Strategy points.', True, (246, 240, 224))
+    note = ui_text.get_font(None, 27).render('Rating gains and losses are based on opponent difficulty.', True, (246, 240, 224))
     note_rect = note.get_rect(center=(BASE_WIDTH//2, 604))
     backing = pygame.Surface(note_rect.inflate(24, 14).size, pygame.SRCALPHA)
     pygame.draw.rect(backing, (0, 0, 0, 190), backing.get_rect(), border_radius=8)
@@ -204,6 +188,9 @@ def draw_head_to_head_selection(
             selected_surface = small_font.render("SELECTED", True, (255, 225, 105))
             surface.blit(selected_surface, selected_surface.get_rect(center=(rect.centerx, rect.bottom - 28)))
 
+    solvable_label = "Solvable: ON" if guaranteed_solvable else "Solvable: OFF"
+    _draw_button(surface, HEAD_TO_HEAD_SOLVABLE_RECT, None, solvable_label,
+                 body_font, mouse_pos)
     _draw_button(
         surface,
         HEAD_TO_HEAD_RETURN_RECT,

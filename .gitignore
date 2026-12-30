@@ -29,3 +29,20 @@ release_preflight.json
 # Development patch backups
 *.bak
 batch11.3_progress.json
+
+# Archived development patches and backups
+_patch_backups/
+*.bak
+/batch_*.py
+/solitaire_batch*.py
+/check_batch_*_sources.py
+
+# Archived development files
+_patch_backups/
+
+# Generated poker AI diagnostics
+/poker_ai_report*.csv
+/poker_ai_report*.json
+
+# Archived patch files
+_patch_backups/

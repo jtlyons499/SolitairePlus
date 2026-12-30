@@ -200,7 +200,7 @@ def draw():
         offers=sponsors.offers(state)
         for i,r in enumerate(offers[_page*4:_page*4+4]):
             y=370+i*60
-            label = r['name']+(' [Controversial]' if r['controversial'] else '')
+            label = r['name']
             text(label,80,y)
             name_width = min(980,font.size(r['name'])[0])
             pygame.draw.line(surface,(48,91,75),(80,y+font.get_height()),(80+name_width,y+font.get_height()))
@@ -289,8 +289,6 @@ def draw():
             for appeal in ("charming","magnetic"):
                 term=row['terms'][appeal]
                 entries.append((f"{appeal.title()}: {term['fans']:,} fans | ${term['pay']:,}/month",small))
-            if row.get('controversial'):
-                entries.append(("Controversial sponsor: may cause fan loss.",small))
             description=row.get('description','')
             entries.append(("",body))
             for paragraph in (description if isinstance(description,list) else str(description).splitlines()):

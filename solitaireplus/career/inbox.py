@@ -1,5 +1,6 @@
 """Persistent career inbox. Message IDs provide idempotent system delivery."""
 from solitaireplus.career import email_templates as copy
+from solitaireplus.career import mail_subscriptions
 
 PRESTIGE_ID = "prestige_1_unlocks"
 
@@ -72,7 +73,7 @@ def prestige_unlocks(s):
     return deliver_template(s, PRESTIGE_ID, copy.render_message("prestige", PRESTIGE_ID))
 
 def visible(s, unread_only=False):
-    return [m for m in getattr(s, "career_inbox", []) if not m.get("deleted") and (not unread_only or not m["read"])]
+    return [m for m in getattr(s, "career_inbox", []) if not m.get("deleted") and mail_subscriptions.visible(m, getattr(s, "career_mail_subscriptions", None)) and (not unread_only or not m["read"])]
 
 
 def delete(s, key):
@@ -89,4 +90,4 @@ def delete(s, key):
 
 
 def unread(s):
-    return sum(not m["read"] and not m.get("deleted") for m in getattr(s, "career_inbox", []))
+    return sum(not m["read"] for m in visible(s))

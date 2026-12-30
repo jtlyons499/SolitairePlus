@@ -246,26 +246,28 @@ HELP_CONTENT = {
     "holdem_basics": {
         "title": "Texas Hold'em: Basics",
         "lines": [
-            "Each player receives two private hole cards.",
+            "Each player receives two private hole cards (starting cards).",
             "",
-            "Five community cards are dealt across the flop, turn, and river. Make the best five-card poker hand using any combination of your hole cards and the board.",
+            "Five community cards are dealt across the flop, turn, and river. These cards are available to all players. Make the best five-card poker hand using any combination of your hole cards and the board.",
             "",
             "The dealer button, small blind, and big blind rotate around the table. Heads-up play uses the standard dealer/small-blind exception.",
             "",
-            "Hold'em uses no-limit betting, so legal raises may range from the minimum raise up to all-in.",
+            "Hold'em uses no-limit betting, so legal raises may range from the minimum raise amount up to going all-in.",
         ],
     },
 
     "holdem_controls": {
         "title": "Texas Hold'em: Controls",
         "lines": [
-            "FOLD leaves the current hand.",
+            "FOLD removes yourself from the current hand.",
             "",
-            "CHECK/CALL checks when no wager is owed or calls the current amount when facing a bet.",
+            "CHECK/CALL checks when no wager is owed, or calls the current amount when facing a bet.",
             "",
             "BET/RAISE uses the slider, preset buttons, or manual amount field. When raising, the displayed amount is the total raise-to amount.",
             "",
             "The Game Log records betting and showdown details, while Chat shows table conversation. Options controls table speed, auto-deal, and table chat.",
+            "",
+            "Quick Chat allows the user to interact with the NPCs at the table. Some Quick Chat messages influence future NPC behavior.",
             "",
             "All-ins and side pots are handled automatically.",
         ],
@@ -276,7 +278,7 @@ HELP_CONTENT = {
         "lines": [
             "Each player receives five private cards.",
             "",
-            "After the first betting round, players may discard cards and draw replacements once. A second betting round follows before showdown.",
+            "After the first betting round, players may discard cards and draw replacements one time. A second betting round follows before showdown.",
             "",
             "Players may also stand pat and keep all five cards.",
             "",
@@ -302,7 +304,7 @@ HELP_CONTENT = {
         "lines": [
             "Seven-Card Stud has no community cards and no dealer blinds.",
             "",
-            "Each live player antes. Third Street begins with two cards face-down and one face-up. The lowest exposed card posts the bring-in.",
+            "Each active player antes. Third Street begins with two cards face-down and one face-up. The lowest exposed card posts the bring-in.",
             "",
             "Fourth, Fifth, and Sixth Streets are dealt face-up. Seventh Street is dealt face-down.",
             "",
@@ -380,7 +382,7 @@ HELP_CONTENT = {
     "score_four_basics": {
         "title": "Score-Four: Basics",
         "lines": [
-            "Use all four numbers to make 24.",
+            "Use all four numbers to make 24. You may have heard of a game very similar to this...called 24.",
             "",
             "Combine numbers using addition, subtraction, multiplication, and division.",
         ],
@@ -389,20 +391,26 @@ HELP_CONTENT = {
     "score_four_strategy": {
         "title": "Score-Four: Strategy",
         "lines": [
-            "Look for useful intermediate values such as 6, 8, 12, and 24.",
+            "Look for useful intermediate values that will lead to 24 such as 6, 8, and 12.",
             "",
-            "Division can create fractions, and fractions may be necessary to solve some puzzles.",
+            "The last step in a solution often comes down to patterns like 6x4, 8x3, 12x2.",
+            "",
+            "Division can create fractions, and fractions may be necessary to solve some puzzles, though there are very few of these.",
+            "",
+            "Some examples: 3, 8, 1, 1 - solved with (3 x 8) x (1 x 1), or 3, 3, 1, 7 - solved with (7 x 3) + (3 x 1). Of course, some combinations have multiple solutions.",
+            "",
+            "Feeling stuck? Score-Four has a Hint button, available every 30 seconds, that will reveal one step upon each use. This is not available in competitive Score-Four modes."
         ],
     },
 
     "roulette_basics": {
         "title": "Roulette: Basics",
         "lines": [
-            "Place one or more bets before spinning the wheel.",
+            "Place one or more bets before spinning the wheel. Where the ball is resting when the wheel has stopped determines the outcome",
             "",
-            "The American roulette wheel contains 0, 00, and the numbers 1 through 36.",
+            "The American roulette wheel contains 0, 00, and the numbers 1 through 36. Numbers are associated with alternating colors of red and black.",
             "",
-            "You may place chips on individual numbers or use outside bets such as Red, Black, Odd, Even, 1-18, and 19-36.",
+            "You may place chips on individual numbers or use broader bets such as Red, Black, Odd, Even, 1-18, and 19-36.",
             "",
             "Dozen bets cover 1-12, 13-24, or 25-36. Column bets cover one of the three vertical number columns.",
             "",

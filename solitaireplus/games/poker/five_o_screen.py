@@ -61,6 +61,8 @@ def start_five_o_poker_session(starting_stack=None):
     five_o_poker_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if state.current_game_mode == "career" else None
     # The last session's Quick Chat menu, queued replies and history do not carry over.
     reset_variant_quick_chat("five_o_poker")
+    from solitaireplus.games.poker.npc_inputs import career_poker_opponent
+    opponent = career_poker_opponent(state, opponent)
     if not five_o_poker_game.start_session(opponent, starting_stack):
         correspondence.observe_cash(state)
         state.career_cash += starting_stack

@@ -203,6 +203,9 @@ def start_five_card_draw_session(
     five_card_draw_game.duel_id = duel_id
     five_card_draw_game.career_session_rated = duel_id is None and state.current_game_mode == "career"
     five_card_draw_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if duel_id is None and state.current_game_mode == "career" else None
+    from solitaireplus.games.poker.npc_inputs import career_poker_opponent
+    if duel_id is None:
+        opponents = [career_poker_opponent(state, npc) for npc in opponents]
     five_card_draw_game.start_session(
         opponents,
         starting_stack,

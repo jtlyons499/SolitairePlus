@@ -1717,11 +1717,8 @@ def draw_texas_holdem(
     # Current hand above controls
     # ==================================================
 
-    hand_text = (
-        get_holdem_player_hand_text(
-            holdem_game
-        )
-    )
+    hand_text = ("" if getattr(holdem_game, "wild_west_mode", False) else
+        get_holdem_player_hand_text(holdem_game))
 
     if hand_text:
         hand_surface = holdem_small_font.render(

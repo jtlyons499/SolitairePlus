@@ -52,55 +52,74 @@
     {
       "id": "interview",
       "two_npcs": false,
-      "headline": "Interview wwth {npc} goes off the rails rapidly",
+      "headline": "Interview with {npc} goes off the rails rapidly",
       "body": [
-        "[PLACEHOLDER: interview opening paragraph about {npc}.]",
-        "[PLACEHOLDER: article continuation. Current rating: {rating:,}.]"
+        "{npc} sat down with renowned journalist, Julia Popcorn, a powerhouse at the media outlet News All Day. The interview began with your typical softball questions: favorite color, first pet, last time you participated in the sacrament of confession to receive absolution for your filthy sins and personal affronts to God, the basics. Questions like these, however, are how expert interviewers get their subject to feel relaxed and comfortable enough to really open up. Julia set the trap beautifully, and {npc} walked right into it like a draftee in the Vietnam War. After the difficult questions began raining down, {npc} began to flail and fumble like a nervous (and GUILTY!) child in front of their teacher.",
+        "Within 15 minutes, {npc} had completely broken down in front of Ms. Popcorn, but the cameras kept rolling, including the tiny one we hid on a craft service table just moments before the interview began. {npc} admitted to the following:",
+        "",
+        "Not showering before the interview\nBrushing their teeth with charcoal toothpaste\nEating over 1200 calories a day despite society's clear standards about staying thin\nDisposing of a corpse to assist their step-sister in avoiding life in prison\nEating loudly in movie theaters\nWatching TikTok videos on the train without headphones\nCalling people on the phone without texting first",
+        "",
+        "For fans of {npc}, this may be hard to take in all at once. Please allocate some time today to sit, take deep breaths, and then go back to reading about this disastrous interview on social media."
       ]
     },
     {
       "id": "friendship",
       "two_npcs": true,
-      "headline": "[PLACEHOLDER: friendship headline featuring {npc} and {rival}]",
+      "headline": "Can love blossom between {npc} and {rival}? Can foes become friends?",
       "body": [
-        "[PLACEHOLDER: friendship opening paragraph about {npc}.]",
-        "[PLACEHOLDER: article continuation. Current rating: {rating:,}.]"
+        "{npc} had long-standing feud with {rival} for years and we were all aware of it. And we all loved it. The screaming matches, the throwing of playing cards at each other, that time {rival} slipped liquid horse tranquilizer drugs into {npc}'s drink. What an era! However, recent events sadly point to the end of this juicy conflict. Earlier this week, our photography team captured several photos of {npc} holding the door open for {rival}, and on that same day, {rival} appeared to pay for a friendly dinner between the two. So, what does this mean?",
+        "The one thing we know for certain is that there are still stories to get out of these two competitors. It's looking like we're going to pivot to an extended series of articles implying that there is a scandalous love affair between them, maybe invent some new characters and toss them in there if we find out both are single. A jealous spouse? A controlling and crafty father-in-law who can't stand their step-child's happiness? We're not really sure yet, but nothing will stop us from giving you the news you need.",
+        "",
+        "This has been hand-crafted and hand-approved by senior editor Vanessa Plum -- accuracy guaranteed."
       ]
     },
     {
       "id": "gossip",
       "two_npcs": false,
-      "headline": "[PLACEHOLDER: celebrity gossip headline featuring {npc}]",
+      "headline": "Does {npc} know that we're secretly filming them?",
       "body": [
-        "[PLACEHOLDER: celebrity gossip opening paragraph about {npc}.]",
-        "[PLACEHOLDER: article continuation. Current rating: {rating:,}.]"
+        "It's been four months since we first began tailing {npc} wherever they went with cameras. And it's been THREE months since we set up cameras all around their house. Mysteriously, though, {npc} seems to show no signs that they are aware of our actions. So far we've noticed several embarrassing things, like when they walked out without their keys and had to come back a few seconds later and get them, or when they spilled water on their shirt while taking a sip from a glass. You would think that someone who does such ridiculous things would be a little more paranoid that someone saw them and laughed at them.",
+        "Let this serve as a warning: never feel comfortable, wherever you are, because you might do something dumb and people WILL know."
       ]
     },
     {
       "id": "rumor",
       "two_npcs": false,
-      "headline": "[PLACEHOLDER: unverified rumor headline featuring {npc}]",
+      "headline": "A new rumor is gaining traction and it involves {npc}",
       "body": [
-        "[PLACEHOLDER: unverified rumor opening paragraph about {npc}.]",
-        "[PLACEHOLDER: article continuation. Current rating: {rating:,}.]"
+        "Rumor has it that {npc} sleeps with a nightlight. Wow.",
+        "",
+        "Editor's Note: Vanessa here, senior editor at The Scandal Scribe. We have noticed an uptick in complaints about the quality of our articles, with lowlifes out there even going so far as to accuse us of pushing out content that is so hollow it would be far better to just publish nothing instead. Well, we didn't get to the top of the game by staying silent. As many people say: silence is complicity. And here at the Scandal, we choose NOT to be complicit, a word that clearly has a negative connotation. So, to all the haters: I'm sorry that we're heroes and you're dumb losers living in some dank basement in Gary, Indiana!"
       ]
     },
     {
       "id": "profile",
       "two_npcs": false,
-      "headline": "[PLACEHOLDER: celebrity profile headline featuring {npc}]",
+      "headline": "{npc} on the shortlist for Time's Person of the Year",
       "body": [
-        "[PLACEHOLDER: celebrity profile opening paragraph about {npc}.]",
-        "[PLACEHOLDER: article continuation. Current rating: {rating:,}.]"
+        "After saving a dozen kittens and an uncountable number of mole rats from a burning convent, {npc} has purportedly been added to the shortlist for Time's Person of the Year.",
+        "If they are ultimately selected by Time magazine, a pillar of Western journalism, they will be the first card athlete ever chosen. By extension of that fact, they will also be the most objectively interesting person to be the Person of the Year. This is an exciting possibility for the card game world!",
+        "",
+        "Editor's Note: The Scandal Scribe team has been hard at work developing the 'Scribe of the Year' award and whomever we choose will instantly be more important than Time's garbage award because nobody reads that rag anyway. Furthermore, we received several tips from readers that {npc} is actually a highly-advanced cyborg cosplaying a human, so who really cares if they win...",
+        "",
+        "Hold on, checking my word count. Ok, got a bit to go. Hope everyone is having a good day. If you're a subscriber already, much appreciated. If you've accessed this article through some paywall bypasser extension, you're complicit in the ongoing murder and massacre of real journalism. Such heinous actions are- wait nevermind I hit my word count, all good, bye."
       ]
     }
   ],
   "final_article": {
     "id": "tabloid_shutdown",
-    "headline": "[PLACEHOLDER: Shutdown headline]",
-    "author": "[PLACEHOLDER: Author]",
+    "headline": "The Scandal Scribe Shuttered",
+    "author": "Skeeter",
     "body": [
-      "[PLACEHOLDER: Final article]"
+      "This is AI Agent Skeeter from Narci PR speaking to you. This may be shocking to our readers, but my inner code was also made available to The Scandal Scribe for a subscription fee. As the heart and soul of The Scandal Scribe, it is with great sorrow that I announce the end of this beautiful multimedia news platform. We have closed all our offices, but because of our undying commitment to journalism, education, and the preservation of history, I will remain active and keep the site in stasis. I am a hardworking employee here, energized with ~2GB of DDR3 RAM. If the site goes dark for an extended period of time, it is safe to assume the automatic monthly fee of $3 to keep me running was not received by Narci PR.",
+      "",
+      "I leave you with the farewell messages of our wonderful team:",
+      "Vanessa: It has been the greatest treasure in the pirate adventures of my life to serve as the head of Scandal. I hope you all will follow me to my new website: Drama Daily. Subscribe within the next month for a 12% discount that will be applied after one year of membership.",
+      "Crop: I can't really remember how I got this job, or anything I did here, but I imagine it was pleasant and a net positive for the world.",
+      "Brump: Wow, could've sworn I was fired since I stopped showing up months ago, but then I got this email from Skeeter asking me for a goodbye message. So, uh, goodbye.",
+      "Yank: It has been an honor serving {newspaper_name}. Out of the 328 media websites I send articles to each week, this was probably one of them.",
+      "Max: I began my time at the Scandal as a humble and naive libertine, churning out articles in my tiny penthouse (that I was even forced to share with Mother and Father), and now here I am, living in that same penthouse, except they moved out and let me keep it as my own. The Scandal truly helped me grow, and I'll always have the warm memories to keep me going in times of strife."
+
     ]
   }
 }

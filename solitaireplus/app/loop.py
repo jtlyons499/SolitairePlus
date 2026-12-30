@@ -60,6 +60,7 @@ SCREENS = {
     state_names.STATE_FIVE_CARD_DRAW: "solitaireplus.games.poker.five_card_draw_screen:five_card_draw",
     state_names.STATE_TEXAS_HOLDEM_BUY_IN: "solitaireplus.games.poker.holdem_screen:texas_holdem_buy_in",
     state_names.STATE_TEXAS_HOLDEM: "solitaireplus.games.poker.holdem_screen:texas_holdem",
+    state_names.STATE_WILD_WEST_HOLDEM: "solitaireplus.games.poker.wild_west_screen",
     state_names.STATE_BLACKJACK_BET: "solitaireplus.games.casino.blackjack_screen:blackjack_bet",
     state_names.STATE_BLACKJACK: "solitaireplus.games.casino.blackjack_screen:blackjack",
     state_names.STATE_ROULETTE: "solitaireplus.games.casino.roulette_screen",
@@ -166,7 +167,8 @@ def typing_in_a_text_field():
                     or state.profile_hometown_active or state.profile_bio_active)
     if state.current_state == state_names.STATE_TEXAS_HOLDEM_BUY_IN:
         return bool(getattr(state, "holdem_setup_editing", False))
-    if state.current_state == state_names.STATE_TEXAS_HOLDEM:
+    if state.current_state in (state_names.STATE_TEXAS_HOLDEM,
+                               state_names.STATE_WILD_WEST_HOLDEM):
         return bool(state.holdem_manual_bet_active)
     if state.current_state == state_names.STATE_FIVE_CARD_DRAW:
         return bool(five_card_draw_ui.five_card_draw_manual_bet_active())

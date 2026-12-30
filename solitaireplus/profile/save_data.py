@@ -156,6 +156,8 @@ def build_profile_save_data():
     from solitaireplus.career import sponsors
     sponsors.notify_eligibility(state)
     career_data["inbox"] = inbox.normalize(state.career_inbox)
+    from solitaireplus.career import mail_subscriptions
+    career_data["mail_subscriptions"] = mail_subscriptions.normalize(state.career_mail_subscriptions)
     correspondence.observe_cash(state)
     from solitaireplus.career import press_triggers
     press_triggers.observe(state)
@@ -598,6 +600,8 @@ def apply_profile_save_data(
                                       and not state.career_prestige)
     state.career_prestige_prompt = False
     state.career_inbox = inbox.normalize(career_data.get("inbox", []))
+    from solitaireplus.career import mail_subscriptions
+    state.career_mail_subscriptions = mail_subscriptions.normalize(career_data.get("mail_subscriptions"))
     from solitaireplus.career import duels
     state.career_inbox_open = False
     state.career_inbox_selected = None

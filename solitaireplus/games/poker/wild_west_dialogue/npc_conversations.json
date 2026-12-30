@@ -1,0 +1,50 @@
+[
+  {
+    "source": "ww_buck",
+    "target": "ww_silas",
+    "line": "Buck: Silas, keep those cards in the open.",
+    "kind": "accuse"
+  },
+  {
+    "source": "ww_clara",
+    "target": "ww_buck",
+    "line": "Clara: Easy, Buck. Don't get ornery.",
+    "kind": "calm"
+  },
+  {
+    "source": "ww_silas",
+    "target": "ww_elias",
+    "line": "Silas: Elias, you got a feelin' to express?",
+    "kind": "threaten"
+  },
+  {
+    "source": "ww_elias",
+    "target": "ww_clara",
+    "line": "Elias: Clara, you be calmer than a deputy on a Monday.",
+    "kind": "praise"
+  },
+  {
+    "source": "ww_buck",
+    "target": "ww_elias",
+    "line": "Buck: Elias, I wouldn't put a cent on your honor.",
+    "kind": "accuse"
+  },
+  {
+    "source": "ww_clara",
+    "target": "ww_silas",
+    "line": "Clara: Sheathe that salty demeanor, Silas.",
+    "kind": "calm"
+  },
+  {
+    "source": "ww_silas",
+    "target": "ww_buck",
+    "line": "Silas: Hobble your lip, Buck.",
+    "kind": "threaten"
+  },
+  {
+    "source": "ww_elias",
+    "target": "ww_buck",
+    "line": "Elias: You're quite the intellectual, Buck.",
+    "kind": "praise"
+  }
+]

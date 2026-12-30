@@ -1,0 +1,56 @@
+[
+  {
+    "key": "tip_hat",
+    "label": "Tip Your Hat",
+    "words": "Evening, partner.",
+    "category": "polite"
+  },
+  {
+    "key": "joke",
+    "label": "Crack a Joke",
+    "words": "This table couldn't tell the difference between Bizet and Bach.",
+    "category": "friendly"
+  },
+  {
+    "key": "nice_hand",
+    "label": "Nice Hand",
+    "words": "You done got an eye for the game.",
+    "category": "polite"
+  },
+  {
+    "key": "whiskey",
+    "label": "Offer Whiskey",
+    "words": "Base burner for ya, on me.",
+    "category": "friendly"
+  },
+  {
+    "key": "stare",
+    "label": "Stare Down",
+    "words": "You think yer made of hardtack like me?",
+    "category": "threat"
+  },
+  {
+    "key": "revolver",
+    "label": "Inspect Revolver",
+    "words": "Just checkin' my iron ally for dust.",
+    "category": "threat"
+  },
+  {
+    "key": "bored",
+    "label": "I'm Bored",
+    "words": "Can we get a black-leg with some gumption here?",
+    "category": "pressure"
+  },
+  {
+    "key": "big_hand",
+    "label": "Claim a Big Hand",
+    "words": "My cards'll send y'all to the boot yard.",
+    "category": "bluff"
+  },
+  {
+    "key": "draw_revolver",
+    "label": "DRAW REVOLVER",
+    "words": "Smoke wagon!",
+    "category": "gunfight"
+  }
+]

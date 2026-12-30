@@ -163,9 +163,12 @@ def handle_press_interview_answer(answer_index):
 
 def handle_sign_autograph_submit():
 
-    score = career_autograph_event.submit_current()
-    if score is None:
-        return False
+    if career_autograph_event.awaiting_reaction:
+        career_autograph_event.acknowledge_reaction()
+    else:
+        score = career_autograph_event.submit_current()
+        if score is None:
+            return False
 
     if career_autograph_event.complete:
         state.career_event_has_activity = True
@@ -190,7 +193,6 @@ def handle_sign_autograph_submit():
         state.career_event_summary_lines = [
             f"Autographs completed: {len(career_autograph_event.scores)}",
             f"Average fan satisfaction: {average:.0f}%",
-            career_autograph_event.feedback,
             f"Fan change: {signed}",
             f"Total Fans: {state.career_fans:,}",
         ]
@@ -228,7 +230,10 @@ def begin_selected_head_to_head_race():
 
     table.game.stock_draw_count = 1
     table.game.set_deal_mode("random")
-    table.game.new_race_game()
+    if getattr(state, "head_to_head_guaranteed_solvable", True) or getattr(state, "head_to_head_force_verified", False):
+        table.game.new_race_game()
+    else:
+        table.game.new_game()
 
     head_to_head_race.prepare(
         opponent,
@@ -258,6 +263,7 @@ def draw_head_to_head_event():
         fonts.difficulty_detail_font,
         fonts.ui_small_font,
         player_avatar=profile_editor.get_profile_avatar(),
+        guaranteed_solvable=state.head_to_head_guaranteed_solvable,
     )
 
 
@@ -276,7 +282,7 @@ def draw_sign_autographs_event():
         surface.blit(image, image.get_rect(center=(BASE_WIDTH//2,y)))
     centered("SIGN AUTOGRAPHS", 96, fonts.options_title_font)
     centered(f"Fan {event.index+1}/{len(event.templates)}: {fan.get('name','Fan')}", 133, fonts.option_label_font, (245,226,160))
-    ui_text.draw_wrapped_text(str(fan.get("request", "")), fonts.difficulty_detail_font, (225,225,225), pygame.Rect(333,151,700,45), line_spacing=2)
+    ui_text.draw_wrapped_text(str(fan.get("request", "")), fonts.option_label_font, (245,245,245), pygame.Rect(333,151,700,53), line_spacing=2)
     centered("Leave a message with your autograph", 208, fonts.option_label_font)
     for i, rect in enumerate(MESSAGE_RECTS):
         pygame.draw.rect(surface, (48,91,75), rect, border_radius=5)
@@ -298,8 +304,17 @@ def draw_sign_autographs_event():
             pygame.draw.circle(surface, (35,65,125), stroke[0], 2)
     surface.set_clip(previous_clip)
     buttons.draw_button(AUTOGRAPH_CLEAR_RECT, "Clear", font=fonts.option_label_font)
-    buttons.draw_button(AUTOGRAPH_SUBMIT_RECT, "Finish Session" if event.index+1 == len(event.templates) else "Submit Autograph", font=fonts.option_label_font)
-    ui_text.draw_wrapped_text(event.feedback, fonts.difficulty_detail_font, (215,220,224), pygame.Rect(280,645,806,45), line_spacing=2)
+    buttons.draw_button(AUTOGRAPH_SUBMIT_RECT, "View Results" if event.awaiting_reaction and event.index+1 == len(event.templates) else "Next Fan" if event.awaiting_reaction else "Submit Autograph", font=fonts.option_label_font)
+    if event.awaiting_reaction:
+        # Keep the reaction attached to the fan who actually said it.
+        overlay = pygame.Rect(320, 215, 726, 365)
+        pygame.draw.rect(surface, (17, 39, 33), overlay, border_radius=10)
+        pygame.draw.rect(surface, (232, 220, 165), overlay, 3, border_radius=10)
+        centered("FAN REACTION", 259, fonts.option_label_font, (245,226,160))
+        ui_text.draw_wrapped_text(event.feedback, fonts.option_label_font, (255,255,255), pygame.Rect(370, 305, 626, 225), line_spacing=8)
+        centered("Continue below", 554, fonts.difficulty_detail_font, (210,220,214))
+    elif event.feedback.startswith("Select a message"):
+        ui_text.draw_wrapped_text(event.feedback, fonts.difficulty_detail_font, (245,220,160), pygame.Rect(330,645,760,45), line_spacing=2)
 
 def draw_career_event():
     event_id = (
@@ -417,7 +432,12 @@ def handle_event(event):
                 and event.button == 1
                 and state.game_mouse_pos is not None
         ):
-            if AUTOGRAPH_CLEAR_RECT.collidepoint(state.game_mouse_pos):
+            if career_autograph_event.awaiting_reaction:
+                if AUTOGRAPH_SUBMIT_RECT.collidepoint(state.game_mouse_pos):
+                    sounds.audio.play_sound("button_click")
+                    handle_sign_autograph_submit()
+
+            elif AUTOGRAPH_CLEAR_RECT.collidepoint(state.game_mouse_pos):
                 sounds.audio.play_sound("button_click")
                 career_autograph_event.clear_trace()
                 state.career_autograph_last_change = 0
@@ -464,6 +484,10 @@ def handle_event(event):
                 if action_name == "opponent":
                     sounds.audio.play_sound("button_click")
                     state.head_to_head_selected_index = action_value
+
+                elif action_name == "solvable":
+                    sounds.audio.play_sound("button_click")
+                    state.head_to_head_guaranteed_solvable = not state.head_to_head_guaranteed_solvable
 
                 elif action_name == "start":
                     if state.head_to_head_selected_index is not None:

@@ -646,6 +646,9 @@ def start_texas_holdem_session(
     texas_holdem_game.duel_id = duel_id
     texas_holdem_game.career_session_rated = duel_id is None and state.current_game_mode == "career"
     texas_holdem_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if duel_id is None and state.current_game_mode == "career" else None
+    from solitaireplus.games.poker.npc_inputs import career_poker_opponent
+    if duel_id is None and playoff_period is None:
+        opponents = [career_poker_opponent(state, npc) for npc in opponents]
     texas_holdem_game.start_session(
         opponents,
         starting_stack,

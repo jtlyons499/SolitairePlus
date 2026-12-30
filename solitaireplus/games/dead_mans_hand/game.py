@@ -1636,12 +1636,12 @@ class DeadMansHandGame:
         # Preserve normal FPS perspective: cards get smaller with distance and
         # larger as they approach.  The previous overhaul accidentally made
         # every enemy a fixed ~94 px tall, which made distant cards enormous.
-        # A modest minimum keeps far-away enemies readable without reintroducing
-        # the old "tiny card" look, while the cap prevents point-blank cards
-        # from swallowing most of the screen.
+        # Avoid oversized distant cards: their visible area must shrink with
+        # perspective instead of remaining at least 18 pixels tall. The 2-pixel
+        # floor only prevents invalid zero-sized sprite surfaces.
         zoom_scale = min(1.35, max(1.0, FOV / max(0.001, current_fov)))
         projected_height = ((RENDER_HEIGHT * 0.56) / corrected) * zoom_scale
-        height = max(18, min(112, int(round(projected_height))))
+        height = max(2, min(112, int(round(projected_height))))
         card = self._load_card_surface(enemy.card_id)
         width = max(8, int(height * card.get_width() / max(1, card.get_height())))
         horizon = self.camera_horizon()

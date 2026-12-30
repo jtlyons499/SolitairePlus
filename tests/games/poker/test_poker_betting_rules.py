@@ -754,6 +754,14 @@ class SameAnswersTests(unittest.TestCase):
                                     compared += 1
                             adapter.step(game, rng)
                 self.assertGreater(compared, 0)
+                # BMB can settle all-ins synchronously before the random driver sees them.
+                # Explicitly exercise the same rule at every seat with no responder.
+                if adapter.key == "blind_mans_bluff":
+                    for seat in range(adapter.seat_count):
+                        game = adapter.force_all_in_opponents(new_game(adapter), seat, 40)
+                        self.assertFalse(adapter.others_can_respond(game, seat))
+                        self.assertFalse(game._can_raise(seat))
+                        refused += 1
                 self.assertGreater(refused, 0)
 
 

@@ -26,6 +26,7 @@ class AutographEvent:
         self.scores = []
         self.complete = False
         self.feedback = ""
+        self.awaiting_reaction = False
         self.selected = None
         self.strokes = []
         self.drawing = False
@@ -59,11 +60,11 @@ class AutographEvent:
         return self.templates[self.index] if self.index < len(self.templates) else None
 
     def choose_message(self, index):
-        if not self.complete and 0 <= index < 4:
+        if not self.complete and not self.awaiting_reaction and 0 <= index < 4:
             self.selected = index
 
     def begin_trace(self, position):
-        if self.complete or not AUTOGRAPH_CANVAS_RECT.inflate(-8,-8).collidepoint(position):
+        if self.complete or self.awaiting_reaction or not AUTOGRAPH_CANVAS_RECT.inflate(-8,-8).collidepoint(position):
             return False
         self.strokes.append([position])
         self.drawing = True
@@ -91,7 +92,7 @@ class AutographEvent:
         return len(points) >= 2 and (max(p[0] for p in points)-min(p[0] for p in points) >= 25 or max(p[1] for p in points)-min(p[1] for p in points) >= 25) and sum(math.dist(a,b) for stroke in self.strokes for a,b in zip(stroke,stroke[1:])) >= 35
 
     def submit_current(self):
-        if self.complete or self.current_template is None:
+        if self.complete or self.awaiting_reaction or self.current_template is None:
             return None
         if self.selected is None or not self.has_signature():
             self.feedback = "Select a message and draw a signature before submitting."
@@ -100,11 +101,20 @@ class AutographEvent:
         score = max(0, min(100, float(message["score"])))
         self.scores.append(score)
         self.feedback = str(message.get("reaction", ""))
+        self.awaiting_reaction = True
+        self.drawing = False
+        return score
+
+    def acknowledge_reaction(self):
+        if not self.awaiting_reaction:
+            return False
+        self.awaiting_reaction = False
         self.index += 1
         self.complete = self.index >= len(self.templates)
         self.selected = None
         self.clear_trace()
-        return score
+        self.feedback = "Choose a message and sign below."
+        return True
 
     def average_accuracy(self):
         return sum(self.scores) / len(self.scores) if self.scores else 0.0
