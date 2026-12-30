@@ -10,8 +10,8 @@ PRESS_INTERVIEW_QUESTION_POOL = [{'question': 'A reporter asks what makes you un
   'id': 'original_1',
   'topic': 'identity'},
  {'question': 'You are asked whether your recent success has changed you.',
-  'answers': [("I hope not. I've still got a ways to go.", 22, 1.12),
-              ('Winning is a lot more fun when people notice...', 8, 1.2),
+  'answers': [("I hope not, I try to be true to myself.", 22, 1.12),
+              ('Winning is a lot more fun when people notice...', 11, 1.2),
               ('Hush, peasant.', -30, -0.85)],
   'id': 'original_2',
   'topic': 'success'},
@@ -22,7 +22,7 @@ PRESS_INTERVIEW_QUESTION_POOL = [{'question': 'A reporter asks what makes you un
   'id': 'original_3',
   'topic': 'rivals'},
  {'question': 'The interviewer asks what you think of your growing fanbase.',
-  'answers': [('Pretty wild anyone would care that much about what I do.', 28, 1.3),
+  'answers': [('I\'m just surprised people care at all, I love it.', 28, 1.3),
               ('I appreciate them, but I try not to think about numbers.', 18, 1.08),
               ('Fans come and go. I do this for myself.', -12, 0.35)],
   'id': 'original_4',
@@ -128,7 +128,7 @@ PRESS_INTERVIEW_QUESTION_POOL = [{'question': 'A reporter asks what makes you un
   'question': 'Has balancing work and competition been difficult?',
   'answers': [('Yea, the bus is always late getting me here.', 22, 1.18),
               ('It\'s actually a nice gig, and fun too, of course.', 18, 1.14),
-              ('My boss owes me a raise for repping his company.', -12, 0.4)]},
+              ('My boss owes me a raise for repping his company.', 52, 0.4)]},
  {'id': 'confidence',
   'topic': 'confidence',
   'question': 'What makes you confident at a difficult table?',
@@ -213,4 +213,4 @@ def answer_outcome(old_heat, answer, rating, fans, rank=None):
     heat = max(-100, min(100, old_heat + int(heat_delta)))
     popularity = max(90, int(120 + float(rating)*.18 + math.sqrt(max(0, fans))*2.2))
     heat_scale = 1 + max(-.35, min(.45, old_heat/180))
-    return heat, round(popularity*float(appeal)*heat_scale*interview_rank_multiplier(rank))
+    return heat, round(popularity*float(appeal)*heat_scale*interview_rank_multiplier(rank)*1.20)

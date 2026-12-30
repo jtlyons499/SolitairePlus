@@ -40,6 +40,30 @@ def apply_fresh_profile():
     state.player_name = "Player"
     state.profile_name_text = "Player"
 
+def _copy_save_tree(value, memo=None):
+    """Copy ordinary JSON containers without deepcopy dispatch for scalar leaves."""
+    kind = type(value)
+    if kind in (str, int, float, bool, type(None)):
+        return value
+    if memo is None:
+        memo = {}
+    key = id(value)
+    if key in memo:
+        return memo[key]
+    if kind is dict and all(type(k) is str for k in value):
+        result = {}
+        memo[key] = result
+        for k, item in value.items():
+            result[k] = _copy_save_tree(item, memo)
+        return result
+    if kind is list:
+        result = []
+        memo[key] = result
+        result.extend(_copy_save_tree(item, memo) for item in value)
+        return result
+    return copy.deepcopy(value, memo)
+
+
 def build_profile_save_data():
     from solitaireplus.games.arcade.support import clone_arcade_state as clone_arcade_save_state
     store_event_progress(game_globals.game_namespace().get("career_event_entry"), game_globals.game_namespace())
@@ -129,11 +153,13 @@ def build_profile_save_data():
     # ----------------------------
 
     prestige.refresh(state)
+    from solitaireplus.career import sponsors
+    sponsors.notify_eligibility(state)
     career_data["inbox"] = inbox.normalize(state.career_inbox)
     correspondence.observe_cash(state)
     from solitaireplus.career import press_triggers
     press_triggers.observe(state)
-    career_data["mail_state"] = copy.deepcopy(correspondence.data(state))
+    career_data["mail_state"] = _copy_save_tree(correspondence.data(state))
     career_data["prestige"] = state.career_prestige
     career_data["prestige_eligible"] = state.career_prestige_eligible
     career_data["prestige_eligibility_version"] = prestige.ELIGIBILITY_VERSION
@@ -146,7 +172,7 @@ def build_profile_save_data():
 
     career_data[
         "leaderboard_state"
-    ] = copy.deepcopy(
+    ] = _copy_save_tree(
         state.career_leaderboard_state
     )
 
@@ -164,10 +190,10 @@ def build_profile_save_data():
         state.career_ratings
     )
     career_data["rating_schema_version"] = 2
-    career_data["rating_results"] = copy.deepcopy(state.career_rating_results)
+    career_data["rating_results"] = _copy_save_tree(state.career_rating_results)
     career_data["poker_playoffs"] = poker_playoffs.normalize_progress(state.career_poker_playoffs)
     career_data["holdem_preferences"] = holdem_preferences_store.normalize(state.career_holdem_preferences)
-    career_data["npc_world"] = copy.deepcopy(state.career_npc_world)
+    career_data["npc_world"] = _copy_save_tree(state.career_npc_world)
 
     career_data[
         "cash"
@@ -251,8 +277,8 @@ def build_profile_save_data():
     # ----------------------------
 
     career_data["interview_recent_ids"] = list(state.career_interview_recent_ids)
-    career_data["bigfoot_story"] = copy.deepcopy(state.career_bigfoot_story)
-    career_data["alien_story"] = copy.deepcopy(state.career_alien_story)
+    career_data["bigfoot_story"] = _copy_save_tree(state.career_bigfoot_story)
+    career_data["alien_story"] = _copy_save_tree(state.career_alien_story)
 
     career_data[
         "completed_days"
@@ -360,7 +386,7 @@ def build_profile_save_data():
         "solitaire_deal_mode"
     ] = table.game.deal_mode
 
-    profile_data["cryptid_creatures"] = copy.deepcopy(game_globals.game_namespace().get("cryptid_collection_state", profile_data["cryptid_creatures"]))
+    profile_data["cryptid_creatures"] = _copy_save_tree(game_globals.game_namespace().get("cryptid_collection_state", profile_data["cryptid_creatures"]))
     from solitaireplus.games.poker.learning import normalize_learning
     profile_data["poker_learning"] = normalize_learning(game_globals.game_namespace().get("career_poker_learning"))
     from solitaireplus.career.case_opening import normalize_case_state

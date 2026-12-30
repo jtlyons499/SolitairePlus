@@ -655,7 +655,7 @@ class SuitSnakeGame:
             flash = label_font.render(message, True, (255, 238, 150))
             box = flash.get_rect(center=self.playfield_rect.center).inflate(38, 22)
             panel = pygame.Surface(box.size, pygame.SRCALPHA)
-            panel.fill((6, 12, 18, 225))
+            pygame.draw.rect(panel, (6, 12, 18, 225), panel.get_rect(), border_radius=8)
             surface.blit(panel, box.topleft)
             pygame.draw.rect(
                 surface,

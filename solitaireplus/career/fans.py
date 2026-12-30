@@ -77,7 +77,9 @@ def get_player_public_appeal_score(history, current_day=None):
     """Bounded momentum from the existing persisted fan history.
 
     Each event contributes at most one point; missing events are neutral.
-    Older dated events gradually lose influence after 14 career days.
+    Positive events retain full influence for 90 career days, then fade
+    over 180 days. Negative events retain the original decay schedule.
+    Sponsorship controversies carry three times the ordinary event weight.
     """
     rows = normalize_fan_trend(history)
     score = 0.0
@@ -88,8 +90,10 @@ def get_player_public_appeal_score(history, current_day=None):
         weight = 1.0
         day = row.get("day")
         if isinstance(current_day, int) and isinstance(day, int):
-            weight = max(0.0, 1.0 - max(0, current_day - day - 14) / 60.0)
-        score += math.copysign(min(1.0, abs(change) / 25.0), change) * weight
+            grace, fade = (90, 180.0) if change > 0 else (14, 60.0)
+            weight = max(0.0, 1.0 - max(0, current_day - day - grace) / fade)
+        severity = 3.0 if change < 0 and row.get("reason", "").casefold() == "sponsorship controversy" else 1.0
+        score += math.copysign(min(1.0, abs(change) / 25.0), change) * weight * severity
     return max(-100.0, min(100.0, score * 100.0 / 24.0))
 
 
@@ -213,6 +217,10 @@ def fan_change_from_autograph_accuracy(accuracy,current_fans=0,current_rating=10
     elif accuracy>=45:multiplier=.08
     elif accuracy>=30:multiplier=-.18
     else:multiplier=-.38
+    # Celebrity appearances reach a larger audience, with diminishing returns.
+    # Keep the original downside and weak-signature rewards unchanged.
+    if multiplier >= .28:
+        audience += 0.075 * current_fans ** 0.85
     change=int(round(audience*multiplier))
     if multiplier>0:return max(5,change)
     if multiplier<0:return min(-5,change)

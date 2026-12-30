@@ -297,7 +297,7 @@ def draw_profile_screen():
         )
 
         panel = pygame.Surface(rect.size, pygame.SRCALPHA)
-        panel.fill((18, 52, 38, 220))
+        pygame.draw.rect(panel, (18, 52, 38, 220), panel.get_rect(), border_radius=6)
         window.game_surface.blit(panel, rect.topleft)
 
         pygame.draw.rect(
@@ -331,7 +331,7 @@ def draw_profile_screen():
         window.game_surface.blit(label_surface, (rect.x, rect.y - 27))
 
         panel = pygame.Surface(rect.size, pygame.SRCALPHA)
-        panel.fill((18, 52, 38, 220))
+        pygame.draw.rect(panel, (18, 52, 38, 220), panel.get_rect(), border_radius=6)
         window.game_surface.blit(panel, rect.topleft)
         pygame.draw.rect(
             window.game_surface,
@@ -419,7 +419,7 @@ def draw_profile_screen():
         (profile_bio_rect.x, profile_bio_rect.y - 27)
     )
     bio_panel = pygame.Surface(profile_bio_rect.size, pygame.SRCALPHA)
-    bio_panel.fill((18, 52, 38, 220))
+    pygame.draw.rect(bio_panel, (18, 52, 38, 220), bio_panel.get_rect(), border_radius=6)
     window.game_surface.blit(bio_panel, profile_bio_rect.topleft)
     pygame.draw.rect(
         window.game_surface,
@@ -455,7 +455,7 @@ def draw_profile_screen():
 
     avatar_panel = pygame.Rect(1110, 155, 220, 350)
     avatar_panel_surface = pygame.Surface(avatar_panel.size, pygame.SRCALPHA)
-    avatar_panel_surface.fill((16, 40, 31, 200))
+    pygame.draw.rect(avatar_panel_surface, (16, 40, 31, 200), avatar_panel_surface.get_rect(), border_radius=10)
     window.game_surface.blit(avatar_panel_surface, avatar_panel.topleft)
     pygame.draw.rect(
         window.game_surface,

@@ -1,0 +1,208 @@
+{
+  "requester_names": [
+    "Dan",
+    "Ami",
+    "Oussama",
+    "Trip",
+    "Matthew",
+    "Bob",
+    "Max",
+    "Priscilla",
+    "Dinky-Winky",
+    "Ploop",
+    "Pinocchio",
+    "Krab",
+    "Miller",
+    "Kaz",
+    "Pliskin",
+    "Raiden",
+    "Rosemary",
+    "John",
+    "Wysteria",
+    "Ocelot",
+    "Diane",
+    "Elizabeth",
+    "Victoria",
+    "Charles",
+    "Franklin",
+    "Thorpe",
+    "Steve",
+    "Stanley",
+    "Paz",
+    "Huey",
+    "Hal",
+    "Fox",
+    "Paddington",
+    "Muhammad",
+    "Asseel",
+    "Sultan",
+    "Emily",
+    "Chad",
+    "Alienor",
+    "Kaiser"
+  ],
+  "fans": [
+    {
+      "id": "devoted",
+      "name": "Devoted Fan",
+      "request": "I'm a longtime fan!! You inspired me to get into cards!",
+      "messages": [
+        {
+          "text": "Awesome to hear!",
+          "score": 100,
+          "reaction": "Ahhh love u!!"
+        },
+        {
+          "text": "XOXO",
+          "score": 85,
+          "reaction": "XOXO backatcha!"
+        },
+        {
+          "text": "Stay classy, baby!",
+          "score": 75,
+          "reaction": "ty so much!"
+        },
+        {
+          "text": "Leave no personalized message",
+          "score": 66,
+          "reaction": "I guess a signature alone is cool..."
+        }
+      ]
+    },
+    {
+      "id": "superfan",
+      "name": "Superfan",
+      "request": "You are my Alpha and Omega!",
+      "messages": [
+        {
+          "text": "For my greatest fan...",
+          "score": 95,
+          "reaction": "AHHHH YOU REPLIED IM GONNA FREAK"
+        },
+        {
+          "text": "To a mutual hero!",
+          "score": 100,
+          "reaction": "LWKELWKELKWLKEW I LOVE UUUUUUDWLDWDKWDL"
+        },
+        {
+          "text": "You're cool!",
+          "score": 85,
+          "reaction": "IT IS SUPER COOL!!!"
+        },
+        {
+          "text": "Leave no personalized message",
+          "score": 80,
+          "reaction": "UR SIGNATURE IS GONNA BE MY NEW TATTOO!!!"
+        }
+      ]
+    },
+    {
+      "id": "casual_fan",
+      "name": "Casual Fan",
+      "request": "Hey there, would love an autograph!",
+      "messages": [
+        {
+          "text": "To a slappin' cool cat...",
+          "score": 100,
+          "reaction": "Much appreciated!!!"
+        },
+        {
+          "text": "To a chill cat...",
+          "score": 75,
+          "reaction": "Love it, thanks."
+        },
+        {
+          "text": "You rule!",
+          "score": 69,
+          "reaction": "Thanks!"
+        },
+        {
+          "text": "Leave no personalized message",
+          "score": 60,
+          "reaction": "Sweet ty"
+        }
+      ]
+    },
+    {
+      "id": "competitor",
+      "name": "Competitor",
+      "request": "Could I get a signature from a fellow carder?",
+      "messages": [
+        {
+          "text": "To a lovely peer...",
+          "score": 90,
+          "reaction": "Thanks, friend. See you out there!"
+        },
+        {
+          "text": "To a fellow genius...",
+          "score": 75,
+          "reaction": "Slayyyyy"
+        },
+        {
+          "text": "To one of my enemies...",
+          "score": 50,
+          "reaction": "Not really an enemy but ok."
+        },
+        {
+          "text": "Leave no personalized message",
+          "score": 60,
+          "reaction": "Danke"
+        }
+      ]
+    },
+    {
+      "id": "ebay",
+      "name": "eBay Seller",
+      "request": "Total fan - can you sign this real quick?",
+      "messages": [
+        {
+          "text": "For whoever ends up buying this, XOXO",
+          "score": 90,
+          "reaction": "Heyyyy you got me!"
+        },
+        {
+          "text": "Keep it chill.",
+          "score": 65,
+          "reaction": "Sweet"
+        },
+        {
+          "text": "To my favorite shallow capitalist...",
+          "score": 55,
+          "reaction": "All in the game, fam."
+        },
+        {
+          "text": "Leave no personalized message",
+          "score": 100,
+          "reaction": "Perfect!! Personalized messages lower the value."
+        }
+      ]
+    },
+    {
+      "id": "demanding_fan",
+      "name": "Demanding Fan",
+      "request": "I like you, sign this NOW!",
+      "messages": [
+        {
+          "text": "Don't stalk me...",
+          "score": 90,
+          "reaction": "yea sure whatever"
+        },
+        {
+          "text": "To this annoying bloke...",
+          "score": 80,
+          "reaction": "You owe me better."
+        },
+        {
+          "text": "Cheers...",
+          "score": 70,
+          "reaction": "Good."
+        },
+        {
+          "text": "Leave no personalized message",
+          "score": 60,
+          "reaction": "bare minimum"
+        }
+      ]
+    }
+  ]
+}

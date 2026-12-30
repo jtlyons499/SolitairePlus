@@ -35,7 +35,7 @@ class FiveOPokerGame:
     """Heads-up Five-O Poker.
 
     Card construction follows the supplied rules exactly: five starting face-up
-    cards per player, four more placement layers, the fourth card in every
+    cards per player, four more placement layers, the final two cards in every
     column hidden from the opponent, then one betting round and five paired
     poker-hand comparisons.
 
@@ -43,7 +43,7 @@ class FiveOPokerGame:
     Opponent responses pause briefly, followed by sequential column reveals.
     """
 
-    HIDDEN_CARD_INDEX = 3
+    HIDDEN_CARD_INDEX = 3  # First hidden layer (zero-based)
 
     # The career rating (and rival-learning game) the NPC's skill and memory use.
     rating_game_key = "five_o_poker"
@@ -344,7 +344,7 @@ class FiveOPokerGame:
             # card improves a hand that can plausibly overtake the human hand.
             visible_player = [
                 candidate for pos, candidate in enumerate(self.player_columns[index])
-                if pos != self.HIDDEN_CARD_INDEX
+                if pos < self.HIDDEN_CARD_INDEX
             ]
             opponent_value = self._partial_hand_value(visible_player)
             catchup_bonus = max(-4.0, min(4.0, opponent_value - own_value)) * 0.20
@@ -614,34 +614,35 @@ class FiveOPokerGame:
 
     def _known_npc_strength(self, samples=120):
         """Estimate how often the NPC wins 3+ columns without peeking at the
-        human's five face-down fourth cards."""
+        human's ten face-down cards."""
         known_keys = set()
         for column in self.npc_columns:
             for card in column:
                 known_keys.add(card_key(card))
         for column in self.player_columns:
             for position, card in enumerate(column):
-                if position != self.HIDDEN_CARD_INDEX:
+                if position < self.HIDDEN_CARD_INDEX:
                     known_keys.add(card_key(card))
 
         unseen = [
             card for card in build_standard_deck(random.Random(0))
             if card_key(card) not in known_keys
         ]
-        if len(unseen) < 5:
+        if len(unseen) < 10:
             return 0.5
 
         wins = 0.0
         sample_count = max(20, int(samples))
+        npc_scores = [evaluate_five_card_hand(c) for c in self.npc_columns]
         for _ in range(sample_count):
-            hidden_cards = self.rng.sample(unseen, 5)
+            hidden_cards = self.rng.sample(unseen, 10)
             npc_columns_won = 0
             player_columns_won = 0
             for index in range(5):
-                player_cards = list(self.player_columns[index])
-                player_cards[self.HIDDEN_CARD_INDEX] = hidden_cards[index]
+                player_cards = list(self.player_columns[index][:self.HIDDEN_CARD_INDEX])
+                player_cards.extend(hidden_cards[2*index:2*index+2])
                 player_score = evaluate_five_card_hand(player_cards)
-                npc_score = evaluate_five_card_hand(self.npc_columns[index])
+                npc_score = npc_scores[index]
                 comparison = compare_scores(npc_score, player_score)
                 if comparison > 0:
                     npc_columns_won += 1
@@ -692,6 +693,31 @@ class FiveOPokerGame:
         context.update(get_npc_quick_chat_context(adapt_quick_chat_game(self, "five_o_poker"), 0))
 
         decision = decide_poker_action(personality, context, rng=self.rng)
+        # Five-O has a long construction phase and a fixed betting unit.
+        # Preserve shared raises and personality effects, but reduce cheap folds.
+        if facing_bet and decision.get("action") == "fold" and amount_to_call > 0:
+            odds = amount_to_call / max(1, self.pot + amount_to_call)
+            exposure = amount_to_call / max(1, self.npc_stack)
+            traits = trait_units(get_npc_traits(self.npc))
+            # An ordinary opening wager should rarely end a constructed hand.
+            # Keep a small chance of folding even with a cheap call, and do
+            # not subsidize repeated raises or large cumulative commitments.
+            commitment = (self.npc_betting_paid + amount_to_call) / max(1, self.npc_stack + self.npc_betting_paid)
+            willingness = 0.0
+            if self.raise_count == 0 and exposure <= 0.05 and commitment <= 0.05 and odds <= 0.40:
+                willingness = 0.90 + 0.08 * traits["unpredictability"]
+                if strength >= odds:
+                    willingness = 0.99
+                elif strength < 0.05:
+                    willingness = 0.80 + 0.15 * traits["unpredictability"]
+            elif exposure <= 0.10 and commitment <= 0.15 and odds <= 0.34:
+                willingness = 0.72 + 0.20 * traits["unpredictability"]
+                if strength >= odds:
+                    willingness = 0.98
+                elif strength < 0.05:
+                    willingness *= 0.45
+            if willingness > 0 and self.rng.random() < willingness:
+                decision = dict(decision, action="call", bluff=False)
         self.npc_ai_last_decisions = [dict(decision)]
         return decision
 

@@ -64,17 +64,17 @@ class ScoreFourHintLimitTests(unittest.TestCase):
         self.assertTrue(game.hint_text.startswith("No hint"))
 
     def test_solvable_puzzles_keep_their_hints(self):
-        # Hints the search gave before the B48 fix.
+        # Preferred hints, including fractional-only solutions and reset behavior.
         cases = [
-            ([6, 8, 3, 4], None, "Try dividing 6 by 3."),
+            ([6, 8, 3, 4], None, "Try multiplying 3 by 4."),
             ([1, 5, 5, 5], None, "Try dividing 1 by 5."),
             ([3, 3, 8, 8], None, "Try dividing 8 by 3."),
             ([3, 3, 8, 8], [Fraction(8, 3), 3, None, 8],
              "Try subtracting 8/3 from 3."),
             ([6, 8, 3, 4], [6, 8, 1, None],
-             "Reset to the original four cards. Try dividing 6 by 3."),
+             "Reset to the original four cards. Try multiplying 3 by 4."),
             ([6, 8, 3, 4], [None, None, 25, None],
-             "Reset to the original four cards. Try dividing 6 by 3."),
+             "Reset to the original four cards. Try multiplying 3 by 4."),
             ([6, 8, 3, 4], [None, None, 24, None], "Solved: 24!"),
         ]
         for original, values, expected in cases:

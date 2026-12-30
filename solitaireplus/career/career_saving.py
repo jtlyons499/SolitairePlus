@@ -1,5 +1,6 @@
 """Saving career progress (moved out of legacy.py)."""
 import pygame
+from solitaireplus.app import performance
 from solitaireplus.profile import save_data
 from solitaireplus.profile.saves import save_profile
 from solitaireplus.app import state
@@ -23,10 +24,10 @@ def auto_save_career(*, accept_recovery=False):
     if state.current_profile_slot is None:
         return False
 
-    saved = save_profile(
-        save_data.build_profile_save_data(),
-        state.current_profile_slot
-    )
+    with performance.measure("save_build"):
+        profile_data = save_data.build_profile_save_data()
+    with performance.measure("save_total"):
+        saved = save_profile(profile_data, state.current_profile_slot)
     if saved is False:
         hub_screen.career_hub_controls.show_message(
             "Save file locked: progress kept in a recovery save. Close any other game instance.",

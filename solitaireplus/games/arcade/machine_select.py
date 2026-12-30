@@ -195,7 +195,7 @@ def draw_king_pong_opponent_select():
 
     panel = pygame.Rect(72, 44, 1222, 688)
     panel_surface = pygame.Surface(panel.size, pygame.SRCALPHA)
-    panel_surface.fill((8, 15, 25, 238))
+    pygame.draw.rect(panel_surface, (8, 15, 25, 238), panel_surface.get_rect(), border_radius=16)
     window.game_surface.blit(panel_surface, panel.topleft)
     pygame.draw.rect(window.game_surface, (229, 197, 102), panel, 3, border_radius=16)
 
@@ -355,7 +355,7 @@ def draw_battle_bosses_opponent_select():
 
     panel = pygame.Rect(72, 42, 1222, 690)
     panel_surface = pygame.Surface(panel.size, pygame.SRCALPHA)
-    panel_surface.fill((8, 15, 25, 238))
+    pygame.draw.rect(panel_surface, (8, 15, 25, 238), panel_surface.get_rect(), border_radius=16)
     window.game_surface.blit(panel_surface, panel.topleft)
     pygame.draw.rect(window.game_surface, (229, 197, 102), panel, 3, border_radius=16)
 
@@ -505,7 +505,7 @@ def draw_ace_invaders_difficulty_select():
 
     panel = pygame.Rect(72, 44, 1222, 688)
     panel_surface = pygame.Surface(panel.size, pygame.SRCALPHA)
-    panel_surface.fill((8, 15, 25, 238))
+    pygame.draw.rect(panel_surface, (8, 15, 25, 238), panel_surface.get_rect(), border_radius=16)
     window.game_surface.blit(panel_surface, panel.topleft)
     pygame.draw.rect(window.game_surface, (229, 197, 102), panel, 3, border_radius=16)
 
@@ -657,7 +657,7 @@ def draw_suit_snake_difficulty_select():
 
     panel = pygame.Rect(72, 44, 1222, 688)
     panel_surface = pygame.Surface(panel.size, pygame.SRCALPHA)
-    panel_surface.fill((8, 15, 25, 238))
+    pygame.draw.rect(panel_surface, (8, 15, 25, 238), panel_surface.get_rect(), border_radius=16)
     window.game_surface.blit(panel_surface, panel.topleft)
     pygame.draw.rect(window.game_surface, (229, 197, 102), panel, 3, border_radius=16)
 

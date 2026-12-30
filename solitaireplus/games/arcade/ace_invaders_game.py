@@ -741,7 +741,7 @@ class AceInvadersGame:
             flash_center_y = PLAYFIELD_RECT.centery if game_over_flash else PLAYFIELD_RECT.y + 32
             box = flash.get_rect(center=(PLAYFIELD_RECT.centerx, flash_center_y)).inflate(36, 20)
             panel = pygame.Surface(box.size, pygame.SRCALPHA)
-            panel.fill((6, 12, 25, 225))
+            pygame.draw.rect(panel, (6, 12, 25, 225), panel.get_rect(), border_radius=8)
             surface.blit(panel, box.topleft)
             pygame.draw.rect(surface, (220, 190, 100), box, 3 if game_over_flash else 2, border_radius=8)
             surface.blit(flash, flash.get_rect(center=box.center))

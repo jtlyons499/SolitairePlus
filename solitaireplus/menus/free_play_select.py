@@ -188,7 +188,7 @@ def start_free_play_game(game_id):
 
     if game_id == "blind_mans_bluff":
         state.blind_mans_bluff_session_net = 0
-        if blind_mans_bluff_screen.start_blind_mans_bluff_session():
+        if blind_mans_bluff_screen.open_bluff_setup():
             return True
         finish_free_play_sandbox()
         return False

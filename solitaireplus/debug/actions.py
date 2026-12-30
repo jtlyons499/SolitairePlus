@@ -565,6 +565,8 @@ def debug_start_next_career_month(save=True):
 
     leaderboard_engine.update_career_leaderboard_ratings()
     correspondence.monthly(state, leaderboard_engine.get_npc_leaderboard_snapshot(), old_year, old_month, leaderboard_engine.CAREER_LEADERBOARD_PLAYERS)
+    from solitaireplus.career import sponsors
+    sponsors.settle_month(state)
     news_screen.maybe_add_monthly_flavor_news()
 
     state.career_current_schedule = (

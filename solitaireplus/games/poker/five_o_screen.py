@@ -12,7 +12,7 @@ from solitaireplus.games.poker.five_o import FiveOPokerGame
 from solitaireplus.career import career_rewards
 from solitaireplus.games.poker.five_o_ui import draw_five_o_poker
 from solitaireplus.games.poker.five_o_ui import get_five_o_action
-from solitaireplus.games.poker.variant_quick_chat import reset_variant_quick_chat
+from solitaireplus.games.poker.variant_quick_chat import reset_variant_quick_chat, controller_for
 from solitaireplus.npc.manager import get_random_npc
 import pygame
 from solitaireplus.app import state
@@ -138,6 +138,10 @@ def finish_five_o_poker_session():
 
 def handle_event(event):
     """Old main-loop event branch for STATE_FIVE_O_POKER."""
+
+    if event.type == pygame.MOUSEWHEEL:
+        if controller_for("five_o_poker").handle_history_wheel(state.game_mouse_pos, event.y):
+            return
 
     if (
             event.type == pygame.MOUSEBUTTONDOWN

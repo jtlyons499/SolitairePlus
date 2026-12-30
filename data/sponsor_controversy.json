@@ -1,11 +1,103 @@
 {
-  "events": [
-    {
-      "subject": "[PLACEHOLDER: Controversy headline for {sponsor}]",
-      "body": [
-        "[PLACEHOLDER: Controversy description]",
-        "Fans lost: {loss:,}"
+  "sponsors": {
+    "cigarettes": {
+      "no_incident_chance": 10,
+      "events": [
+        {
+          "subject": "You have been implicated in a controversy!",
+          "body": [
+            "Your public reputation has taken a hit after a massive ad campaign for X-Ray cigarettes featured you prominently.",
+            "Although it appeared the company used AI to mimic your voice, the general public still believes it was you saying 'I love X-Ray Cigarettes and I downright ADORE cancer!",
+            "It's not the end of the world, but it has resulted in negative publicity.",
+            "Fans lost: {loss:,}"
+          ],
+          "id": "cigarettes_1",
+          "chance": 40.0,
+          "fan_loss_min_percent": 2,
+          "fan_loss_max_percent": 5
+        },
+        {
+          "id": "cigarettes_alt",
+          "chance": 35,
+          "fan_loss_min_percent": 3,
+          "fan_loss_max_percent": 6,
+          "subject": "Cardsharks Against Smoking is flaming you online!",
+          "body": [
+            "The Cardsharks Against Smoking organization, comprised of card players who want to eradicate smoking, are outraged at your partnership with X-Ray Cigarettes.",
+            "A high-up member of the activist group, Susan Mentholno, posted '{player}' is a tar stain on the community. Disappointed and disgusted.'",
+            "A number of your fans have taken their words to heart and unfollowed you.",
+            "Fans lost: {loss:,}"
+          ]
+        },
+        {
+          "id": "cigarettes_no_loss",
+          "chance": 15,
+          "fan_loss_min_percent": 0,
+          "fan_loss_max_percent": 0,
+          "subject": "You wavered the media storm re: X-Ray Cigarettes!",
+          "body": [
+            "The talk of boycotting your matches because of your deal with X-Ray, which seemed to be spreading rapidly, has suddenly petered out.",
+            "Several social media users remarked that they're just too tired to care about it, or that smoking does in fact seem pretty cool.",
+            "You have not lost any fans over your sponsorship."
+          ]
+        }
+      ]
+    },
+    "blitzen": {
+      "no_incident_chance": 5,
+      "events": [
+        {
+          "id": "blitzen_1",
+          "chance": 15,
+          "fan_loss_min_percent": 3,
+          "fan_loss_max_percent": 7,
+          "subject": "Blitzen Energy deal has you in hot water",
+          "body": [
+            "Unfortunately, after a tragic incident, your sponsorship arrangement with Blitzen has angered quite a few people.",
+            "The World Champion of Energy Drink Chugging passed suddenly during a tournament sponsored by Blitzen, and while you may not have contributed directly to the championship's untimely fate, there WAS however a giant banner with your face on it in the background. Basically all the media coverage of the tragedy featured this banner on their broadcasts, and now your face is synonymous with the controversy.",
+            "As a result, your public image has taken a bit of a hit...",
+            "Fans lost: {loss:,}"
+          ]
+        },
+        {
+          "id": "blitzen_2",
+          "chance": 40,
+          "fan_loss_min_percent": 2,
+          "fan_loss_max_percent": 5,
+          "subject": "Your public image has taken a hit...",
+          "body": [
+            "Blitzen Energy launched an aggressive new marketing campaign to take advantage of your sponsorship deal with them.",
+            "They organized an extreme sports tournament in celebration of a new holiday they created: International {player} Day.",
+            "Three women and two men went whitewater rafting together in a raft constructed completely out of empty energy drink cans, and just as you might expect: they made it 16 miles before torpedoing off a waterfall that they forgot was there. The victims' families told local news that you should've been there to stop the raft before it was too late.",
+            "Fans lost: {loss:,}"
+          ]
+        },
+        {
+          "id": "blitzen_3",
+          "chance": 25,
+          "fan_loss_min_percent": 5,
+          "fan_loss_max_percent": 9,
+          "subject": "Dramatic Blitzen Energy disaster has the Internet angry at you",
+          "body": [
+            "Apparently in the very fine print of your sponsorship contract with Blitzen Energy, you agreed that a small portion of your winnings would go towards the shipment of automatic weapons and cluster bombs to rogue terrorist states across the globe.",
+            "It is unclear what Blitzen's overall goal is by empowering very obvious villains, but these details were leaked to the public and the United Nations have issued a public condemnation of your actions.",
+            "Even more upsetting: this whole incident has led to some of your fans turning their backs on you. On the plus side, a few terrorist organizations now really like watching you play solitaire!",
+            "Fans lost: {loss:,)"
+          ]
+        },
+        {
+          "id": "blitzen_4",
+          "chance": 15,
+          "fan_loss_min_percent": 0,
+          "fan_loss_max_percent": 0,
+          "subject": "Blitzen Energy sponsorship drama update",
+          "body": [
+            "Your deal with Blitzen briefly angered a government department in Canada. It turns out that the long list of chemicals the company uses to enhance focus contains around twelve banned substances by the Canadian government.",
+            "Thankfully a handful of lawmakers are big enjoyers of these banned substances, and their public declarations of support for you canceled out the negative press.",
+            "You neither lost nor gained fans from this incident."
+          ]
+        }
       ]
     }
-  ]
+  }
 }

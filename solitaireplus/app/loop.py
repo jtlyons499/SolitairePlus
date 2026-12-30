@@ -19,6 +19,7 @@ Mouse positions: while an event is handled, state.game_mouse_pos is that event's
 (state.mouse_pos), so a key press does not drop the hover highlight.
 """
 import importlib
+from solitaireplus.app import performance
 import pygame
 from solitaireplus.menus.achievements_screen import draw_achievement_popup
 from solitaireplus.app import state, state_names
@@ -216,7 +217,9 @@ def run():
 
     from solitaireplus.career import playtime
     playtime_activity = False
+    profiler = performance.Profiler()
     while state.running:
+        profiler.begin(state.current_state)
         playtime_game = None
         if state.current_state == state_names.STATE_PLAYING:
             from solitaireplus.games.solitaire import table
@@ -251,7 +254,11 @@ def run():
         )
         sounds.audio.update()
 
+        profiler.mark("services")
         for event in pygame.event.get():
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_F9:
+                profiler.toggle()
+                continue
             if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION, pygame.MOUSEWHEEL):
                 playtime_activity = True
 
@@ -332,6 +339,7 @@ def run():
 
             entered_state = run_screen_hooks(entered_state)
 
+        profiler.mark("events")
         loop_post_event_updates()
 
         # Drawing uses where the mouse is this frame, not the last event's position (which is
@@ -349,14 +357,17 @@ def run():
         if state.mouse_pos is not None:
             state.menu_mouse_pos = state.mouse_pos
 
+        profiler.mark("pre_draw")
         # First draw chain: per-frame update, then draw.
         screen = screen_for(state.current_state)
         if screen is not None:
             if getattr(screen, "update", None) is not None:
                 screen.update(pygame.time.get_ticks())
+            profiler.mark("update")
             if getattr(screen, "draw", None) is not None and not getattr(screen, "DRAWS_LATE", False):
                 screen.draw()
 
+        profiler.mark("draw")
         # Second draw chain (looks at current_state again): timed poker turns, and the screens
         # that are drawn late (debug menus, level-up, Solitaire).
         screen = screen_for(state.current_state)
@@ -379,7 +390,11 @@ def run():
                 fonts.difficulty_detail_font,
             )
 
+        profiler.mark("late_and_overlays")
+        profiler.overlay(window.game_surface)
+        profiler.mark("diagnostics")
         window.present()
+        profiler.mark("present")
 
 
 
@@ -387,8 +402,11 @@ def run():
         state.frame_dt = window.clock.tick(
             window.FPS
         ) / 1000.0
+        profiler.mark("limiter")
+        profiler.end(state.current_state)
 
 
 
+    profiler.stop()
     options_screen.app_settings.flush()
     pygame.quit()

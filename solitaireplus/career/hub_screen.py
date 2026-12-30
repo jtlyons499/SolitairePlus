@@ -724,6 +724,23 @@ def handle_playoffs_result(event):
         career_hub_controls.playoffs_result = None
 
 
+# Completed-day history is append-only during play and replaced on save load.
+# Retain the list itself so a replacement cannot reuse its identity.
+_history_source = None
+_history_key = None
+_history_month = {}
+
+
+def _hub_completed_days(history, year, month):
+    global _history_source, _history_key, _history_month
+    key = (len(history), year, month)
+    if history is not _history_source or key != _history_key:
+        _history_month = calendar.completed_days_for_month(history, year, month)
+        _history_source = history
+        _history_key = key
+    return _history_month
+
+
 def draw_career_hub():
     if career_hub_controls.playoffs_result is not None:
         draw_playoffs_result()
@@ -1003,9 +1020,12 @@ def draw_career_hub():
         career_heading_rect
     )
 
+    leaderboard_rows = leaderboard_engine.get_career_leaderboard()
+    player_rank = next((i for i, row in enumerate(leaderboard_rows, 1)
+                        if row.get("is_player")), None)
     career_lines = [
         ("Global Rating:", f"{state.career_rating:,}", "icon_rating.png"),
-        ("Global Rank:", f"#{leaderboard_engine.get_player_leaderboard_rank()}", "icon_leaderboard.png"),
+        ("Global Rank:", f"#{player_rank}", "icon_leaderboard.png"),
         ("Cash:", f"${state.career_cash:,}", "icon_cash.png"),
         ("Career Day:", f"{state.career_day:,}", "icon_day.png"),
         ("Residence:", career_names.get_career_residence_name(), "icon_residence.png"),
@@ -1192,7 +1212,7 @@ def draw_career_hub():
 
     # One history scan per frame, rather than one per visible past day.
     history_by_day = (
-        calendar.completed_days_for_month(
+        _hub_completed_days(
             state.career_completed_days, state.career_year, state.career_month
         )
         if any(entry["day_number"] < state.career_day_of_month
@@ -1385,19 +1405,20 @@ def draw_career_hub():
         # still supports the existing select + toolbar flow.
         if not is_current_day and not is_past_day:
             fast_skip_rect = pygame.Rect(
-                cell_rect.right - 34,
-                cell_rect.bottom - 30,
-                24,
-                20
+                cell_rect.right - 44,
+                cell_rect.bottom - 36,
+                34,
+                26
             )
+            fast_skip_hitbox = fast_skip_rect.inflate(8, 6).clip(cell_rect.inflate(-4, -4))
             career_hub_controls.register_fast_skip(
                 entry["day_number"],
-                fast_skip_rect
+                fast_skip_hitbox
             )
 
             hovered_fast = (
                 state.game_mouse_pos is not None
-                and fast_skip_rect.collidepoint(state.game_mouse_pos)
+                and fast_skip_hitbox.collidepoint(state.game_mouse_pos)
             )
             pygame.draw.rect(
                 window.game_surface,
@@ -1414,7 +1435,7 @@ def draw_career_hub():
             )
 
             triangle_y = fast_skip_rect.centery
-            for triangle_x in (fast_skip_rect.x + 6, fast_skip_rect.x + 12):
+            for triangle_x in (fast_skip_rect.centerx - 6, fast_skip_rect.centerx):
                 pygame.draw.polygon(
                     window.game_surface,
                     (35, 90, 150),
@@ -1813,9 +1834,7 @@ def draw_career_hub():
         )
 
     leaderboard_preview = (
-        leaderboard_engine.get_career_leaderboard()[
-            :10
-        ]
+        leaderboard_rows[:10]
     )
 
     for index, entry in enumerate(

@@ -355,6 +355,25 @@ def get_events():
 _show_on_present = False
 
 
+def _scale_picture(screen, rect):
+    # For a full-window picture with matching pixel formats, avoid copying
+    # an intermediate scaled frame to the display. Keep smooth filtering.
+    if (rect.topleft == (0, 0) and rect.size == screen.get_size()
+            and screen.get_bitsize() == game_surface.get_bitsize()
+            and screen.get_masks() == game_surface.get_masks()
+            and screen.get_pitch() == screen.get_width() * screen.get_bytesize()):
+        try:
+            pygame.transform.smoothscale(game_surface, rect.size, screen)
+            return
+        except (pygame.error, ValueError):
+            pass
+    frame = _scaled_frame["surface"]
+    if frame is None or frame.get_size() != rect.size:
+        frame = _scaled_frame["surface"] = pygame.Surface(rect.size)
+    pygame.transform.smoothscale(game_surface, rect.size, frame)
+    screen.blit(frame, rect)
+
+
 def present():
     """Show the frame: scale the 1366x768 picture to fill the window (16:9, centred)."""
     _finish_pending_resize()
@@ -364,11 +383,7 @@ def present():
     if rect.size == (BASE_WIDTH, BASE_HEIGHT):
         state.screen.blit(game_surface, rect)
     else:
-        frame = _scaled_frame["surface"]
-        if frame is None or frame.get_size() != rect.size:
-            frame = _scaled_frame["surface"] = pygame.Surface(rect.size)
-        pygame.transform.smoothscale(game_surface, rect.size, frame)
-        state.screen.blit(frame, rect)
+        _scale_picture(state.screen, rect)
     width, height = state.screen.get_size()
     for bar in (pygame.Rect(0, 0, width, rect.top),                       # black bars, if any
                 pygame.Rect(0, rect.bottom, width, height - rect.bottom),

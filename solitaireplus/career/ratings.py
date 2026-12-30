@@ -65,6 +65,10 @@ def make_player_rating_bundle(legacy_rating=1000):
 
 
 def normalize_rating_bundle(bundle, legacy_rating=1000):
+    # Current saves already contain all three categories. Avoid constructing
+    # and finishing a default bundle only to overwrite every category.
+    if type(bundle) is dict and all(category in bundle for category in CATEGORY_KEYS):
+        return _finish_bundle({category: _rating(bundle[category]) for category in CATEGORY_KEYS})
     ratings = make_player_rating_bundle(legacy_rating)
     if isinstance(bundle, dict):
         for category in CATEGORY_KEYS:

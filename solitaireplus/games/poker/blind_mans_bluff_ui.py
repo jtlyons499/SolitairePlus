@@ -1,6 +1,8 @@
-from solitaireplus.ui.artwork import quality, scale_artwork
+from solitaireplus.npc.game_portraits import get_npc_portrait_surface
+from solitaireplus.npc.portrait_ui import get_npc_initials
 from solitaireplus.games.poker.bluff_presentation import draw_bluff_effects
 from types import SimpleNamespace
+from solitaireplus.games.poker.bluff_layout import opponent_centers
 
 import pygame
 
@@ -43,14 +45,9 @@ BLUFF_ACTION_RECTS = {
     ACTION_RAISE: pygame.Rect(1105, 690, 180, 44),
 }
 
-NPC_CENTERS = (
-    (310, 220),
-    (683, 190),
-    (1056, 220),
-)
+
 
 _scaled_card_cache = {}
-_portrait_cache = {}
 
 
 def _card_key(card):
@@ -81,19 +78,9 @@ def _load_card(card, card_fronts, size=CARD_SIZE):
 
 
 def _load_portrait(npc, size=(82, 82)):
-    path = npc.get("portrait") if isinstance(npc, dict) else None
-    key = (path, size, quality())
-    if key in _portrait_cache:
-        return _portrait_cache[key]
-    image = None
-    if path:
-        try:
-            image = pygame.image.load(path).convert_alpha()
-            image = scale_artwork(image, size)
-        except (pygame.error, FileNotFoundError):
-            image = None
-    _portrait_cache[key] = image
-    return image
+    if not isinstance(npc, dict):
+        return None
+    return get_npc_portrait_surface(npc, size[0])
 
 
 def _draw_card(surface, card, rect, font, card_fronts, card_back_surface, face_up=True):
@@ -213,35 +200,40 @@ def draw_blind_mans_bluff(
     opener_name = game.get_name(getattr(game, "opening_index", 0))
     opener_badge = pygame.Rect(150, 28, 256, 34)
     badge = pygame.Surface(opener_badge.size, pygame.SRCALPHA)
-    badge.fill((12, 27, 23, 205))
+    pygame.draw.rect(badge, (12, 27, 23, 205), badge.get_rect(), border_radius=10)
     surface.blit(badge, opener_badge.topleft)
     pygame.draw.rect(surface, GOLD, opener_badge, 2, border_radius=10)
     opener_text = detail_font.render(f"Opening action: {opener_name}", True, CREAM)
     surface.blit(opener_text, opener_text.get_rect(center=opener_badge.center))
 
-    for npc_index, npc in enumerate(game.npcs):
-        if npc_index >= len(NPC_CENTERS):
-            break
+    for npc_index, (npc, (cx, cy)) in enumerate(zip(game.npcs, opponent_centers(len(game.npcs)))):
         table_index = npc_index + 1
-        cx, cy = NPC_CENTERS[npc_index]
-        portrait_rect = pygame.Rect(cx - 41, cy - 15, 82, 82)
+        seat_panel = pygame.Rect(cx - 108, 106, 216, 238)
+        pygame.draw.rect(surface, (19, 49, 39), seat_panel, border_radius=14)
+        active = not game.hand_complete and getattr(game, "current_actor", None) == table_index
+        pygame.draw.rect(surface, GOLD if active else (85, 124, 105), seat_panel, 2, border_radius=14)
+        portrait_rect = pygame.Rect(cx + 38, cy - 40, 56, 56)
         portrait = _load_portrait(npc, portrait_rect.size)
         if portrait is not None:
             surface.blit(portrait, portrait_rect)
         else:
             pygame.draw.rect(surface, (60, 69, 68), portrait_rect, border_radius=12)
+            initials = detail_font.render(get_npc_initials(npc), True, WHITE)
+            surface.blit(initials, initials.get_rect(center=portrait_rect.center))
         pygame.draw.rect(surface, GOLD, portrait_rect, 2, border_radius=12)
 
-        card_rect = pygame.Rect(cx - 42, cy - 130, *CARD_SIZE)
+        card_rect = pygame.Rect(cx - 42, cy - 72, 72, 100)
         card = game.cards[table_index] if table_index < len(game.cards) else None
         _draw_card(surface, card, card_rect, detail_font, card_fronts, card_back_surface, face_up=True)
 
         name = format_poker_display_name(npc.get("name", "Opponent"))
-        name_surface = label_font.render(name, True, WHITE)
-        surface.blit(name_surface, name_surface.get_rect(center=(cx, cy + 82)))
+        name_surface = detail_font.render(name, True, WHITE)
+        if name_surface.get_width() > 200:
+            name_surface = pygame.transform.smoothscale(name_surface, (200, max(1, round(name_surface.get_height()*200/name_surface.get_width()))))
+        surface.blit(name_surface, name_surface.get_rect(center=(cx, cy + 48)))
         stack = game.npc_stacks[npc_index] if npc_index < len(game.npc_stacks) else 0
         stack_surface = detail_font.render(f"${stack:,}", True, CREAM)
-        surface.blit(stack_surface, stack_surface.get_rect(center=(cx, cy + 108)))
+        surface.blit(stack_surface, stack_surface.get_rect(center=(cx, cy + 72)))
 
         if table_index < len(game.folded) and game.folded[table_index]:
             shade = pygame.Surface(card_rect.size, pygame.SRCALPHA)
@@ -256,14 +248,14 @@ def draw_blind_mans_bluff(
         chat = game.last_chat[table_index] if table_index < len(game.last_chat) else ""
         if chat and is_poker_chat_popups_enabled():
             text = detail_font.render(chat, True, GOLD)
-            if text.get_width() > 250:
-                scale = 250 / text.get_width()
-                text = pygame.transform.smoothscale(text, (250, max(1, round(text.get_height()*scale))))
-            surface.blit(text, text.get_rect(center=(cx, cy + 154)))
+            if text.get_width() > 200:
+                scale = 200 / text.get_width()
+                text = pygame.transform.smoothscale(text, (200, max(1, round(text.get_height()*scale))))
+            surface.blit(text, text.get_rect(center=(cx, cy + 140)))
 
         if table_index < len(game.last_actions) and game.last_actions[table_index]:
             action = detail_font.render(game.last_actions[table_index], True, (225, 230, 227))
-            surface.blit(action, action.get_rect(center=(cx, cy + 132)))
+            surface.blit(action, action.get_rect(center=(cx, cy + 100)))
 
     player_card_rect = pygame.Rect(641, 465, *CARD_SIZE)
     player_card = game.cards[0] if game.cards else None
@@ -288,7 +280,7 @@ def draw_blind_mans_bluff(
 
     status_rect = pygame.Rect(438, 355, 490, 105)
     status_panel = pygame.Surface(status_rect.size, pygame.SRCALPHA)
-    status_panel.fill((13, 26, 23, 218))
+    pygame.draw.rect(status_panel, (13, 26, 23, 218), status_panel.get_rect(), border_radius=12)
     surface.blit(status_panel, status_rect.topleft)
     pygame.draw.rect(surface, (137, 158, 148), status_rect, 2, border_radius=12)
 
@@ -389,8 +381,6 @@ def draw_blind_mans_bluff(
             )
 
     if game.hand_complete:
-        result = detail_font.render(game.result_text, True, WHITE)
-        surface.blit(result, result.get_rect(center=(683, 666)))
         _draw_button(surface, BLUFF_NEXT_RECT, "NEXT HAND", mouse_pos, label_font, enabled=game.can_start_next_hand())
         _draw_button(surface, BLUFF_RETURN_RECT, "CASH OUT", mouse_pos, label_font, accent=True)
     else:
@@ -401,7 +391,9 @@ def draw_blind_mans_bluff(
         True,
         (216, 222, 219),
     )
-    surface.blit(session, (156, 702))
+    surface.blit(session, (24, 606))
+    stack = label_font.render(f"Your stack: ${game.player_stack:,}", True, CREAM)
+    surface.blit(stack, stack.get_rect(center=(683, 654)))
 
 
 # === POKER CAREER POLISH BATCH: Blind Man's Bluff Quick Chat / status ===
@@ -421,7 +413,7 @@ def draw_blind_mans_bluff(*args, **kwargs):
         _bluff_variant_qc.draw_status_ribbon(surface, game, pygame.Rect(515, 68, 336, 34))
         _bluff_variant_qc.draw(
             surface, mouse_pos, game, _BLUFF_CHAT_ANCHOR, post_message=None, five_o=True,
-            history_rect=pygame.Rect(24, 675, 300, 54),
+            history_rect=pygame.Rect(24, 635, 520, 104),
         )
     return result
 

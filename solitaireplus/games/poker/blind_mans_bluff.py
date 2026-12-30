@@ -73,7 +73,7 @@ class BlindMansBluffGame:
         self.pending_npc_at = 0.0
 
     def start_session(self, npcs, starting_stack):
-        self.npcs = list(npcs or [])[:3]
+        self.npcs = list(npcs or [])[:5]
         # Grudges, quick chat, player tendencies and table reads start fresh;
         # the reads bind to the career rival-learning store.
         reset_session_memory(self, self.rating_game_key)
@@ -337,9 +337,51 @@ class BlindMansBluffGame:
         ))
         return context
 
+    def _refine_forehead_decision(self, seat, context, decision):
+        # Only public opponent cards and betting information are used here.
+        # The shared AI still supplies personality, chat and rival influences.
+        action = decision["action"]
+        if action not in ("call", "bet", "raise"):
+            return decision
+        opponents = [i for i in self.get_active_indexes() if i != seat]
+        if not opponents:
+            return decision
+        highest = max(RANK_VALUES[self.cards[i]["rank"]] for i in opponents)
+        leaders = [i for i in opponents if RANK_VALUES[self.cards[i]["rank"]] == highest]
+        equity = context["hand_strength"]
+        due = min(context["stack"], context["amount_to_call"])
+        odds = due / max(1, context["pot"] + due)
+        bluff_rate = max(0.0, min(0.42, decision["profile"].get("bluff_chance", 0.07)))
+        skill = max(0.0, min(1.0, context.get("skill_factor", 0.55)))
+        # A cheap call can be rational even against an ace. Expensive calls
+        # cannot themselves induce a fold; allow occasional personality errors.
+        mistake = min(0.35, 0.04 + 0.45 * bluff_rate + 0.12 * (1 - skill))
+        fallback = "check" if not due else "call"
+        if due and odds > equity + 0.025:
+            fallback = "fold" if self.rng.random() >= mistake else "call"
+        if action == "call":
+            chosen = fallback
+        elif equity < 0.12:
+            # Low-equity aggression is a bluff, not a value wager. Multiple
+            # leaders, extra opponents and a leader who raised reduce its appeal.
+            chance = bluff_rate * 1.5 / max(1, len(opponents))
+            if context.get("last_raiser") in leaders:
+                chance *= 0.25
+            if any(self._stack_for(i) == 0 for i in leaders):
+                chance = 0.0
+            if context["can_raise"] and chance > 0 and self.rng.random() < chance:
+                return dict(decision, bluff=True, forehead_reason="pressure")
+            chosen = fallback
+        else:
+            return decision
+        if chosen == action:
+            return decision
+        return dict(decision, action=chosen, bluff=False, forehead_reason="showdown_odds")
+
     def _npc_take_turn(self, seat):
         context = self._npc_context(seat)
         decision = decide_poker_action(get_poker_personality(self.get_npc(seat)), context, self.rng)
+        decision = self._refine_forehead_decision(seat, context, decision)
         self.npc_ai_last_decisions[seat - 1] = decision
         action = decision["action"]
         amount = None

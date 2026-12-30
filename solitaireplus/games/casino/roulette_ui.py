@@ -438,6 +438,12 @@ def draw_bet_chip(
         )
     )
 
+    if chip_surface.get_width() > 22:
+        ratio = 22 / chip_surface.get_width()
+        chip_surface = pygame.transform.smoothscale(
+            chip_surface, (22, max(1, round(chip_surface.get_height() * ratio)))
+        )
+
     chip_rect = (
         chip_surface.get_rect(
             center=chip_center
@@ -912,6 +918,10 @@ def draw_roulette(
         )
 
         border_width = 2
+        border_color = WHITE
+        if not roulette_game.spinning and mouse_pos is not None and rect.collidepoint(mouse_pos):
+            border_width = 3
+            border_color = (180, 220, 255)
 
         if (
                 roulette_game.get_bet_amount(
@@ -920,10 +930,11 @@ def draw_roulette(
                 ) > 0
         ):
             border_width = 5
+            border_color = (235, 190, 70)
 
         pygame.draw.rect(
             game_surface,
-            WHITE,
+            border_color,
             rect,
             border_width
         )

@@ -2,7 +2,7 @@
 from solitaireplus.career.events.autographs import AUTOGRAPH_CANVAS_RECT
 from solitaireplus.career.events.autographs import AUTOGRAPH_CLEAR_RECT
 from solitaireplus.career.events.autographs import AUTOGRAPH_SUBMIT_RECT
-from solitaireplus.career.events.autographs import AutographEvent
+from solitaireplus.career.events.autographs import AutographEvent, MESSAGE_RECTS
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from solitaireplus.app.settings import DEFAULT_DIFFICULTY
 from solitaireplus.games.solitaire.head_to_head import HeadToHeadRace
@@ -167,21 +167,20 @@ def handle_sign_autograph_submit():
     if score is None:
         return False
 
-    proposed_change = fan_change_from_autograph_accuracy(
-        score,
-        current_fans=state.career_fans,
-        current_rating=state.career_rating,
-    )
-    actual_change = career_rewards.award_career_fans(
-        proposed_change,
-        "Autograph signing",
-    )
-    state.career_autograph_last_change = actual_change
-    state.career_autograph_fan_change += actual_change
-
     if career_autograph_event.complete:
         state.career_event_has_activity = True
         average = career_autograph_event.average_accuracy()
+        proposed_change = fan_change_from_autograph_accuracy(
+            average,
+            current_fans=state.career_fans,
+            current_rating=state.career_rating,
+        )
+        actual_change = career_rewards.award_career_fans(
+            proposed_change,
+            "Autograph signing",
+        )
+        state.career_autograph_last_change = actual_change
+        state.career_autograph_fan_change += actual_change
         signed = (
             f"+{state.career_autograph_fan_change:,}"
             if state.career_autograph_fan_change >= 0
@@ -189,7 +188,9 @@ def handle_sign_autograph_submit():
         )
         state.career_event_summary_title = "SIGNING COMPLETE"
         state.career_event_summary_lines = [
-            f"Average tracing accuracy: {average:.0f}%",
+            f"Autographs completed: {len(career_autograph_event.scores)}",
+            f"Average fan satisfaction: {average:.0f}%",
+            career_autograph_event.feedback,
             f"Fan change: {signed}",
             f"Total Fans: {state.career_fans:,}",
         ]
@@ -262,135 +263,43 @@ def draw_head_to_head_event():
 
 def draw_sign_autographs_event():
     panels.draw_submenu_background(overlay_alpha=145)
-
-    outer = pygame.Rect(238, 82, 890, 610)
-    outer_surface = pygame.Surface(outer.size, pygame.SRCALPHA)
-    outer_surface.fill((20, 24, 28, 242))
-    window.game_surface.blit(outer_surface, outer.topleft)
-    pygame.draw.rect(
-        window.game_surface,
-        (220, 220, 220),
-        outer,
-        3,
-        border_radius=12,
-    )
-
-    title = fonts.options_title_font.render(
-        "SIGN AUTOGRAPHS",
-        True,
-        (255, 255, 255),
-    )
-    window.game_surface.blit(
-        title,
-        title.get_rect(center=(BASE_WIDTH // 2, 118)),
-    )
-
-    template = career_autograph_event.current_template
-    template_name = template.get("name", "Autograph") if template else "Autograph"
-    progress = fonts.option_label_font.render(
-        f"Trace: {template_name}",
-        True,
-        (245, 226, 160),
-    )
-    window.game_surface.blit(
-        progress,
-        progress.get_rect(center=(BASE_WIDTH // 2, 158)),
-    )
-
-    canvas = AUTOGRAPH_CANVAS_RECT
-    pygame.draw.rect(
-        window.game_surface,
-        (244, 241, 230),
-        canvas,
-        border_radius=12,
-    )
-    pygame.draw.rect(
-        window.game_surface,
-        (65, 65, 68),
-        canvas,
-        3,
-        border_radius=12,
-    )
-
-    instruction = fonts.difficulty_detail_font.render(
-        "Hold the left mouse button and trace the guide.",
-        True,
-        (65, 65, 68),
-    )
-    window.game_surface.blit(
-        instruction,
-        instruction.get_rect(center=(canvas.centerx, canvas.y + 26)),
-    )
-
-    target_points = career_autograph_event.get_target_points()
-    if len(target_points) >= 2:
-        pygame.draw.lines(
-            window.game_surface,
-            (213, 186, 115),
-            False,
-            target_points,
-            10,
-        )
-        pygame.draw.lines(
-            window.game_surface,
-            (252, 243, 205),
-            False,
-            target_points,
-            4,
-        )
-
-    trace = career_autograph_event.trace_points
-    if len(trace) >= 2:
-        pygame.draw.lines(
-            window.game_surface,
-            (45, 100, 180),
-            False,
-            trace,
-            5,
-        )
-
-    accuracy = career_autograph_event.current_accuracy()
-    accuracy_surface = fonts.difficulty_detail_font.render(
-        f"Current accuracy: {accuracy:.0f}%",
-        True,
-        (45, 70, 105),
-    )
-    window.game_surface.blit(
-        accuracy_surface,
-        accuracy_surface.get_rect(
-            bottomright=(canvas.right - 18, canvas.bottom - 14)
-        ),
-    )
-
-    buttons.draw_button(
-        AUTOGRAPH_CLEAR_RECT,
-        "Clear",
-        font=fonts.option_label_font,
-    )
-    buttons.draw_button(
-        AUTOGRAPH_SUBMIT_RECT,
-        "Sign It!",
-        font=fonts.option_label_font,
-    )
-
-    feedback = career_autograph_event.feedback
-    if state.career_autograph_last_change:
-        signed = (
-            f"+{state.career_autograph_last_change:,}"
-            if state.career_autograph_last_change > 0
-            else f"{state.career_autograph_last_change:,}"
-        )
-        feedback = f"{feedback}   Fans: {signed}"
-
-    feedback_surface = fonts.difficulty_detail_font.render(
-        feedback,
-        True,
-        (215, 220, 224),
-    )
-    window.game_surface.blit(
-        feedback_surface,
-        feedback_surface.get_rect(center=(BASE_WIDTH // 2, 664)),
-    )
+    surface = window.game_surface
+    outer = pygame.Rect(238, 65, 890, 635)
+    pygame.draw.rect(surface, (20,24,28), outer, border_radius=12)
+    pygame.draw.rect(surface, (220,220,220), outer, 3, border_radius=12)
+    event = career_autograph_event
+    fan = event.current_template
+    if fan is None:
+        return
+    def centered(text, y, font, color=(255,255,255)):
+        image = font.render(text, True, color)
+        surface.blit(image, image.get_rect(center=(BASE_WIDTH//2,y)))
+    centered("SIGN AUTOGRAPHS", 96, fonts.options_title_font)
+    centered(f"Fan {event.index+1}/{len(event.templates)}: {fan.get('name','Fan')}", 133, fonts.option_label_font, (245,226,160))
+    ui_text.draw_wrapped_text(str(fan.get("request", "")), fonts.difficulty_detail_font, (225,225,225), pygame.Rect(333,151,700,45), line_spacing=2)
+    centered("Leave a message with your autograph", 208, fonts.option_label_font)
+    for i, rect in enumerate(MESSAGE_RECTS):
+        pygame.draw.rect(surface, (48,91,75), rect, border_radius=5)
+        if event.selected == i:
+            pygame.draw.rect(surface, (255,215,45), rect, 3, border_radius=5)
+        previous_clip = surface.get_clip()
+        surface.set_clip(rect.inflate(-12,-6))
+        ui_text.draw_wrapped_text(fan["messages"][i]["text"], fonts.difficulty_detail_font, (255,255,255), rect.inflate(-20,-6), line_spacing=1)
+        surface.set_clip(previous_clip)
+    centered("Leave your signature", 427, fonts.option_label_font)
+    pygame.draw.rect(surface, (244,241,230), AUTOGRAPH_CANVAS_RECT, border_radius=5)
+    pygame.draw.rect(surface, (65,65,68), AUTOGRAPH_CANVAS_RECT, 2, border_radius=5)
+    previous_clip = surface.get_clip()
+    surface.set_clip(AUTOGRAPH_CANVAS_RECT.inflate(-6,-6))
+    for stroke in event.strokes:
+        if len(stroke) >= 2:
+            pygame.draw.lines(surface, (35,65,125), False, stroke, 4)
+        elif stroke:
+            pygame.draw.circle(surface, (35,65,125), stroke[0], 2)
+    surface.set_clip(previous_clip)
+    buttons.draw_button(AUTOGRAPH_CLEAR_RECT, "Clear", font=fonts.option_label_font)
+    buttons.draw_button(AUTOGRAPH_SUBMIT_RECT, "Finish Session" if event.index+1 == len(event.templates) else "Submit Autograph", font=fonts.option_label_font)
+    ui_text.draw_wrapped_text(event.feedback, fonts.difficulty_detail_font, (215,220,224), pygame.Rect(280,645,806,45), line_spacing=2)
 
 def draw_career_event():
     event_id = (
@@ -418,7 +327,7 @@ def draw_career_event():
 
     panel = pygame.Rect(235, 105, 896, 545)
     panel_surface = pygame.Surface(panel.size, pygame.SRCALPHA)
-    panel_surface.fill((18, 23, 28, 242))
+    pygame.draw.rect(panel_surface, (18, 23, 28, 242), panel_surface.get_rect(), border_radius=12)
     window.game_surface.blit(panel_surface, panel.topleft)
     pygame.draw.rect(window.game_surface, (220, 220, 220), panel, 3, border_radius=12)
 
@@ -515,12 +424,11 @@ def handle_event(event):
 
             elif AUTOGRAPH_SUBMIT_RECT.collidepoint(state.game_mouse_pos):
                 sounds.audio.play_sound("button_click")
-                if len(career_autograph_event.trace_points) >= 2:
-                    handle_sign_autograph_submit()
-                else:
-                    career_autograph_event.feedback = (
-                        "Trace the autograph before signing it."
-                    )
+                handle_sign_autograph_submit()
+
+            elif any(rect.collidepoint(state.game_mouse_pos) for rect in MESSAGE_RECTS):
+                sounds.audio.play_sound("button_click")
+                career_autograph_event.choose_message(next(i for i, rect in enumerate(MESSAGE_RECTS) if rect.collidepoint(state.game_mouse_pos)))
 
             else:
                 if career_autograph_event.begin_trace(state.game_mouse_pos):

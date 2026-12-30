@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 import pygame
 from solitaireplus.app import state, state_names
@@ -6,10 +7,16 @@ from solitaireplus.app.lazy import lazy
 from solitaireplus.career import sponsors, fans, career_saving, web_pages
 window = lazy("solitaireplus.app.window")
 _tab = 0
+_sub = "overview"
+_disclaimer = False
+_disclaimer_seen = False
 _page = 0
 _duration = 1
 _actions = []
 _notice = ""
+_sponsor_profile = None
+_sponsor_scroll = 0
+_sponsor_max = 0
 _star_sort = "fans"
 _star_query = ""
 _star_focus = False
@@ -22,6 +29,11 @@ _search_rect = pygame.Rect(570, 211, 540, 32)
 def enter():
     global _tab, _page, _duration, _notice, _star_sort, _star_query
     global _resume_star, _star_focus, _press_scroll, _home_scroll, _home_max
+    global _sub, _disclaimer, _sponsor_profile, _sponsor_scroll
+    _sponsor_profile = None
+    _sponsor_scroll = 0
+    _sub = "overview"
+    _disclaimer = False
     _home_scroll = _home_max = 0
     _press_scroll = 0
     _star_focus = False
@@ -37,7 +49,7 @@ def resume_star():
     _resume_star = True
 
 def draw():
-    global _actions, _home_scroll, _home_max
+    global _actions, _home_scroll, _home_max, _sponsor_max, _sponsor_scroll
     _actions = []
     surface = window.game_surface
     surface.fill((225,232,240))
@@ -68,26 +80,45 @@ def draw():
     trait=fans.get_player_public_appeal_trait(state.career_fan_trend,current_day=state.career_day)
     rows=sponsors.ledger(state)
     active=[r for r in rows if r["status"]=="active"]
-    text("Narci PR",80,78,make_ui_font("clean",42,True))
+    text("PublicRelations.ug",80,78,make_ui_font("clean",42,True))
     text(f"Public Appeal: {trait.replace('_',' ').title()}    Fans: {state.career_fans:,}    Fan gains: {dict(camera_shy='-15%',reserved='-5%',steady='0%',charming='+10%',magnetic='+20%')[trait]}    Monthly income: ${sum(r['pay'] for r in active):,}",80,125)
     from solitaireplus.career import tabloid
-    for i,label in enumerate(("Home","Contracts","Star Tracker","The Scandal Scribe")):
-        if i==3 and tabloid.unread(state):
-            glow=pygame.Rect(80+i*300,165,285,38)
-            for spread,color in ((12,(220,205,150)),(8,(235,196,90)),(4,(255,215,70))):
-                pygame.draw.rect(surface,color,glow.inflate(spread,spread),border_radius=5)
-            label += " *"
-        button(label,80+i*300,165,285,38,("tab",i),i!=_tab)
-    if _tab==0:
-        try: content=json.loads((Path(__file__).resolve().parents[2]/"data/public_relations.json").read_text(encoding="utf-8-sig"))
+    def navigation_tab(label, x, y, w, h, action, selected, unread=False):
+        rect = pygame.Rect(x, y, w, h)
+        fill = (48, 91, 75)
+        ink = (255, 255, 255)
+        if unread:
+            pulse = (1 + math.sin(pygame.time.get_ticks() * math.tau / 1800)) / 2
+            strength = 0.35 + 0.65 * pulse
+            fill = tuple(round(a + (b - a) * strength) for a, b in zip(fill, (255, 215, 45)))
+            ink = (25, 35, 48)
+        pygame.draw.rect(surface, fill, rect)
+        if selected:
+            pygame.draw.rect(surface, (255, 215, 45), rect, 3)
+        rendered = small.render(label, True, ink)
+        surface.blit(rendered, rendered.get_rect(center=rect.center))
+        if not selected:
+            _actions.append((rect, action))
+    has_unread = tabloid.unread(state)
+    for i, label in enumerate(("Narci PR", "The Scandal Scribe", "Star Tracker")):
+        target = (0, 3, 2)[i]
+        selected = target == _tab or (target == 0 and _tab == 1)
+        navigation_tab(label, 80 + i * 400, 165, 385, 38, ("tab", target), selected, target == 3 and has_unread)
+    if _tab in (0, 1, 3):
+        choices = (("Overview", "overview"), ("Employees", "employees"), ("Contracts", "contracts")) if _tab in (0, 1) else (("Articles / Archive", "articles"), ("Employees", "employees"), ("Disclaimer", "disclaimer"))
+        for i, (label, key) in enumerate(choices):
+            navigation_tab(label, 80 + i * 245, 211, 235, 30, ("sub", key), key == _sub)
+    if _tab==0 or (_tab==3 and _sub=="employees"):
+        filename="public_relations.json" if _tab==0 else "scandal_scribe.json"
+        try: content=json.loads((Path(__file__).resolve().parents[2]/"data"/filename).read_text(encoding="utf-8-sig"))
         except (OSError,ValueError): content={}
-        panel=pygame.Rect(80,215,1190,445)
+        panel=pygame.Rect(80,250,1190,410)
         def paragraphs(value):
             values=value if isinstance(value,list) else [value]
             return "\n\n".join(str(v) for v in values if isinstance(v,str)).split("\n")
         from solitaireplus.npc.game_portraits import get_npc_portrait_surface
         def layout(offset, render):
-            y=225-offset
+            y=260-offset
             def lines(value, f, width):
                 result=[]
                 for paragraph in paragraphs(value):
@@ -111,11 +142,14 @@ def draw():
                         surface.blit(image,(x-image.get_width()//2 if center else x,y))
                     y+=f.get_linesize()+4
                 return y
-            intro=lines(content.get("company_intro",[]),heading,1100)
-            banner_h=height(intro,heading)+40
-            if render: pygame.draw.rect(surface,(41,78,67),pygame.Rect(90,y,1150,banner_h),border_radius=8)
-            block(intro,665,y+20,heading,(255,255,255),True)
-            y+=banner_h+20
+            if _sub=="overview":
+                intro=lines(content.get("company_intro",[]),heading,1100)
+            else: intro=[]
+            if _sub=="overview":
+                banner_h=height(intro,heading)+40
+                if render: pygame.draw.rect(surface,(41,78,67),pygame.Rect(90,y,1150,banner_h),border_radius=8)
+                block(intro,665,y+20,heading,(255,255,255),True)
+                return y+banner_h+20
             if render: text("Meet Our Team",105,y,heading)
             y+=heading.get_linesize()+14
             for employee in content.get("employees",[]):
@@ -128,7 +162,7 @@ def draw():
                     pygame.draw.rect(surface,(250,252,253),rect,border_radius=6)
                     portrait_rect=pygame.Rect(105,y+12,96,96)
                     pygame.draw.rect(surface,(215,225,224),portrait_rect,border_radius=4)
-                    npc={"id":"narci_pr:"+str(employee.get("id",name)),"name":name,"age":employee.get("age",35)}
+                    npc={"id":("narci_pr:" if _tab==0 else "scandal_scribe:")+str(employee.get("id",name)),"name":name,"age":employee.get("age",35)}
                     if isinstance(employee.get("avatar"),dict): npc["avatar"]=employee["avatar"]
                     portrait=get_npc_portrait_surface(npc,96)
                     if portrait is not None: surface.blit(portrait,portrait_rect.topleft)
@@ -149,21 +183,28 @@ def draw():
         if _home_max:
             button("Scroll up",900,675,150,30,("home_scroll",-100),_home_scroll>0)
             button("Scroll down",1060,675,180,30,("home_scroll",100),_home_scroll<_home_max)
-            track=pygame.Rect(1255,220,8,435)
+            track=pygame.Rect(1255,255,8,400)
             pygame.draw.rect(surface,(180,190,200),track)
             thumb=max(24,int(track.height*panel.height/(panel.height+_home_max)))
             pygame.draw.rect(surface,(48,91,75),pygame.Rect(track.x,track.y+int((track.height-thumb)*_home_scroll/_home_max),track.width,thumb))
     elif _tab==1:
-        text(f"Active contracts: {len(active)}/{sponsors.MAX_ACTIVE}",80,220)
+        text(f"Active contracts: {len(active)}/{sponsors.MAX_ACTIVE}",80,250)
         for i,r in enumerate(active):
-            text(f"{r['name']} | ${r['pay']:,}/mo | {max(0,r['end']-sponsors.month(state))} months remaining | Paid ${r.get('total_paid',0):,}",80,250+i*30,small)
-        text("Available contracts",80,320)
-        for i,d in enumerate(sponsors.DURATIONS): button(f"{d} month(s)",560+i*130,310,120,30,("duration",d),d!=_duration)
-        text(f"Selected: {_duration} month(s)",960,320,small)
+            y = 280+i*25
+            text(f"{r['name']} | ${r['pay']:,}/mo | {max(0,r['end']-sponsors.month(state))} months remaining | Paid ${r.get('total_paid',0):,}",80,y,small)
+            _actions.append((pygame.Rect(80,y,small.size(r['name'])[0],25),("sponsor_profile",r['sponsor'])))
+            pygame.draw.line(surface,(48,91,75),(80,y+small.get_height()),(80+small.size(r['name'])[0],y+small.get_height()))
+        text("Available contracts",80,335)
+        for i,d in enumerate(sponsors.DURATIONS): navigation_tab(f"{d} month(s)",560+i*130,325,120,30,("duration",d),d==_duration)
+        text(f"Selected: {_duration} month(s)",960,335,small)
         offers=sponsors.offers(state)
         for i,r in enumerate(offers[_page*4:_page*4+4]):
-            y=355+i*65
-            text(r['name']+(' [Controversial]' if r['controversial'] else ''),80,y)
+            y=370+i*60
+            label = r['name']+(' [Controversial]' if r['controversial'] else '')
+            text(label,80,y)
+            name_width = min(980,font.size(r['name'])[0])
+            pygame.draw.line(surface,(48,91,75),(80,y+font.get_height()),(80+name_width,y+font.get_height()))
+            _actions.append((pygame.Rect(80,y,name_width,25),("sponsor_profile",r['id'])))
             terms=r['terms']; t=terms.get(trait)
             req=f"{t['fans']:,} fans required" if t else f"Charming: {terms['charming']['fans']:,} / Magnetic: {terms['magnetic']['fans']:,} fans"
             text(req+ (f" | ${r['pay']:,}/mo" if t else ""),80,y+25,small)
@@ -208,19 +249,19 @@ def draw():
     else:
         from solitaireplus.career import tabloid
         articles=tabloid.archive(state)
-        text("The Scandal Scribe | Archive",80,220)
+        text("The Scandal Scribe | Archive",80,250)
         if not articles:
-            text("No issues published yet.",80,265)
+            text("No issues published yet.",80,285)
         else:
             article=articles[min(_page,len(articles)-1)]
             tabloid.resolve_article(state, article)
-            article["read"]=True
-            text(f"{article['date']} | {'Latest issue' if _page==0 else 'Archive'}",80,255,small)
-            panel=pygame.Rect(80,285,1190,325)
+            if not _disclaimer: article["read"]=True
+            text(f"{article['date']} | {'Latest issue' if _page==0 else 'Archive'}",80,280,small)
+            panel=pygame.Rect(80,310,1190,300)
             pygame.draw.rect(surface,(250,250,250),panel)
             previous_clip=surface.get_clip()
             surface.set_clip(panel)
-            y=wrapped(article["headline"],95,295-_press_scroll*23,1150,heading)+12
+            y=wrapped(article["headline"],95,320-_press_scroll*23,1150,heading)+12
             if article.get("author"): y=wrapped(article["author"],95,y,1150)+8
             for paragraph in article["body"].split("\n"):
                 y=wrapped(paragraph,95,y,1150) if paragraph else y+12
@@ -232,9 +273,84 @@ def draw():
             button("Scroll down",1060,625,180,32,("press_scroll",5),y>610)
     text(_notice,80,675,small)
     button("Back to Career",533,715,300,45,("back",None))
+    if _sponsor_profile is not None:
+        _actions.clear()
+        shade=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
+        shade.fill((0,0,0,150)); surface.blit(shade,(0,0))
+        pygame.draw.rect(surface,(250,252,253),pygame.Rect(230,150,890,530),border_radius=10)
+        row=next((r for r in sponsors.catalog() if r['id']==_sponsor_profile),None)
+        text("Sponsor profile",260,170,heading)
+        panel=pygame.Rect(260,225,830,375)
+        entries=[]
+        if row is None:
+            entries.append(("Sponsor details unavailable.",body))
+        else:
+            entries.extend([(row['name'],name_font),(f"Tier {row['tier']}",font)])
+            for appeal in ("charming","magnetic"):
+                term=row['terms'][appeal]
+                entries.append((f"{appeal.title()}: {term['fans']:,} fans | ${term['pay']:,}/month",small))
+            if row.get('controversial'):
+                entries.append(("Controversial sponsor: may cause fan loss.",small))
+            description=row.get('description','')
+            entries.append(("",body))
+            for paragraph in (description if isinstance(description,list) else str(description).splitlines()):
+                entries.append((str(paragraph),body))
+        lines=[]
+        for value,f in entries:
+            line=""
+            for word in value.split():
+                trial=(line+" "+word).strip()
+                if line and f.size(trial)[0]>panel.width-20:
+                    lines.append((line,f)); line=word
+                else: line=trial
+                while line and f.size(line)[0]>panel.width-20:
+                    cut=1
+                    while cut<len(line) and f.size(line[:cut+1])[0]<=panel.width-20: cut+=1
+                    lines.append((line[:cut],f)); line=line[cut:]
+            lines.append((line,f))
+        _sponsor_max=max(0,sum(f.get_linesize()+6 for _,f in lines)-panel.height)
+        _sponsor_scroll=max(0,min(_sponsor_scroll,_sponsor_max))
+        clip=surface.get_clip(); surface.set_clip(panel.clip(clip))
+        try:
+            y=panel.y-_sponsor_scroll
+            for line,f in lines:
+                if line: text(line,panel.x,y,f)
+                y+=f.get_linesize()+6
+        finally: surface.set_clip(clip)
+        button("Scroll up",260,620,145,35,("sponsor_scroll",-90),_sponsor_scroll>0)
+        button("Scroll down",415,620,155,35,("sponsor_scroll",90),_sponsor_scroll<_sponsor_max)
+        button("Close",900,620,190,35,("sponsor_close",None))
+    if _disclaimer:
+        _actions.clear()
+        shade=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
+        shade.fill((0,0,0,150)); surface.blit(shade,(0,0))
+        pygame.draw.rect(surface,(250,252,253),pygame.Rect(280,220,790,320),border_radius=10)
+        text("SCANDAL SCRIBE ARTICLE DISCLAIMER",310,245,heading)
+        wrapped("Any names that appear in articles are pulled randomly from the game's database of NPCs, and in no way reflect intentional trash talking or slandering of real people.",310,305,730)
+        button("Continue",555,475,240,40,("dismiss",None))
 
 def handle_event(event):
     global _tab,_page,_duration,_notice,_star_sort,_star_query,_star_focus,_press_scroll,_home_scroll
+    global _sub,_disclaimer,_disclaimer_seen,_sponsor_profile,_sponsor_scroll
+    if _sponsor_profile is not None:
+        if event.type==pygame.KEYDOWN and event.key in (pygame.K_ESCAPE,pygame.K_RETURN):
+            _sponsor_profile=None; _actions.clear()
+        elif event.type==pygame.MOUSEWHEEL:
+            _sponsor_scroll=max(0,min(_sponsor_max,_sponsor_scroll-event.y*69))
+        elif event.type==pygame.MOUSEBUTTONDOWN:
+            if event.button in (4,5):
+                _sponsor_scroll=max(0,min(_sponsor_max,_sponsor_scroll+(69 if event.button==5 else -69)))
+            elif event.button==1 and state.game_mouse_pos is not None:
+                for rect,(action,value) in _actions:
+                    if not rect.collidepoint(state.game_mouse_pos): continue
+                    if action=="sponsor_close": _sponsor_profile=None; _actions.clear()
+                    elif action=="sponsor_scroll": _sponsor_scroll=max(0,min(_sponsor_max,_sponsor_scroll+value))
+                    break
+        return
+    if _disclaimer and event.type==pygame.KEYDOWN:
+        if event.key in (pygame.K_ESCAPE,pygame.K_RETURN):
+            _disclaimer=False; _disclaimer_seen=True
+        return
     if event.type==pygame.KEYDOWN and event.key==pygame.K_ESCAPE:
         if _star_focus:
             _star_focus=False; return
@@ -246,9 +362,9 @@ def handle_event(event):
         elif getattr(event,"unicode", "").isprintable() and len(_star_query)<60:
             _star_query+=event.unicode; _page=0
         return
-    if _tab==0 and event.type==pygame.MOUSEWHEEL:
+    if (_tab==0 or (_tab==3 and _sub=="employees")) and not _disclaimer and event.type==pygame.MOUSEWHEEL:
         _home_scroll=max(0,min(_home_max,_home_scroll-event.y*69)); return
-    if _tab==0 and event.type==pygame.MOUSEBUTTONDOWN and event.button in (4,5):
+    if (_tab==0 or (_tab==3 and _sub=="employees")) and not _disclaimer and event.type==pygame.MOUSEBUTTONDOWN and event.button in (4,5):
         _home_scroll=max(0,min(_home_max,_home_scroll+(69 if event.button==5 else -69))); return
     if event.type!=pygame.MOUSEBUTTONDOWN or event.button!=1 or state.game_mouse_pos is None: return
     _star_focus=False
@@ -256,7 +372,16 @@ def handle_event(event):
         if not rect.collidepoint(state.game_mouse_pos): continue
         if action=="focus": _star_focus=True
         elif action=="back": state.current_state=state_names.STATE_CAREER_HUB
-        elif action=="tab": _tab=value; _page=0; _notice=""; _press_scroll=0
+        elif action=="dismiss": _disclaimer=False; _disclaimer_seen=True
+        elif action=="tab":
+            _tab=value; _page=0; _notice=""; _press_scroll=0; _home_scroll=0
+            _sub="articles" if value==3 else "overview"
+            if value==3 and not _disclaimer_seen: _disclaimer=True
+        elif action=="sub":
+            if value=="disclaimer": _disclaimer=True
+            else:
+                _sub=value; _page=0; _press_scroll=0; _home_scroll=0; _notice=""
+                if _tab in (0,1): _tab=1 if value=="contracts" else 0
         elif action=="page": _page+=value; _press_scroll=0
         elif action=="home_scroll": _home_scroll=max(0,min(_home_max,_home_scroll+value))
         elif action=="press_scroll": _press_scroll=max(0,_press_scroll+value)
@@ -267,6 +392,8 @@ def handle_event(event):
             leaderboard_bio_screen.return_to_pr=True
             state.selected_leaderboard_entry=value
             state.current_state=state_names.STATE_CAREER_LEADERBOARD_BIO
+        elif action=="sponsor_profile":
+            _sponsor_profile=value; _sponsor_scroll=0; _actions.clear()
         elif action=="duration": _duration=value
         elif action=="sign":
             row=sponsors.sign(state,value,_duration)

@@ -121,7 +121,7 @@ def draw_head_to_head_selection(
 
     player_panel = pygame.Rect(468, 145, 430, 52)
     panel = pygame.Surface(player_panel.size, pygame.SRCALPHA)
-    panel.fill((10, 18, 18, 190))
+    pygame.draw.rect(panel, (10, 18, 18, 190), panel.get_rect(), border_radius=8)
     surface.blit(panel, player_panel.topleft)
     pygame.draw.rect(surface, (180, 159, 91), player_panel, 2, border_radius=8)
     if player_avatar is not None:
@@ -153,7 +153,7 @@ def draw_head_to_head_selection(
         if hovered:
             fill = (29, 53, 48, 236)
         card_surface = pygame.Surface(rect.size, pygame.SRCALPHA)
-        card_surface.fill(fill)
+        pygame.draw.rect(card_surface, fill, card_surface.get_rect(), border_radius=12)
         surface.blit(card_surface, rect.topleft)
 
         border = (243, 204, 88) if selected else (185, 195, 190)
@@ -227,7 +227,7 @@ def draw_head_to_head_selection(
         tooltip = small_font.render("Choose an opponent first.", True, (245, 245, 245))
         tooltip_rect = tooltip.get_rect(midbottom=(HEAD_TO_HEAD_START_RECT.centerx, HEAD_TO_HEAD_START_RECT.y - 8)).inflate(18, 10)
         box = pygame.Surface(tooltip_rect.size, pygame.SRCALPHA)
-        box.fill((10, 16, 15, 235))
+        pygame.draw.rect(box, (10, 16, 15, 235), box.get_rect(), border_radius=7)
         surface.blit(box, tooltip_rect.topleft)
         pygame.draw.rect(surface, (229, 198, 101), tooltip_rect, 2, border_radius=7)
         surface.blit(tooltip, tooltip.get_rect(center=tooltip_rect.center))
@@ -248,7 +248,7 @@ def draw_head_to_head_hud(
 
     panel_rect = pygame.Rect(382, 8, 350, 126)
     panel = pygame.Surface(panel_rect.size, pygame.SRCALPHA)
-    panel.fill((8, 16, 16, 212))
+    pygame.draw.rect(panel, (8, 16, 16, 212), panel.get_rect(), border_radius=10)
     surface.blit(panel, panel_rect.topleft)
     pygame.draw.rect(surface, (219, 194, 115), panel_rect, 2, border_radius=10)
 

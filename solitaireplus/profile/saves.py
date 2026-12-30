@@ -1,3 +1,4 @@
+from solitaireplus.app import performance
 from solitaireplus.career.case_opening import new_case_state, normalize_case_state
 from solitaireplus.games.arcade.support import make_default_arcade_state, normalize_arcade_state
 from solitaireplus.games.poker.learning import new_learning, normalize_learning
@@ -293,18 +294,23 @@ def save_profile(
     )
 
     path = os.path.abspath(path)
-    keep_backup(path)
+    with performance.measure('backup'):
+        keep_backup(path)
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=os.path.dirname(path), suffix=".tmp", delete=False) as file:
             temporary = file.name
             # Compact JSON preserves the schema and avoids the slow, indented
             # streaming encoder. Keep the existing atomic/recovery write path.
-            file.write(json.dumps(profile_data, separators=(",", ":")))
-            file.flush()
-            os.fsync(file.fileno())
+            with performance.measure('encode_write'):
+                file.write(json.dumps(profile_data, separators=(",", ":")))
+            with performance.measure('flush'):
+                file.flush()
+            with performance.measure('fsync'):
+                os.fsync(file.fileno())
         try:
-            replace_with_retry(temporary, path)
+            with performance.measure('replace'):
+                replace_with_retry(temporary, path)
         except PermissionError:
             # Keep the old save intact. A new filename avoids a lock on that file.
             recovery = f"{path}.recovery.{time.time_ns()}.json"
@@ -371,14 +377,15 @@ def keep_backup(path):
     base = path + ".bak"
     paths = [base, *(f"{base}.{i}.bak" for i in range(1, BACKUP_COUNT))]
     try:
-        _validated_backup(path)
+        # A recent snapshot does not need rotation. Validate files when
+        # rotation is due, rather than decoding two saves on every autosave.
         if os.path.isfile(base):
             try:
-                _validated_backup(base)
                 if 0 <= time.time() - os.path.getmtime(base) < BACKUP_INTERVAL:
                     return
-            except (OSError, ValueError):
+            except OSError:
                 pass
+        _validated_backup(path)
         for i in range(BACKUP_COUNT - 1, 0, -1):
             try:
                 _validated_backup(paths[i - 1])

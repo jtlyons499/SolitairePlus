@@ -532,7 +532,7 @@ HELP_CONTENT = {
             "",
             "Each player begins with five face-up cards in a row. On each turn, draw one card and place it on one of the five columns.",
             "",
-            "Every column must receive one card in the current layer before any column can receive another. The fourth card in each five-card hand is hidden from the opponent; the fifth is face up.",
+            "Every column must receive one card in the current layer before any column can receive another. The fourth and fifth cards in each five-card hand are hidden from the opponent.",
             "",
             "After both players have five complete poker hands, there is one betting round. Compare corresponding columns using normal poker hand rankings.",
             "",
@@ -545,7 +545,7 @@ HELP_CONTENT = {
         "lines": [
             "During construction, your newly drawn card appears in the center. Click any highlighted column that has not yet received a card in the current layer.",
             "",
-            "Your opponent places one card after each of your placements. Their fourth card in every column stays face down until showdown.",
+            "Your opponent places one card after each of your placements. Their fourth and fifth cards in every column stay face down until showdown.",
             "",
             "The project version uses one compact fixed-wager betting round: CHECK or BET when action begins, then CALL or FOLD if your opponent bets.",
             "",

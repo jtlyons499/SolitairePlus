@@ -15,8 +15,8 @@
       "two_npcs": false,
       "headline": "{npc} is absolutely STUNNED by ex-teammate's hair dye reveal!",
       "body": [
-        "{npc}'s former teammate, Uriel Blackreach, recently participated in a BOMBSHELL interview with yours truly: the Scandal Scribe. Uriel admitted to decades of card counting, armed robbery, loansharking, and loitering outside a Los Angeles mall at 2 in the afternoon. Once Uriel was done recounting the trivial stuff, he dropped the mother lode of scandal: he had been dyeing his hair green this entire time...",
-        "{npc} quickly took to social media to express their absolute disgust at their former teammate's actions. 'I just don't know how someone you trust can lie to your face like it's nothing,' the card-athlete was heard saying over text messages to their family that we obtained in a very legal fashion. 'We always called him the Green Goblin, the Green Man, Green Bean Blackreach, all that stuff. And to find out it was some sick facade? He may have dyed his hair, but I'm the one who dyed inside."
+        "{npc}'s former teammate, Marvin McCoy, recently participated in a BOMBSHELL interview with yours truly: The Scandal Scribe. Marvin admitted to decades of card counting, armed robbery, loansharking, and loitering outside a Los Angeles mall at 2 in the afternoon. Once Marvin was done recounting the trivial stuff, he dropped the mother lode of scandal: he had been dyeing his hair green this entire time...",
+        "{npc} quickly took to social media to express their absolute disgust at their former teammate's actions. 'I just don't know how someone you trust can lie to your face like it's nothing,' the card-athlete was heard saying over text messages to their family that we obtained in a very legal fashion. 'We always called him the Green Goblin, the Green Man, Green Bean McCoy, all that stuff. And to find out it was some sick facade? He may have dyed his hair, but I dyed on the inside."
       ]
     },
     {
@@ -45,13 +45,14 @@
         "{npc} must, by any rational being's observation, be operating on the flawed idea that their talent with cards in any way excuses the objectively unattractive date they brought to a gala last weekend. We made a sort of composite sketch of this entity here at the office, assembled with blurry photos we took from a great distance but obviously with the tacit consent of the beauty-offender. We then utilized a third-party algorithmic based agent to smooth and upscale the image. And while yes, this article is about {npc}'s rating improvements, we can digress a little...because you won't BELIEVE what came next...",
         "So, we fed the image of {npc}'s date into a website that calculates objective hotness.",
         "Time out! Announcement! That website? It's run by one of our favorite sponsors!!! Shoutout out to PULCHRITUDE PARSED - Where Allure Meets Algorithms. Let us tell you how attractive you are today!",
-        "We all huddled around the glow of the computer monitor as it struggled to calculate, even with 32GB of RAM, just how ugly this person was. We fell asleep sometime in the early morning, but soon after the computer jarred us awake with an ear-piercing air-raid siren sound effect. As we panicked and scattered at the alarm, I personally tripped and caught a glimpse of the screen. In bright red letters it screamed out: 'WARNING: RADIOACTIVE UNATTRACTIVENESS - SELF-DESTRUCT IMMINENT.'\nWe just barely managed to evacuate the building before the explosions began. You can never underestimate the damage that not being pretty does to the rest of the world. With all that said, we'd like to reiterate that {npc} is doing great out there in the Solitaire world! And as always, per our legal team: we mean no harm or offense in our descriptions of people, and in NO WAY condone the passing of judgment on others for being who they are.\n#SigningOff #RespectHumans #BeautyIsInTheEyeOfTheBeholderButThereAreLimits"
+        "We all huddled around the glow of the computer monitor as it struggled to calculate, even with 32GB of RAM, just how ugly this person was. We fell asleep sometime in the early morning, but soon after the computer jarred us awake with an ear-piercing air-raid siren sound effect. As we panicked and scattered at the alarm, I personally tripped and caught a glimpse of the screen. In bright red letters it screamed out: 'WARNING: RADIOACTIVE UNATTRACTIVENESS - SELF-DESTRUCT IMMINENT.'",
+        "We just barely managed to evacuate the building before the explosions began. You can never underestimate the damage that not being pretty does to the rest of the world. With all that said, we'd like to reiterate that {npc} is doing great out there in the Solitaire world! And as always, per our legal team: we mean no harm or offense in our descriptions of people, and in NO WAY condone the passing of judgment on others for being who they are.\n#SigningOff #RespectHumans #BeautyIsInTheEyeOfTheBeholderButThereAreLimits"
       ]
     },
     {
       "id": "interview",
       "two_npcs": false,
-      "headline": "[PLACEHOLDER: interview headline featuring {npc}]",
+      "headline": "Interview wwth {npc} goes off the rails rapidly",
       "body": [
         "[PLACEHOLDER: interview opening paragraph about {npc}.]",
         "[PLACEHOLDER: article continuation. Current rating: {rating:,}.]"
