@@ -53,23 +53,6 @@ Press **F10** to open the debug menu, which allows you to:
 - Award cash, XP, ratings, levels, and customization unlocks.
 - Instantly win a Solitaire round using the Solitaire Challenges section.
 
-## Development Roadmap
-
-### Dead Man's Hand
-- Expand and overhaul singleplayer gameplay.
-- Improve and expand multiplayer PvP.
-
-### Cryptid Creatures
-- Reduce stagnation and repetition.
-- Increase the speed of battles.
-- Improve gameplay flow and clarity.
-
-### Customization
-- Continue adding missing achievement, creature, and case opening assets.
-
-### Career Mode
-- Additional choose-your-own-adventure story events.
-
 ## Running from Source
 
 The files in this repository are the development source code. If you only want to play the game, download the Windows installer or portable ZIP instead of GitHub's automatically generated source code archives.
