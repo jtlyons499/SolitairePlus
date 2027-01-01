@@ -4,6 +4,8 @@ All notable changes to Solitaire+ are recorded here. The newest version is at th
 
 ## [Unreleased]
 
+## [0.4.1] - 2027-01-01
+
 ### Fixed
 - Resolved an updater connectivity issue affecting systems with outdated or expired certificate trust chains.
 - Added a secure fallback certificate store while preserving native system certificate trust.
