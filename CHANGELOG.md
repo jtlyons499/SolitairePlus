@@ -4,6 +4,19 @@ All notable changes to Solitaire+ are recorded here. The newest version is at th
 
 ## [Unreleased]
 
+### Fixed
+- Resolved an updater connectivity issue affecting systems with outdated or expired certificate trust chains.
+- Added a secure fallback certificate store while preserving native system certificate trust.
+- Improved update connection error reporting and diagnostic logging.
+
+### Security
+- Prevented insecure HTTPS-to-HTTP redirects during update downloads.
+- Preserved existing publisher signature verification, file integrity checks, and automatic rollback.
+
+### Technical
+- Updated SolitaireUpdater to v1.0.3.
+- Added regression tests for HTTPS connectivity, certificate validation, and incremental and full update downloads.
+
 ## [0.4.0] - 2027-01-01
 
 ### Added — Wild West Hold'em

@@ -64,6 +64,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.selftest:
             import tkinter  # noqa: F401  (proves the window toolkit is packaged)
             from . import signing  # noqa: F401
+            from .download import bundled_context
+            # Exercise the real packaged data file, not just a certifi import.
+            bundled_context()
         return 0
 
     setup_logging()

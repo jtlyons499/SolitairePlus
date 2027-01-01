@@ -56,7 +56,7 @@ COMPONENT_INPUTS = {
     # does not need a new game exe.
     "game": (["main.py", "solitaireplus/**/*.py", "requirements.txt", *BUILD_TOOLING], {"version.py"}),
     "net": (["netservice/**/*.py", *BUILD_TOOLING], set()),
-    "updater": (["updater/**/*.py", *BUILD_TOOLING], set()),
+    "updater": (["updater/**/*.py", "requirements.txt", *BUILD_TOOLING], set()),
     "runtime": (["SolitairePlus.spec", "requirements.txt", "requirements-build.txt"], set()),
 }
 REUSABLE = set(COMPONENT_INPUTS)  # "content" is always taken fresh from the repo

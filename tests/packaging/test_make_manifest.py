@@ -67,6 +67,16 @@ class SourceHashTests(unittest.TestCase):
             self.assertNotEqual(mm.source_hash("game", repo, TOOLS), game)
             self.assertNotEqual(mm.source_hash("game", repo, "python 3.14.1"), mm.source_hash("game", repo, TOOLS))
 
+    def test_ca_dependency_change_invalidates_updater_and_runtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self.make_repo(Path(tmp))
+            requirements = repo / "requirements.txt"
+            write(requirements, b"certifi==1.0\n")
+            before = {name: mm.source_hash(name, repo, TOOLS) for name in ("updater", "runtime")}
+            write(requirements, b"certifi==2.0\n")
+            for name, old in before.items():
+                self.assertNotEqual(mm.source_hash(name, repo, TOOLS), old)
+
     def test_windows_and_linux_line_endings_give_the_same_fingerprint(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = self.make_repo(Path(tmp))
@@ -111,6 +121,20 @@ class ManifestAndReuseTests(unittest.TestCase):
         self.assertEqual((dist / DATA / "python3.dll").read_bytes(), b"dll-v1")
         self.assertEqual((dist / "SolitaireNet.exe").read_bytes(), b"net-v2")    # changed -> new build
         self.assertEqual(rebuilt.read_text().split(), ["SolitaireNet.exe"])
+
+    def test_ca_bundle_is_included_in_delta_and_manifest(self):
+        self.previous_release({})
+        dist = fake_dist(self.base / "dist")
+        rel = f"{DATA}/certifi/cacert.pem"
+        bundle = b"fixture CA certificate data"
+        write(dist / rel, bundle)
+        manifest = mm.cmd_manifest(dist, self.base / "out" / "manifest.json", "0.0.7",
+                                   self.base / "prev.json", self.base / "out")
+        self.assertEqual(manifest["files"][rel]["component"], "runtime")
+        self.assertEqual(manifest["files"][rel]["sha256"], mm.sha256_file(dist / rel))
+        self.assertIn(rel, manifest["delta"]["paths"])
+        with zipfile.ZipFile(self.base / "out" / manifest["delta"]["asset"]) as archive:
+            self.assertEqual(archive.read(rel), bundle)
 
     def test_delta_holds_only_changed_and_new_files(self):
         self.previous_release({})

@@ -16,7 +16,7 @@
 
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_submodules, collect_data_files, copy_metadata
 
 project = Path(SPECPATH)
 CONTENTS = 'SolitairePlus_Data'
@@ -183,8 +183,9 @@ upd = Analysis(
     [str(project / 'updater' / '__main__.py')],
     pathex=[str(project)],
     binaries=[],
-    datas=[],
-    hiddenimports=['tkinter', 'tkinter.ttk', 'updater.trusted_publishers'],
+    # Include the CA bundle explicitly, plus dependency metadata / license.
+    datas=collect_data_files('certifi') + copy_metadata('certifi'),
+    hiddenimports=['tkinter', 'tkinter.ttk', 'updater.trusted_publishers', 'certifi'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

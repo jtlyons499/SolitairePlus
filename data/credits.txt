@@ -13,6 +13,13 @@ PYTHON CODE (90%)
 ----- Whatever you see or hear is human made
 VOICE ACTING
 - WhiskeyMan
+PLAY TESTING
+- PSPMHMD
+- bat
+- s
+- d.l.
+- d.l. jr.
+- r.l.
 SOFTWARE
 - Python 3.14 / Git
 - PyCharm
