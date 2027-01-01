@@ -855,6 +855,11 @@ class TexasHoldemGame(
         # Hole cards
         # ==================================================
 
+        self.deal_initial_hole_cards()
+        return True
+
+    def deal_initial_hole_cards(self):
+        """Standard deal and actor assignment; overridable by private game modes."""
         # A busted seat 0 is dealt nothing. Only a network spectator
         # table gets here with one (single-player stopped above), so the
         # single-player deal order is unchanged.

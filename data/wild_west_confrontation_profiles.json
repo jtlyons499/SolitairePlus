@@ -1,0 +1,26 @@
+{
+  "ww_buck": {
+    "reaction": 1.08,
+    "aim_window": 0.92,
+    "restraint": 0.4,
+    "resolve": 1.12
+  },
+  "ww_clara": {
+    "reaction": 0.82,
+    "aim_window": 1.14,
+    "restraint": 0.85,
+    "resolve": 0.8
+  },
+  "ww_silas": {
+    "reaction": 1.24,
+    "aim_window": 0.85,
+    "restraint": 0.15,
+    "resolve": 1.04
+  },
+  "ww_elias": {
+    "reaction": 0.96,
+    "aim_window": 0.94,
+    "restraint": 0.65,
+    "resolve": 1.2
+  }
+}

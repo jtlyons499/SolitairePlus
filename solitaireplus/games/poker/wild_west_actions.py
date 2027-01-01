@@ -69,3 +69,8 @@ def player_mistake_warning(table):
     if mistakes >= 75:
         return "WARNING: the table is watching your every move."
     return ""
+
+
+def crossed_blunder_thresholds(before, after):
+    """Re-arm each warning only when the meter has fallen below its threshold."""
+    return tuple(t for t in (75,100) if before<t<=after)

@@ -2,6 +2,7 @@
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 import pygame
 from solitaireplus.profile.saves import save_profile
+from solitaireplus.profile.cosmetics import available_avatar_tops
 from solitaireplus.app import state
 from solitaireplus.app import state_names
 from solitaireplus.app.lazy import lazy
@@ -480,7 +481,7 @@ def draw_profile_screen():
         ("Eyes", state.selected_avatar_eyes, assets.avatar_eye_options),
         ("Hair", state.selected_avatar_hair, assets.avatar_hair_options),
         ("Glasses", state.selected_avatar_glasses, assets.avatar_glasses_options),
-        ("Top", state.selected_avatar_top, assets.avatar_top_options),
+        ("Top", state.selected_avatar_top, available_avatar_tops(assets.avatar_top_options)),
     ]
 
     for index, (label_text, current_value, options) in enumerate(avatar_selector_rows):
@@ -510,6 +511,15 @@ def draw_profile_screen():
             value_surface.get_rect(center=(1250, y + 20))
         )
 
+    # Show progression requirements without allowing a locked top to be equipped.
+    from solitaireplus.games.poker.wild_west_progression import COSMETICS,ProgressionStore,owned_cosmetics
+    owned=owned_cosmetics(ProgressionStore().summary()['xp'])
+    for j,(key,(level,kind,label,_)) in enumerate((item for item in COSMETICS.items() if item[1][1]=="avatar_top")):
+        status=("Equipped" if state.selected_avatar_top==key else "Owned" if key in owned else f"WW Lv {level}") if key in assets.avatar_tops else ("Missing PNG" if key in owned else f"WW Lv {level}")
+        line=fonts.difficulty_detail_font.render(f"{label}: {status}",True,(218,201,154))
+        if line.get_width()>214:
+            line=pygame.transform.smoothscale(line,(214,line.get_height()))
+        window.game_surface.blit(line,(1113,508+j*20))
     # ==================================================
     # Dropdown overlays
     # ==================================================
@@ -771,7 +781,7 @@ def handle_event(event):
             elif part_index == 4:
                 state.selected_avatar_top = cycle_option(
                     state.selected_avatar_top,
-                    assets.avatar_top_options,
+                    available_avatar_tops(assets.avatar_top_options),
                     state.direction
                 )
 

@@ -63,3 +63,23 @@ def build_saloon_view(table: WildWestTable) -> SaloonView:
         survivors=status["survivors"],
         opponents=opponents,
     )
+
+
+def betting_button_labels(game, wager):
+    """Read-only display of the same bet/raise-to target passed to the engine."""
+    stack = max(0, int(game.player_stack))
+    due = max(0, int(game.get_player_amount_to_call()))
+    call_amount = min(due, stack)
+    call = ('CALL', f'${call_amount:,}') if call_amount else ('CALL', '')
+    # A short-stack call is a payment, not a raise-to target. Show the amount
+    # paid even if the player has already contributed chips this street.
+    if due > 0 and stack > 0 and due >= stack:
+        return call, ('ALL-IN CALL', f'${stack:,}')
+    raising = game.current_bet > 0
+    maximum = game.get_player_maximum_raise_to() if raising else stack
+    if stack <= 0 or maximum <= 0:
+        return call, ('RAISE TO' if raising else 'BET', '')
+    amount = max(0, min(int(wager), maximum))
+    all_in = amount >= maximum
+    label = ('ALL IN TO' if raising else 'ALL IN') if all_in else ('RAISE TO' if raising else 'BET')
+    return call, (label, f'${amount:,}')

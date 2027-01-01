@@ -169,23 +169,11 @@ class ShootoutStateTests(unittest.TestCase):
 
 
 class DialogueMigrationTests(unittest.TestCase):
-    def test_exact_user_lines_from_python_preserved_in_json(self):
-        # The 16.6 source retained the original edited 16.5 literals as safe fallbacks.
-        root=Path(__file__).resolve().parents[3] / 'solitaireplus/games/poker'
-        tree=ast.parse((root/'wild_west_saloon.py').read_text(encoding='utf8'))
-        actions_node=next(node.value for node in tree.body if isinstance(node,ast.Assign)
-                          and any(isinstance(t,ast.Name) and t.id=='ACTIONS' for t in node.targets))
-        expected=[[ast.literal_eval(v) for v in item.args] for item in actions_node.elts]
-        source=json.loads((root/'wild_west_dialogue/player_actions.json').read_text(encoding='utf8'))
-        observed=[[row[k] for k in ('key','label','words','category')] for row in source]
-        self.assertEqual(expected,observed)
-        self.assertEqual(len(ACTIONS),9)
-        self.assertEqual(source[1]['words'],ACTIONS[1].words)
-        self.assertEqual(tuple(source[0].values()),(ACTIONS[0].key,ACTIONS[0].label,ACTIONS[0].words,ACTIONS[0].category))
-        self.assertEqual({k:list(v) for k,v in RESPONSES.items()},
-                         json.loads((root/'wild_west_dialogue/npc_responses.json').read_text(encoding='utf8')))
-        world=json.loads((root/'wild_west_dialogue/npc_conversations.json').read_text(encoding='utf8'))
-        self.assertEqual([tuple(row[k] for k in ('source','target','line','kind')) for row in world],list(LINES))
+    def test_stable_action_keys_and_categories_not_authored_text(self):
+        from solitaireplus.games.poker.wild_west_dialogue_contract import ACTIONS as CONTRACT, RESPONSE_CATEGORIES
+        self.assertEqual({a.key:a.category for a in ACTIONS},CONTRACT)
+        self.assertEqual(set(RESPONSES),set(RESPONSE_CATEGORIES))
+        self.assertTrue(all(variants for variants in RESPONSES.values()))
 
     def test_malformed_json_falls_back_and_formats_safely(self):
         import tempfile

@@ -610,7 +610,7 @@ def _draw_event_warp():
     label("Choose the next available event. No rewards for skipped days.", 373, 125, f=small)
     for index, row in enumerate(controls.event_warp_rows):
         key, name, status, target = row
-        top = 150 + index * 44
+        top = 150 + index * 41
         label(name, 373, top, f=font)
         if target is None:
             label(status or "Not scheduled in next 3 months", 373, top + 21, (100, 105, 100), small)
@@ -1558,7 +1558,7 @@ def draw_career_hub():
                 activity_type
                 == night.CAREER_ACTIVITY_CHALLENGE
         ):
-            line_1 = "Action Challenge:" if entry.get("challenge_id") == "dead_mans_hand" else "Challenge Round:"
+            line_1 = "Action Event:" if entry.get("challenge_id") in ("dead_mans_hand","wild_west_holdem") else "Challenge Round:"
 
             line_2 = entry.get(
                 "challenge_name",
@@ -1705,7 +1705,7 @@ def draw_career_hub():
                     activity_type
                     == night.CAREER_ACTIVITY_CHALLENGE
             ):
-                action_text = "Play DMH" if entry.get("challenge_id") == "dead_mans_hand" else "Play Challenge"
+                action_text = "Play DMH" if entry.get("challenge_id") == "dead_mans_hand" else "Play Wild West" if entry.get("challenge_id") == "wild_west_holdem" else "Play Challenge"
 
 
             elif (
@@ -2270,6 +2270,11 @@ def handle_event(event):
                             "challenge_id"
                         )
                     )
+
+                    if state.pending_career_challenge_id == "wild_west_holdem":
+                        from solitaireplus.games.poker import wild_west_career
+                        wild_west_career.start()
+                        return
 
                     if state.pending_career_challenge_id == "dead_mans_hand":
                         from solitaireplus.games.dead_mans_hand import game_screen

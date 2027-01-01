@@ -1,5 +1,5 @@
 """Compose NPC portraits from the artist's PNG layers or player-avatar art."""
-from solitaireplus.ui.artwork import quality, scale_artwork
+from solitaireplus.ui.artwork import quality, scale_portrait
 from solitaireplus.app import paths
 from collections import OrderedDict
 from pathlib import Path
@@ -33,7 +33,7 @@ def _square_image(image, size):
     scale = min(size / width, size / height)
     dimensions = (max(1, round(width * scale)), max(1, round(height * scale)))
     result = pygame.Surface((size, size), pygame.SRCALPHA)
-    scaled = scale_artwork(image, dimensions)
+    scaled = scale_portrait(image, dimensions)
     result.blit(scaled, scaled.get_rect(center=result.get_rect().center))
     return result
 

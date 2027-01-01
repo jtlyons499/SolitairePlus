@@ -229,7 +229,8 @@ def draw_texas_holdem(
         detail_font,
         player_name,
         felt_surface,
-        next_hand_seconds=None
+        next_hand_seconds=None,
+        wild_west_panel=None
 ):
     if _ui.holdem_active_game is not holdem_game:
         state.holdem_quick_chat_open = False
@@ -528,14 +529,14 @@ def draw_texas_holdem(
                 portrait_rect.topleft
             )
 
+            x_color = (150,150,150)
+            if getattr(holdem_game,'wild_west_mode',False):
+                from solitaireplus.games.poker.wild_west_inspection import fate_color
+                x_color = fate_color(getattr(holdem_game,'wild_west_fates',{}).get(npc.get('id'),{}))
             # Small X over eliminated portrait.
             pygame.draw.line(
                 game_surface,
-                (
-                    150,
-                    150,
-                    150
-                ),
+                x_color,
                 (
                     portrait_rect.left + 18,
                     portrait_rect.top + 18
@@ -549,11 +550,7 @@ def draw_texas_holdem(
 
             pygame.draw.line(
                 game_surface,
-                (
-                    150,
-                    150,
-                    150
-                ),
+                x_color,
                 (
                     portrait_rect.right - 18,
                     portrait_rect.top + 18
@@ -683,8 +680,10 @@ def draw_texas_holdem(
         # ==================================================
 
         if not npc_is_busted:
-
-            for card_number in range(2):
+            # A staged Wild West opening deal has no committed hole cards yet.
+            staged = getattr(holdem_game, 'deal', None)
+            count = 0 if staged is not None and staged.stage == 'preflop' else 2
+            for card_number in range(count):
 
                 card_x = (
                     first_card_x
@@ -1528,7 +1527,7 @@ def draw_texas_holdem(
             - player_cards_total_width // 2
     )
 
-    player_cards_y = 563
+    player_cards_y = 500 if getattr(holdem_game, "wild_west_mode", False) else 563
 
     # ==================================================
     # Player hole cards
@@ -1689,7 +1688,7 @@ def draw_texas_holdem(
     if getattr(holdem_game, "playoff_period", None) is not None:
         if getattr(holdem_game, "playoff_tracker_visible", True):
             ui_assets.draw_playoff_tracker(game_surface, holdem_game, player_name)
-    else:
+    elif not getattr(holdem_game, "wild_west_mode", False):
         draw_poker_logo(
             game_surface,
             "texas_holdem",
@@ -1700,18 +1699,21 @@ def draw_texas_holdem(
     # Game log / Chat panel
     # ==================================================
 
-    completed = len(getattr(holdem_game, 'rating_seen_hands', ()))
-    rating_status = poker_session_status(holdem_game, getattr(holdem_game, 'career_session_rated', True))
-    rating_label = ui_text.get_font(None, 24).render(rating_status, True, (231, 239, 234))
-    game_surface.blit(rating_label, (22, 553))
+    if wild_west_panel is not None:
+        wild_west_panel(game_surface, mouse_pos)
+    else:
+        completed = len(getattr(holdem_game, 'rating_seen_hands', ()))
+        rating_status = poker_session_status(holdem_game, getattr(holdem_game, 'career_session_rated', True))
+        rating_label = ui_text.get_font(None, 24).render(rating_status, True, (231, 239, 234))
+        game_surface.blit(rating_label, (22, 553))
 
-    draw_holdem_log_panel(
-        game_surface=game_surface,
-        detail_font=detail_font,
-        mouse_pos=mouse_pos,
-        active_tab=state.holdem_active_tab,
-        log_lines=holdem_log_history
-    )
+        draw_holdem_log_panel(
+            game_surface=game_surface,
+            detail_font=detail_font,
+            mouse_pos=mouse_pos,
+            active_tab=state.holdem_active_tab,
+            log_lines=holdem_log_history
+        )
 
     # ==================================================
     # Current hand above controls
@@ -1745,14 +1747,15 @@ def draw_texas_holdem(
     # Poker controls
     # ==================================================
 
-    draw_holdem_side_panel(
-        surface=game_surface,
-        holdem_game=holdem_game,
-        title_font=label_font,
-        detail_font=detail_font,
-        mouse_pos=mouse_pos,
-        next_hand_seconds=next_hand_seconds
-    )
+    if getattr(holdem_game, "deal", None) is None:
+        draw_holdem_side_panel(
+            surface=game_surface,
+            holdem_game=holdem_game,
+            title_font=label_font,
+            detail_font=detail_font,
+            mouse_pos=mouse_pos,
+            next_hand_seconds=next_hand_seconds
+        )
 
     # ==================================================
     # Top-right utility buttons
@@ -1764,7 +1767,7 @@ def draw_texas_holdem(
         "OPTIONS",
         mouse_pos,
         holdem_small_font,
-        enabled=True
+        enabled=getattr(holdem_game, "deal", None) is None
     )
 
     draw_modern_button(

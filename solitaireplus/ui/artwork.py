@@ -47,3 +47,21 @@ def cached_artwork(image, size=None):
         while len(_CACHE) > MAX_ENTRIES or sum(entry[2] for entry in _CACHE.values()) > MAX_BYTES:
             _CACHE.popitem(last=False)
     return result
+
+
+PORTRAIT_CRUSTY_MAX = 128
+
+def portrait_source_size(source, cap=PORTRAIT_CRUSTY_MAX):
+    """Preserve existing low-res source; cap larger sources proportionally."""
+    w,h=source
+    ratio=min(1.0,cap/max(w,h))
+    return max(1,round(w*ratio)),max(1,round(h*ratio))
+
+def scale_portrait(image, size):
+    """Do not halve the destination resolution (especially tiny seat icons)."""
+    if quality()=="crusty":
+        low=portrait_source_size(image.get_size())
+        if low!=image.get_size():
+            image=pygame.transform.scale(image,low)
+    size=tuple(max(1,int(n)) for n in size)
+    return image if image.get_size()==size else pygame.transform.smoothscale(image,size)

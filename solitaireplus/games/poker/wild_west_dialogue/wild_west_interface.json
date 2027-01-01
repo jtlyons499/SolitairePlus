@@ -1,0 +1,776 @@
+{
+  "_schema": 2,
+  "_instructions": "Edit dialogue only. Use a string or a nonempty array of strings; button labels must stay a single string. Authored variants cycle without immediate repeats when alternatives exist. Metadata explains the event and does not alter gameplay, except source,target,kind,relationship and stable IDs. Restart the game after edits.",
+  "player_actions": {
+    "purpose": "Button labels for the original player actions.",
+    "entries": {
+      "tip_hat": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Original social action button.",
+        "intent": "Short action label, not spoken dialogue.",
+        "fields": [],
+        "dialogue": "Tip Your Hat",
+        "pool_rule": "Single string (button label; stable UI)."
+      },
+      "joke": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Original social action button.",
+        "intent": "Short action label, not spoken dialogue.",
+        "fields": [],
+        "dialogue": "Crack a Joke",
+        "pool_rule": "Single string (button label; stable UI)."
+      },
+      "nice_hand": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Original social action button.",
+        "intent": "Short action label, not spoken dialogue.",
+        "fields": [],
+        "dialogue": "Nice Hand",
+        "pool_rule": "Single string (button label; stable UI)."
+      },
+      "whiskey": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Original social action button.",
+        "intent": "Short action label, not spoken dialogue.",
+        "fields": [],
+        "dialogue": "Offer Whiskey",
+        "pool_rule": "Single string (button label; stable UI)."
+      },
+      "stare": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Original social action button.",
+        "intent": "Short action label, not spoken dialogue.",
+        "fields": [],
+        "dialogue": "Stare Down",
+        "pool_rule": "Single string (button label; stable UI)."
+      },
+      "revolver": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Original social action button.",
+        "intent": "Short action label, not spoken dialogue.",
+        "fields": [],
+        "dialogue": "Inspect Revolver",
+        "pool_rule": "Single string (button label; stable UI)."
+      },
+      "bored": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Original social action button.",
+        "intent": "Short action label, not spoken dialogue.",
+        "fields": [],
+        "dialogue": "I'm Bored",
+        "pool_rule": "Single string (button label; stable UI)."
+      },
+      "big_hand": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Original social action button.",
+        "intent": "Short action label, not spoken dialogue.",
+        "fields": [],
+        "dialogue": "Claim a Big Hand",
+        "pool_rule": "Single string (button label; stable UI)."
+      },
+      "draw_revolver": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Original social action button.",
+        "intent": "Short action label, not spoken dialogue.",
+        "fields": [],
+        "dialogue": "DRAW REVOLVER",
+        "pool_rule": "Single string (button label; stable UI)."
+      }
+    }
+  },
+  "saloon_events": {
+    "purpose": "System mistake warnings.",
+    "entries": {
+      "warning_75": {
+        "speaker": "Neutral narrator (Saloon)",
+        "audience": "Player",
+        "trigger": "System warning when mistakes reach 75.",
+        "intent": "Report the mistake threshold factually.",
+        "fields": [],
+        "dialogue": "WARNING: Blunder Meter at 75!",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "warning_100": {
+        "speaker": "Neutral narrator (Saloon)",
+        "audience": "Player",
+        "trigger": "System warning when mistakes reach 100.",
+        "intent": "Report the mistake threshold factually.",
+        "fields": [],
+        "dialogue": "WARNING: Blunder Meter at 100!",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "blunders": {
+    "purpose": "System notices for illegal actions and repeated folding.",
+    "entries": {
+      "fold_4": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player folds 4 consecutive hands.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": "Your continued folding is angering folks.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "fold_6": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player folds 6 consecutive hands.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": "The grizzled gunslingers hate frequent folders.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "fold_8": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player folds 8 consecutive hands.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": "The group laughs at your cowardly folding.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "blunder_check": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player attempts an illegal check.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": "That's an illegal check.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "blunder_call": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player attempts an illegal call.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": "Illegal call right there.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "blunder_wager": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player attempts an illegal wager.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": "Illegal wager, partner.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "confrontations": {
+    "purpose": "System notices for drawing, recovery, shootout outcomes and ammunition.",
+    "entries": {
+      "player_draw": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player initiates a confrontation.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [
+          "name"
+        ],
+        "dialogue": "You draw your revolver on {name}!",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "npc_draw": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "NPC initiates a confrontation.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [
+          "name"
+        ],
+        "dialogue": "{name} draws on you!",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "unprovoked_warning": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Confirmation shown before an unprovoked draw; count is armed opponents and rounds is available ammunition.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [
+          "name",
+          "count",
+          "rounds"
+        ],
+        "dialogue": "You are not in a formal duel with {name}. Drawing your weapon now will provoke {count} armed outlaw(s). One miss may sink you.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "recovery": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player attempts another confrontation during recovery.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": [
+          "Your nerves have yet to settle from the previous confrontation. Let a full hand pass before another confrontation.",
+          "You have still not recovered from your last confrontation. Wait one full hand before attempting another."
+          ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "gunfight_hit": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player lands a shot on named opponent.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [
+          "name"
+        ],
+        "dialogue": [
+          "{name} dies to your shot.",
+          "{name} takes your bullet to the grave.",
+          "{name} falls for the last time.",
+          "{name} is carried off a corpse.",
+          "{name} is fatally wounded by your shot."
+          ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "gunfight_loss": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player loses the confrontation.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": [
+          "Gunfire was returned...successfully. Your journey here has concluded.",
+          "You fall to gunfire in the confrontation. You do not get up.",
+          "You take a fatal hit, collapsing as everything goes black."
+          ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "gunfight_win": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player survives the confrontation.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": [
+          "You survived the confrontation. The remaining players watch you carefully.",
+          "You came out victorious, but the rest of the table is watching you closely.",
+          "You emerged a living gunslinger, though others are now focused on your moves."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "gunfight_killed": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Named opponent is eliminated.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [
+          "name"
+        ],
+        "dialogue": [
+          "{name} is dead. The survivors go quiet.",
+          "A silent moment passes at the death of {name}.",
+          "{name} falls like a ton of bricks, the saloon is briefly shocked.",
+          "{name}'s soul leaves the saloon, via gunshot, as spectators scatter."
+          ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "reload": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player reloads successfully.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": [
+          "You reload your revolver. Six rounds ready.",
+          "Six shots are ready to go after reloading your iron.",
+          "Your revolver is loaded and ready to go."
+          ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "full_ammo": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player tries to reload with full ammunition.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": [
+          "Your revolver is already fully loaded.",
+          "Cannot load a fully-loaded gun.",
+          "Fire a shot before trying to reload."
+          ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "notifications": {
+    "purpose": "System notices for run outcomes and ammunition.",
+    "entries": {
+      "last_outlaw": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Player is last outlaw standing.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": [
+          "You are the last player standing, well done!",
+          "No remaining opponents exist, you have come out on top.",
+          "All foes have been vanquished. Dadgummit, fine job!"
+          ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "run_over": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Run ends after defeat.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": [
+          "Your run ends here.",
+          "The journey has come to a close.",
+          "Thus exits the king...or queen!"
+          ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "shots_remaining": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Confrontation confirmation displays remaining rounds.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [
+          "rounds"
+        ],
+        "dialogue": "Rounds remaining: {rounds}/6",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "table_warn": {
+        "speaker": "Neutral narrator (Saloon / status UI)",
+        "audience": "Player",
+        "trigger": "Remaining outlaws draw in response to an unprovoked confrontation.",
+        "intent": "Report game state or a warning factually; no quotation or NPC voice.",
+        "fields": [],
+        "dialogue": "The remaining outlaws are on their feet, revolvers drawn.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "_field_guide": {
+    "name": "Addressed NPC in social actions; see event intent for other sections.",
+    "target": "Addressed NPC in social actions; target NPC in ambient/dynamics.",
+    "listener": "NPC the player is speaking to.",
+    "subject": "Third NPC being discussed; empty for direct actions.",
+    "player": "Player display name.",
+    "source": "Initiating NPC in ambient/dynamics.",
+    "helper": "Intervening NPC in mediation/defense; may be empty otherwise.",
+    "rank": "Selected hand rank.",
+    "rounds": "Remaining ammunition.",
+    "count": "Number of armed opponents.",
+    "disposition": "NPC reaction disposition."
+  },
+  "status_notices": {
+    "purpose": "Existing neutral status and overlay messages; not spoken by NPCs. Stable overlay titles use a single string.",
+    "entries": {
+      "eliminated": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "eliminated",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "You have been eliminated. NEW RUN starts fresh.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "hand_settled": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "hand settled",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "Hand settled. Deal again when ready.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "departure_log": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "departure log",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [
+          "name"
+        ],
+        "dialogue": "{name}: left the table.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "departure_status": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "departure status",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [
+          "name"
+        ],
+        "dialogue": "{name} left with remaining chips.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "empty_revolver_talk": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "empty revolver talk",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "Your revolver is empty. Use Saloon Talk to reload.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "empty_revolver_draw": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "empty revolver draw",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "Your revolver is empty. Reload before drawing.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "backed_down": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "backed down",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [
+          "name"
+        ],
+        "dialogue": "{name} backed down.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "gunfight_survived": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "gunfight survived",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "Gunfight survived. Your notoriety has increased.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "wait_turn": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "wait turn",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "Wait for your turn.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "moves_used": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "moves used",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "You have used your 3 saloon moves for this hand.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "reload_done": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "reload done",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "Revolver reloaded: 6 rounds.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "outlaw_absent": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "outlaw absent",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "That outlaw is no longer at the table.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "comment_backfired": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "comment backfired",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "Comment backfired. Listener distrust increased.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "declaration_required": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "declaration required",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "Declare your hand to finish the showdown.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "initial_status": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "initial status",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": "Read the outlaws. Keep your blunders down.",
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "death_title": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "death title",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": [
+          "YOU HAVE DIED.",
+          "YOU PERISHED.",
+          "YOU'VE BEEN PUT TO REST.",
+          "YOUR GRAVE HAS WELCOMED YOU.",
+          "YOU LEFT FOR THE GREAT BEYOND."
+          ],
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "victory_title": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "victory title",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": [
+          "LAST OUTLAW STANDING",
+          "LAST PLAYER REMAINING. VICTORY.",
+          "NOBODY REMAINS BUT YOU. WELL DONE!",
+          "YOU EMERGED ATOP THE SKULLS."
+          ],
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "death_detail": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "death detail",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": [
+          "Your life in the Wild West has met a bloody conclusion. May your next reincarnation fare better.",
+          "Death comes early for most out West, and you were no exception.",
+          "You perished with bravery. A shallow grave behind the saloon is your new home.",
+          "The memory of your violent fate was preserved by the bartender after he used your skull for decoration.",
+          "Another life cut short in the land of no laws. A local newspaper dedicated one line to your death."
+          ],
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      },
+      "victory_detail": {
+        "speaker": "Neutral narrator / interface",
+        "audience": "Player",
+        "trigger": "victory detail",
+        "intent": "Report game state; do not write NPC speech.",
+        "fields": [],
+        "dialogue": [
+          "You survived your visit to the saloon. Ride again whenever you choose.",
+          "It's an impressive feat to successfully leave The Saloon Where Most People Die, doubly impressive to leave alive.",
+          "You got out alive, and got out a winner. Your story spreads throughout town quickly.",
+          "Your prowess at the poker table makes you a star out West, and you retire with the $3 earned from publicity events."
+          ],
+        "pool_rule": "Single string for overlay title/detail; string or list for event status."
+      }
+    }
+  },
+  "table_interaction_labels": {
+    "purpose": "Stable UI labels, not spoken dialogue.",
+    "entries": {
+      "buy_round": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Buy a round",
+        "pool_rule": "Single string"
+      },
+      "joke": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Crack a joke",
+        "pool_rule": "Single string"
+      },
+      "whistle": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Whistle a tune",
+        "pool_rule": "Single string"
+      },
+      "drum": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Drum on the table",
+        "pool_rule": "Single string"
+      },
+      "ask_smoke": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Can I smoke?",
+        "pool_rule": "Single string"
+      },
+      "smoke": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Smoke a cigarette",
+        "pool_rule": "Single string"
+      },
+      "philosophy": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Lecture about philosophy",
+        "pool_rule": "Single string"
+      },
+      "frontier_tale": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Recount a tale from the frontier",
+        "pool_rule": "Single string"
+      },
+      "song_drunken": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Drunken Sailor",
+        "pool_rule": "Single string"
+      },
+      "song_robin_hood": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Robin Hood Theme (1973)",
+        "pool_rule": "Single string"
+      },
+      "song_beethoven": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Beethoven’s 9th",
+        "pool_rule": "Single string"
+      },
+      "song_baby_shark": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Baby Shark",
+        "pool_rule": "Single string"
+      },
+      "song_battle_hymn": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Battle Hymn of the Republic",
+        "pool_rule": "Single string"
+      },
+      "song_old_macdonald": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Old MacDonald",
+        "pool_rule": "Single string"
+      },
+      "table_tab": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Table",
+        "pool_rule": "Single string"
+      },
+      "song_back": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Back",
+        "pool_rule": "Single string"
+      },
+      "choose_song": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Choose a tune",
+        "pool_rule": "Single string"
+      },
+      "table_prompt": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Table tab or tune selection",
+        "intent": "Control label",
+        "fields": [],
+        "dialogue": "Address everyone seated at the table.",
+        "pool_rule": "Single string"
+      }
+    }
+  },
+  "dealing_descriptions": {
+    "purpose": "Editable instructions for the selected dealing style.",
+    "entries": {
+      "realistic": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Selected dealing style on pregame or settings screen.",
+        "intent": "User-authored explanation, supports multiline text; not a dialogue pool.",
+        "fields": [],
+        "dialogue": "The Realistic dealing style requires manually dragging the cards to their proper places, in the proper order. Mistakes like dealing a card to a player out of order, or placing a card in the burn pile when it should go to the community card section, will cause your Blunders meter to rise, gradually increase tensions, and make other players wary of you. How you respond to being called out for mistakes made when dealing also impacts your status at the table. You may choose to automatically correct your error, deny it ever happened, or go on the offensive and make your own accusations.",
+        "pool_rule": "Single string; use \\n for paragraph breaks."
+      },
+      "hybrid": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Selected dealing style on pregame or settings screen.",
+        "intent": "User-authored explanation, supports multiline text; not a dialogue pool.",
+        "fields": [],
+        "dialogue": "The Hybrid dealing style supports the manual, step-by-step actions of the Realistic style, while also offering you the option of clicking on the deck and automatically sending the next card to its proper place. This lets you switch between a slow, possibly more mistake-prone pace, and a style conducive to rapidly dealing cards and playing the game quickly, all without worrying about making a mistake.",
+        "pool_rule": "Single string; use \\n for paragraph breaks."
+      },
+      "automatic": {
+        "speaker": "Interface",
+        "audience": "Player",
+        "trigger": "Selected dealing style on pregame or settings screen.",
+        "intent": "User-authored explanation, supports multiline text; not a dialogue pool.",
+        "fields": [],
+        "dialogue": "The Automatic dealing style is the default style across all other Solitaire Plus poker games. The dealer changes each hand, but all cards are automatically and instantly dealt without any possible errors.",
+        "pool_rule": "Single string; use \\n for paragraph breaks."
+      }
+    }
+  }
+}

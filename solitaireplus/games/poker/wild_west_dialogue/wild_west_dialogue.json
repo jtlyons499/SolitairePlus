@@ -1,0 +1,2554 @@
+{
+  "_schema": 2,
+  "_instructions": "Edit dialogue only. Use a string or a nonempty array of strings; button labels must stay a single string. Authored variants cycle without immediate repeats when alternatives exist. Metadata explains the event and does not alter gameplay, except source,target,kind,relationship and stable IDs. Restart the game after edits.",
+  "player_actions": {
+    "purpose": "What the player says when choosing an action. Button labels are in the interface file.",
+    "entries": [
+      {
+        "key": "tip_hat",
+        "category": "polite",
+        "speaker": "Player",
+        "audience": "Addressed NPC",
+        "trigger": "Player chooses tip hat.",
+        "intent": "Greet the addressed NPC politely.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Evening, traveler.",
+          "Greetings, fella.",
+          "How'd'y'do?",
+          "Hey there."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      {
+        "key": "joke",
+        "category": "friendly",
+        "speaker": "Player",
+        "audience": "All seated NPCs (Table tab)",
+        "trigger": "Player chooses joke.",
+        "intent": "Tell one joke to the table; each NPC reacts independently.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "This table couldn't tell the difference between Bizet and Bach.",
+          "My uncle said his cows never wanted to live on his farm, said they were roped into it.",
+          "Wild Bill's cattle used to gossip about him behind his back, til one day he overherd them.",
+          "Why'd the useless cattle farmer struggle with numbers with decimals? He was bad at rounding 'em up."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      {
+        "key": "nice_hand",
+        "category": "polite",
+        "speaker": "Player",
+        "audience": "Addressed NPC",
+        "trigger": "Player chooses nice hand.",
+        "intent": "Compliment the addressed NPC’s hand.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "You done got an eye for the game.",
+          "Ain't you a card carrying cowboy.",
+          "Smooth skills, smooth play.",
+          "This game must be your strong suit."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      {
+        "key": "whiskey",
+        "category": "friendly",
+        "speaker": "Player",
+        "audience": "Addressed NPC",
+        "trigger": "Player chooses whiskey.",
+        "intent": "Offer the NPC a drink.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Base burner for ya, on me.",
+          "Have a shot, friend.",
+          "Cheers, partner.",
+          "Here's some smooth courage for ya!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      {
+        "key": "stare",
+        "category": "threat",
+        "speaker": "Player",
+        "audience": "Addressed NPC",
+        "trigger": "Player chooses stare.",
+        "intent": "Intimidate the addressed NPC.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "You think yer made of hardtack like me?",
+          "I can see the weakness in your eyes.",
+          "You look like fear.",
+          "Intimidated?",
+          "I can sense panic..."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      {
+        "key": "revolver",
+        "category": "threat",
+        "speaker": "Player",
+        "audience": "Addressed NPC",
+        "trigger": "Player chooses revolver.",
+        "intent": "Use a revolver-related threat.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Just checkin' my iron ally for dust.",
+          "Pay me no mind, just a habit.",
+          "Never seen a six-shooter so sleek?",
+          "What? Scared of some hardware?",
+          "Let me guess, you get nervous around power..."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      {
+        "key": "bored",
+        "category": "pressure",
+        "speaker": "Player",
+        "audience": "Addressed NPC",
+        "trigger": "Player chooses bored.",
+        "intent": "Pressure the addressed NPC to act.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Can we get a black-leg with some gumption here?",
+          "Let's get the horses moving.",
+          "Am I stuck in purgatory?",
+          "I feel a snooze coming on..."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      {
+        "key": "big_hand",
+        "category": "bluff",
+        "speaker": "Player",
+        "audience": "Addressed NPC",
+        "trigger": "Player chooses big hand.",
+        "intent": "Bluff about your own hand.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "My cards'll send y'all to the boot yard.",
+          "Y'all ain't gon' be ready for this.",
+          "Feel free to fold now, save yourself the humiliation.",
+          "Oooh these cards...just be warned.",
+          "Lady luck sure has smiled on me today."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      {
+        "key": "draw_revolver",
+        "category": "gunfight",
+        "speaker": "Player",
+        "audience": "Addressed NPC",
+        "trigger": "Player chooses draw revolver.",
+        "intent": "Speak when actually initiating a confrontation.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Smoke wagon!",
+          "Cowabunga!",
+          "Think fast!",
+          "Here comes lead!",
+          "Look here!",
+          "You're done for!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    ]
+  },
+  "npc_responses": {
+    "purpose": "General NPC replies to the player. Add strings to each list for variety.",
+    "entries": {
+      "polite": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC responds to a player action in the polite category.",
+        "intent": "General response; add strings to the dialogue array for variety. Subject is empty during direct actions.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Damn pleasant to see politeness.",
+          "You as kind as my gang's dough boxer.",
+          "Just enjoy the game, ducky.",
+          "I like havin' kind folk around.",
+          "Friendliness is a dying trait, partner."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "friendly": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC responds to a player action in the friendly category.",
+        "intent": "General response; add strings to the dialogue array for variety. Subject is empty during direct actions.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Y'all trying to jump the broom wit' me?",
+          "You's good folk, feller.",
+          "You charm like bricks, don't ya?",
+          "Manners ain't lost yet, no sir.",
+          "Well, ain't you a friendly one."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "threat": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC responds to a player action in the threat category.",
+        "intent": "General response; add strings to the dialogue array for variety. Subject is empty during direct actions.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "A limsy feller acting against their nature.",
+          "You ain't startling a lubber like me.",
+          "I don't pay mind to hooligans in a lush crib.",
+          "I don't take kindly to words like thems."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "pressure": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC responds to a player action in the pressure category.",
+        "intent": "General response; add strings to the dialogue array for variety. Subject is empty during direct actions.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Deviltry can be dealt back, partner.",
+          "I can go it strong if you so desire.",
+          "Oh go boil your shirt.",
+          "I don't crack, kiddo.",
+          "Oh I'm sure shaking in my boots."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "bluff": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC responds to a player action in the bluff category.",
+        "intent": "General response; add strings to the dialogue array for variety. Subject is empty during direct actions.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Y'all as clever as a granger.",
+          "Best mizzle if we find you're monkeying.",
+          "Lyin' like a mudsill, ain't ya?",
+          "I bet you's bluffin' like a rat in a cage!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "npc_conversations": {
+    "purpose": "Relationship-aware spontaneous NPC exchanges at natural gameplay opportunities. Omit source/target or use \"*\" to match any living seated NPC. Specific IDs remain optional for character-specific dialogue. Optional phase, source_mood, target_mood and relationship_min/max filter the selected directed pair. See the 16.15 authoring guide.",
+    "entries": [
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "accuse",
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "Eligible pair seated during a natural gameplay opportunity; phase and cadence must permit.",
+        "intent": "Speak to target; kind determines relationship effect. Legacy speaker prefixes are supported.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "Oh, it's yall. Don't get ornery.",
+          "The ol' mud crab rears its ugly face...",
+          "A familiar old mug appears before me."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists.",
+        "relationship": "hostile",
+        "phase": "opening"
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "threaten",
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "Eligible pair seated during a natural gameplay opportunity; phase and cadence must permit.",
+        "intent": "Speak to target; kind determines relationship effect. Legacy speaker prefixes are supported.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "{target}, you feeling a little scared?",
+          "{target}, you best not forget what ol' {source} can do to opponents...",
+          "Hmm, might be yet another time for {source} to teach {target} a lesson."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists.",
+        "relationship": "hostile"
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "praise",
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "Eligible pair seated during a natural gameplay opportunity; phase and cadence must permit.",
+        "intent": "Speak to target; kind determines relationship effect. Legacy speaker prefixes are supported.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "{target}, always nice seeing you play your game.",
+          "Is that {target}? An honor to see a legend.",
+          "{target} is that y'all? We in trouble now! They a card legend!",
+          "Oh my, {target}'s at the table. I may as well fold now."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists.",
+        "relationship": "*",
+        "phase": "opening"
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "calm",
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "Eligible pair seated during a natural gameplay opportunity; phase and cadence must permit.",
+        "intent": "Speak to target; kind determines relationship effect. Legacy speaker prefixes are supported.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "Well hello there, {target}, nice to see ya.",
+          "{target}? Hope you are feelin' right tonight."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists.",
+        "relationship": "neutral",
+        "phase": "opening"
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "calm",
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "Eligible pair seated during a natural gameplay opportunity; phase and cadence must permit.",
+        "intent": "Speak to target; kind determines relationship effect. Legacy speaker prefixes are supported.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "{target}? Welcome to the table, buddy.",
+          "Good to see a familiar face here, {target}.",
+          "Boy howdy, hi there {target}."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists.",
+        "relationship": "*",
+        "phase": "opening"
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "threaten",
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "Eligible pair seated during a natural gameplay opportunity; phase and cadence must permit.",
+        "intent": "Speak to target; kind determines relationship effect. Legacy speaker prefixes are supported.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "You best watch your behavior at the table, {target}.",
+          "Hey {target}, show respect or you'll get the angry {source}.",
+          "Watch yourself tonight, {target}."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists.",
+        "relationship": "*"
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "praise",
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "Eligible pair seated during a natural gameplay opportunity; phase and cadence must permit.",
+        "intent": "Speak to target; kind determines relationship effect. Legacy speaker prefixes are supported.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "{target}, always happy to see you.",
+          "Good evening, {target}.",
+          "With an icon like {target} here, we can play real."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists.",
+        "relationship": "*",
+        "phase": "opening"
+      },
+      {
+        "kind": "accuse",
+        "relationship": "hostile",
+        "speaker": "NPC (source, selected automatically)",
+        "audience": "NPC (target, selected automatically)",
+        "trigger": "New hand; eligible hostile directed relationship.",
+        "intent": "Accuse the target; relationship effect follows kind.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "pool_rule": "String or list of nonempty strings.",
+        "dialogue": [
+          "A circus escapee, who is cheating, is at this table. Fascinating.",
+          "You no-good hick ain't playing right and I know it."
+        ]
+      },
+      {
+        "kind": "threaten",
+        "relationship": "hostile",
+        "speaker": "NPC (source, selected automatically)",
+        "audience": "NPC (target, selected automatically)",
+        "trigger": "New hand; eligible hostile directed relationship.",
+        "intent": "Threaten the target; relationship effect follows kind.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "pool_rule": "String or list of nonempty strings.",
+        "dialogue": [
+          "My finger is fast, just remember that.",
+          "No bozo will escape their fate if they make me the judge."
+        ]
+      },
+      {
+        "kind": "calm",
+        "relationship": "neutral",
+        "speaker": "NPC (source, selected automatically)",
+        "audience": "NPC (target, selected automatically)",
+        "trigger": "New hand; eligible neutral directed relationship.",
+        "intent": "Calm the target; relationship effect follows kind.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "pool_rule": "String or list of nonempty strings.",
+        "dialogue": [
+          "A good clear night for some poker, {target}.",
+          "Sure is nice to sit back and relax, {target}."
+        ]
+      },
+      {
+        "kind": "praise",
+        "relationship": "friendly",
+        "speaker": "NPC (source, selected automatically)",
+        "audience": "NPC (target, selected automatically)",
+        "trigger": "New hand; eligible friendly directed relationship.",
+        "intent": "Praise the target; relationship effect follows kind.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "pool_rule": "String or list of nonempty strings.",
+        "dialogue": [
+          "Oh, {target}. You's a lovely player, ain't they?",
+          "What a fun time playing with a legend."
+        ]
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "greet",
+        "relationship": "neutral",
+        "phase": "opening",
+        "source_mood": "*",
+        "target_mood": "*",
+        "relationship_min": 0,
+        "relationship_max": 100,
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand at a natural gameplay opportunity.",
+        "intent": "Directional relationship effects: source to target +1, target to source +1, table tension +0.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "Hey there, {target}."
+        ],
+        "pool_rule": "String or list of nonempty strings. Authored alternatives rotate; placeholders only when no authored candidate exists."
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "joke",
+        "relationship": "friendly",
+        "phase": "*",
+        "source_mood": "*",
+        "target_mood": "*",
+        "relationship_min": 0,
+        "relationship_max": 100,
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand at a natural gameplay opportunity.",
+        "intent": "Directional relationship effects: source to target +2, target to source +2, table tension -1.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "Hey {target}, what's the difference between a monkey and an ape? One is a wrench lol."
+        ],
+        "pool_rule": "String or list of nonempty strings. Authored alternatives rotate; placeholders only when no authored candidate exists."
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "tease",
+        "relationship": "friendly",
+        "phase": "*",
+        "source_mood": "*",
+        "target_mood": "*",
+        "relationship_min": 0,
+        "relationship_max": 100,
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand at a natural gameplay opportunity.",
+        "intent": "Directional relationship effects: source to target +1, target to source +0, table tension +0.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "Oh you's a silly ol' git now ain't 'cha."
+        ],
+        "pool_rule": "String or list of nonempty strings. Authored alternatives rotate; placeholders only when no authored candidate exists."
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "apologize",
+        "relationship": "hostile",
+        "phase": "*",
+        "source_mood": "*",
+        "target_mood": "*",
+        "relationship_min": 0,
+        "relationship_max": 100,
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand at a natural gameplay opportunity.",
+        "intent": "Directional relationship effects: source to target +2, target to source +3, table tension -2.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "My deepest apologies or whatever, {target}."
+        ],
+        "pool_rule": "String or list of nonempty strings. Authored alternatives rotate; placeholders only when no authored candidate exists."
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "reconcile",
+        "relationship": "hostile",
+        "phase": "*",
+        "source_mood": "*",
+        "target_mood": "*",
+        "relationship_min": 0,
+        "relationship_max": 100,
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand at a natural gameplay opportunity.",
+        "intent": "Directional relationship effects: source to target +4, target to source +4, table tension -2.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "Hey {target}, I am sorry. I do means it."
+        ],
+        "pool_rule": "String or list of nonempty strings. Authored alternatives rotate; placeholders only when no authored candidate exists."
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "reassure",
+        "relationship": "neutral",
+        "phase": "*",
+        "source_mood": "*",
+        "target_mood": "*",
+        "relationship_min": 0,
+        "relationship_max": 100,
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand at a natural gameplay opportunity.",
+        "intent": "Directional relationship effects: source to target +3, target to source +2, table tension -1.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "It gon' be 'aight, {target}."
+        ],
+        "pool_rule": "String or list of nonempty strings. Authored alternatives rotate; placeholders only when no authored candidate exists."
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "warn",
+        "relationship": "neutral",
+        "phase": "*",
+        "source_mood": "*",
+        "target_mood": "*",
+        "relationship_min": 0,
+        "relationship_max": 100,
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand at a natural gameplay opportunity.",
+        "intent": "Directional relationship effects: source to target -1, target to source -1, table tension +1.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "Watch your next move, {target}."
+        ],
+        "pool_rule": "String or list of nonempty strings. Authored alternatives rotate; placeholders only when no authored candidate exists."
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "insult",
+        "relationship": "hostile",
+        "phase": "*",
+        "source_mood": "*",
+        "target_mood": "*",
+        "relationship_min": 0,
+        "relationship_max": 100,
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand at a natural gameplay opportunity.",
+        "intent": "Directional relationship effects: source to target -4, target to source -4, table tension +2.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "{target}, it'd be a lie of omission if I didn't yell ya...yer' a clown."
+        ],
+        "pool_rule": "String or list of nonempty strings. Authored alternatives rotate; placeholders only when no authored candidate exists."
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "taunt",
+        "relationship": "hostile",
+        "phase": "*",
+        "source_mood": "*",
+        "target_mood": "*",
+        "relationship_min": 0,
+        "relationship_max": 100,
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand at a natural gameplay opportunity.",
+        "intent": "Directional relationship effects: source to target -3, target to source -4, table tension +2.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "{target} smells like the poop chamber of a sick pig.",
+          "{target} eats rotten fruit, avoid his breath cloud."
+        ],
+        "pool_rule": "String or list of nonempty strings. Authored alternatives rotate; placeholders only when no authored candidate exists."
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "support",
+        "relationship": "friendly",
+        "phase": "*",
+        "source_mood": "*",
+        "target_mood": "*",
+        "relationship_min": 0,
+        "relationship_max": 100,
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand at a natural gameplay opportunity.",
+        "intent": "Directional relationship effects: source to target +4, target to source +3, table tension -1.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "I got your back, {target}."
+        ],
+        "pool_rule": "String or list of nonempty strings. Authored alternatives rotate; placeholders only when no authored candidate exists."
+      },
+      {
+        "source": "*",
+        "target": "*",
+        "kind": "threaten",
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "Eligible pair seated during a natural gameplay opportunity; phase and cadence must permit.",
+        "intent": "Speak to target; kind determines relationship effect. Legacy speaker prefixes are supported.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "{target} is here, that explains the rotten stench."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists.",
+        "relationship": "*",
+        "phase": "opening"
+      }
+    ],
+    "selection_help": {
+      "relationship": "Directed source-to-target opinion: hostile 0–35, neutral 36–64, friendly 65–100. \"*\" permits all. If omitted for generic rows, accuse/threaten=hostile, calm=neutral, praise=friendly. Omitted on existing named rows means any (legacy compatibility).",
+      "kind": "accuse/threaten lower both NPCs’ opinions of each other and increase tension; calm/praise improve both and lower tension.",
+      "speaker": "source is always the speaker, target the addressee. {source}, {target}, {player} expand to display names.",
+      "selection": "At most one exchange per eligible hand, with randomized hand gaps and a real-time minimum interval. Distinct authored eligible utterances preferred; least-used lines and pairs are favored. Busted/dead NPCs excluded. Existing named exchanges retained, generic rows work with any roster.",
+      "authoring": "For an extra generic exchange copy a generic row and modify dialogue and kind/relationship; no IDs required. Existing name-bearing lines retain their exact text."
+    }
+  },
+  "social_expansion": {
+    "purpose": "Discuss another NPC or hear an ambient exchange.",
+    "entries": {
+      "rumor": {
+        "speaker": "Player",
+        "audience": "Listener",
+        "trigger": "Subject is a third NPC. Player spreads a rumor about subject; listener’s opinion of subject falls.",
+        "intent": "The player makes a claim about the subject, not the listener.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Y'all do know that fella done strangled his didy.",
+          "The escaped murderer is here...careful.",
+          "Oh what horror, it's that cattle thief who killed Wyatt Tungsten at Satan's Gulch!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "rumor_reply": {
+        "speaker": "Listener NPC",
+        "audience": "Player",
+        "trigger": "After the player spreads a rumor, listener responds.",
+        "intent": "A reaction to the rumor about subject; no guaranteed truth.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "If that be a fact, we might need to do something drastic.",
+          "You know it can be dangerous to entertain those stories.",
+          "If only half of that is true...I shudder."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "defend": {
+        "speaker": "Player",
+        "audience": "Listener",
+        "trigger": "Player defends subject, raising listener’s opinion of subject.",
+        "intent": "Speak in support of subject; listener is the audience.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "I need y'all to trust me that y'all can trust them.",
+          "A fella you can trust right here.",
+          "Good characters bring out the good in us all."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "defend_reply": {
+        "speaker": "Listener NPC",
+        "audience": "Player",
+        "trigger": "Listener responds after player defends subject.",
+        "intent": "Express a reaction to the defense, not a defense of the player.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "I'm keeping my eyes on that fella, friend.",
+          "Well, I'll wait to see how kind this feller is.",
+          "I've heard about good folks more than I've seen 'em."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "reconcile": {
+        "speaker": "Player",
+        "audience": "Listener",
+        "trigger": "Player encourages listener and subject to reconcile; both directed scores can improve.",
+        "intent": "Urge listener to make peace with subject; not player’s own apology.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Hey there, just let the dust settle and leave it clean.",
+          "Drop it, partner. Ain't worth the trouble.",
+          "Keep the peace, for all of us."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "reconcile_reply": {
+        "speaker": "Listener NPC",
+        "audience": "Player",
+        "trigger": "Listener responds to proposed reconciliation with subject.",
+        "intent": "Express willingness, reservation or reluctance.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "There are some things, I suppose, I can put in the past.",
+          "I can know a man to be evil without losing my head, fella.",
+          "Your wisdom ain't needed on a wiser feller.",
+          "I'll take it easy...for now."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "ambient_accuse": {
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand, hostile source may address target when no better exchange is selected.",
+        "intent": "Accuse the target; source and target are seated NPCs, not the player.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "You sure a wormy SOB, huh?",
+          "This fool is up to no good!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "ambient_calm": {
+        "speaker": "NPC (source)",
+        "audience": "NPC (target)",
+        "trigger": "During an eligible hand, neutral source may address target when no better exchange is selected.",
+        "intent": "Calm or reassure the target.",
+        "fields": [
+          "source",
+          "target",
+          "player"
+        ],
+        "dialogue": [
+          "Take a breath, partner.",
+          "No need to let yer blood go'a boiling!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "social_polish": {
+    "purpose": "Direct apologies and truces; discussion of other NPCs.",
+    "entries": {
+      "apologize": {
+        "speaker": "Player",
+        "audience": "Addressed NPC (listener)",
+        "trigger": "Player chooses to apologize to the listener.",
+        "intent": "Player chooses to apologize to the listener.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Just lettin' ya know I sure am sorry, fella.",
+          "I ain't meant no harm to ya, I promise.",
+          "Please forgive me, partner.",
+          "My apologies, let's move on."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "apologize_reply": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "Listener responds to the player’s attempt to apologize to them.",
+        "intent": "Listener responds to the player’s attempt to apologize to them.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "I'll take your apology under careful consideration.",
+          "You sure can grovel, I 'spose."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "truce": {
+        "speaker": "Player",
+        "audience": "Addressed NPC (listener)",
+        "trigger": "Player chooses to offer a truce to the listener.",
+        "intent": "Player chooses to offer a truce to the listener.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Come on, friend, let's make a truce.",
+          "Call it all even? We keep the peace?",
+          "Let's shake on it and move on."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "truce_reply": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "Listener responds to the player’s attempt to offer a truce to them.",
+        "intent": "Listener responds to the player’s attempt to offer a truce to them.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "You done saying we work together? I s'pose it's possible.",
+          "You tellin' me y'all want some sort of truce? Interesting."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "truce_declined": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC declines the player’s truce.",
+        "intent": "NPC declines the player’s truce.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "No thank you, I don't see teamwork in your eyes.",
+          "Hell no, I ain't on your side.",
+          "Offer declined. Not happening, buster."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "praise": {
+        "speaker": "Player",
+        "audience": "Addressed NPC (listener)",
+        "trigger": "Player chooses to praise the subject NPC while speaking to the listener.",
+        "intent": "Player chooses to praise the subject NPC while speaking to the listener.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": "That feller is a gentle creature, I tell ya.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "praise_reply": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "Listener responds to the player’s attempt to praise the subject NPC.",
+        "intent": "Listener responds to the player’s attempt to praise the subject NPC.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": "Perhaps they are...",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "mock": {
+        "speaker": "Player",
+        "audience": "Addressed NPC (listener)",
+        "trigger": "Player chooses to mock the subject NPC while speaking to the listener.",
+        "intent": "Player chooses to mock the subject NPC while speaking to the listener.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": "Did I ever tell ya that I saw them almost drown in 2 inches of mud?.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "mock_reply": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "Listener responds to the player’s attempt to mock the subject NPC.",
+        "intent": "Listener responds to the player’s attempt to mock the subject NPC.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": "Ahaha, what a picture you paint.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "question": {
+        "speaker": "Player",
+        "audience": "Addressed NPC (listener)",
+        "trigger": "Player questions the subject NPC’s honesty while addressing the listener.",
+        "intent": "Player questions the subject NPC’s honesty while addressing the listener.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "You think he's an honest fella?",
+          "They someone we can trust, truly?"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "question_reply": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "Listener reacts to the question about the subject NPC’s honesty.",
+        "intent": "Listener reacts to the question about the subject NPC’s honesty.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "It sure is something to ponder, I guess.",
+          "You sure like raising questions, partner."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "take_side": {
+        "speaker": "Player",
+        "audience": "Listener",
+        "trigger": "Player sides with listener against subject; listener’s opinion of subject falls.",
+        "intent": "Support listener, not subject.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "I feel a truth in what you're getting at, partner.",
+          "You raise some real questions. I see your argument.",
+          "You got my support, I'll tell ya that."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "take_side_reply": {
+        "speaker": "Listener NPC",
+        "audience": "Player",
+        "trigger": "Listener reacts to player siding with them against subject.",
+        "intent": "Respond to support, not a truce.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Trust me, you're making the right call.",
+          "Good, just stick with me, and AWAY from them.",
+          "Us pure hearts gotta stick together, glad you agree."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "mock_backfire": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "Listener turns the player’s mockery back on them.",
+        "intent": "Listener turns the player’s mockery back on them.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "A tale propagated by rubes...",
+          "Funny fellas like you ain't trustworthy companions.",
+          "And why don't you go ride a horse off a canyon?"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "question_backfire": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "Listener reacts negatively to questioning another NPC’s honesty.",
+        "intent": "Listener reacts negatively to questioning another NPC’s honesty.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Quit tryin' to spread your wicked tales.",
+          "I don't want no gossiping gator in my ear.",
+          "You runnin' some smear campaign, fella?"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "reputation_dialogue": {
+    "purpose": "Optional conditional overrides. Five parts: NPC ID | event | mood | player relationship | subject relationship. * means any. Moods: calm, warm, confident, frustrated, resentful, intimidated. Relationships: neutral, friendly, hostile.",
+    "entries": {
+      "*|refuse_whiskey|*|*|*": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC=*; event=refuse_whiskey; mood=*; player relationship=*; subject relationship=*. * matches any.",
+        "intent": "Refuse a drink.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": "I'll have to pass on that drink, fella.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "*|refuse_talk|*|*|*": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC=*; event=refuse_talk; mood=*; player relationship=*; subject relationship=*. * matches any.",
+        "intent": "Refuse conversation.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": "I ain't dabble in chatter.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "*|demand_apology|*|*|*": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC=*; event=demand_apology; mood=*; player relationship=*; subject relationship=*. * matches any.",
+        "intent": "Demand that the player apologize.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "You apologize to me right now, buster.",
+          "I want an apology, now.",
+          "Say y'all are sorry or else."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "*|challenge_accusation|*|*|*": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC=*; event=challenge_accusation; mood=*; player relationship=*; subject relationship=*. * matches any.",
+        "intent": "Challenge the player’s accusation about the subject NPC.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "You're conjuring up pure waste.",
+          "I ain't seen you offer no proof.",
+          "Find someone else to manipulate."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "*|nice_hand|frustrated|*|*": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC=*; event=nice_hand; mood=frustrated; player relationship=*; subject relationship=*. * matches any.",
+        "intent": "Respond to a compliment while frustrated.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": "Fine, whatever, good hand.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "*|whiskey|intimidated|*|*": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC=*; event=whiskey; mood=intimidated; player relationship=*; subject relationship=*. * matches any.",
+        "intent": "Respond to an offered drink while intimidated.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": "I...suppose I could use a drink.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "*|defend_reply|*|*|friendly": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC=*; event=defend_reply; mood=*; player relationship=*; subject relationship=friendly. * matches any.",
+        "intent": "Respond to the player defending an NPC the listener likes.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "You said it best, partner.",
+          "Way to stand up for the slandered!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "*|truce_reply|*|hostile|*": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC=*; event=truce_reply; mood=*; player relationship=hostile; subject relationship=*. * matches any.",
+        "intent": "Respond to a truce in a hostile relationship if accepted.",
+        "fields": [
+          "name",
+          "target",
+          "listener",
+          "subject",
+          "player"
+        ],
+        "dialogue": [
+          "Ok...why not...",
+          "Maybe this can work."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "npc_dynamics": {
+    "purpose": "NPC relationship events; spoken by the source, or helper for mediation/defense.",
+    "entries": {
+      "bond": {
+        "speaker": "NPC (source)",
+        "audience": "Other NPC (target)",
+        "trigger": "Two NPCs become closer.",
+        "intent": "Speak as a participant, not a narrator. Two NPCs become closer.",
+        "fields": [
+          "source",
+          "target",
+          "helper",
+          "player"
+        ],
+        "dialogue": [
+          "We done hashed things out, good.",
+          "Takes two real fellows to sort out the bad."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "alliance": {
+        "speaker": "NPC (source)",
+        "audience": "Other NPC (target)",
+        "trigger": "An existing alliance strengthens.",
+        "intent": "Speak as a participant, not a narrator. An existing alliance strengthens.",
+        "fields": [
+          "source",
+          "target",
+          "helper",
+          "player"
+        ],
+        "dialogue": [
+          "We're tighter than King Henry's saddle on his horse, now ain't we?",
+          "We sure get along neatly, eh?"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "friction": {
+        "speaker": "NPC (source)",
+        "audience": "Other NPC (target)",
+        "trigger": "Two NPCs experience minor friction.",
+        "intent": "Speak as a participant, not a narrator. Two NPCs experience minor friction.",
+        "fields": [
+          "source",
+          "target",
+          "helper",
+          "player"
+        ],
+        "dialogue": [
+          "Getting sick of you poking me.",
+          "Just back off, partner.",
+          "Stop messin' with me, pal."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "argument": {
+        "speaker": "NPC (source)",
+        "audience": "Other NPC (target)",
+        "trigger": "Two NPCs argue.",
+        "intent": "Speak as a participant, not a narrator. Two NPCs argue.",
+        "fields": [
+          "source",
+          "target",
+          "helper",
+          "player"
+        ],
+        "dialogue": [
+          "Here comes the clown, all dressed in white!",
+          "You stink like a horse's ass, partner.",
+          "You ain't belong at this here table, ya bum!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "warning": {
+        "speaker": "NPC (source)",
+        "audience": "Other NPC (target)",
+        "trigger": "An NPC warns another during an escalating dispute.",
+        "intent": "Speak as a participant, not a narrator. An NPC warns another during an escalating dispute.",
+        "fields": [
+          "source",
+          "target",
+          "helper",
+          "player"
+        ],
+        "dialogue": [
+          "Keep pushing me and you'll see dark.",
+          "Pipe down now or you're getting it!",
+          "Your luck is gonna run out and I'll happily show ya how that goes!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "standoff": {
+        "speaker": "NPC (source)",
+        "audience": "Other NPC (target)",
+        "trigger": "Two NPCs enter a standoff.",
+        "intent": "Speak as a participant, not a narrator. Two NPCs enter a standoff.",
+        "fields": [
+          "source",
+          "target",
+          "helper",
+          "player"
+        ],
+        "dialogue": [
+          "Well, here comes the draw!",
+          "End of the line, porkchop!",
+          "Gimme one good reason not to send you flying!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "mediated": {
+        "speaker": "Intervening NPC (helper)",
+        "audience": "NPCs involved in the dispute",
+        "trigger": "A third NPC mediates a dispute.",
+        "intent": "Speak as a participant, not a narrator. A third NPC mediates a dispute.",
+        "fields": [
+          "source",
+          "target",
+          "helper",
+          "player"
+        ],
+        "dialogue": [
+          "Let's all just keep our heads, people.",
+          "Ain't life too short for this malarkey!?",
+          "Easy, fellas!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "stand_down": {
+        "speaker": "NPC (source)",
+        "audience": "Other NPC (target)",
+        "trigger": "NPCs back down from a standoff.",
+        "intent": "Speak as a participant, not a narrator. NPCs back down from a standoff.",
+        "fields": [
+          "source",
+          "target",
+          "helper",
+          "player"
+        ],
+        "dialogue": [
+          "Good. This nonsense ain't worth digging a single grave over.",
+          "Glad we avoided something crazy there...",
+          "A tragedy avoided like a horse pushed off the tracks!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "gunfight": {
+        "speaker": "NPC (source)",
+        "audience": "Other NPC (target)",
+        "trigger": "Source survived a resolved NPC confrontation; target was eliminated. The surviving NPC speaks after the outcome.",
+        "intent": "Speak as a participant, not a narrator. Source survived a resolved NPC confrontation; target was eliminated. The surviving NPC speaks after the outcome.",
+        "fields": [
+          "source",
+          "target",
+          "helper",
+          "player"
+        ],
+        "dialogue": [
+          "If you're gonna try me, you gotta give it a good try. Fool.",
+          "Enjoy the dirt nap, partner.",
+          "Say hello to Satan for me while you're down there."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "defended": {
+        "speaker": "Intervening NPC (helper)",
+        "audience": "NPCs involved in the dispute",
+        "trigger": "A helper defends another NPC.",
+        "intent": "Speak as a participant, not a narrator. A helper defends another NPC.",
+        "fields": [
+          "source",
+          "target",
+          "helper",
+          "player"
+        ],
+        "dialogue": [
+          "Hey, back off this fella.",
+          "Now stop this chaos!",
+          "You leave this fellow be, alright?!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "challenge_dialogue": {
+    "purpose": "NPC speaks to the player before a confrontation or in response to an apology.",
+    "entries": {
+      "warning": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC warns the player before a confrontation; an apology may be possible.",
+        "intent": "NPC warns the player before a confrontation; an apology may be possible.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Congratulations, you've found my limit. Ready to die, partner?",
+          "You really are trying to dig your own grave here, ain't ya?",
+          "I'm more ready to put you down than you can ever imagine."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "calmed": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC accepts the player’s apology and backs down.",
+        "intent": "NPC accepts the player’s apology and backs down.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "If your word is true, then I forgive you. Let's move on...",
+          "Alright...but never again am I letting something like this go.",
+          "You must be feeling lucky, punk...I forgive you."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "rejected": {
+        "speaker": "NPC",
+        "audience": "Player",
+        "trigger": "NPC rejects the player’s apology.",
+        "intent": "NPC rejects the player’s apology.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "I ain't hearing it. We settle this now.",
+          "The time has passed for apologies. Get ready.",
+          "The only apology I'm accepting is through a sacrifice, now draw!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "dealing": {
+    "purpose": "Table remarks during dealing incidents and dispute choices.",
+    "entries": {
+      "wrong_destination": {
+        "speaker": "NPC witness",
+        "audience": "Player/dealer",
+        "trigger": "A card was dealt to the wrong seat or location.",
+        "intent": "React to a detected irregularity; name identifies the detecting speaker. No NPC remark if unnoticed.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "That ain't where that card goes, brainless!",
+          "Sigh, can you deal or not?!",
+          "Ain't sure you belong at this table..."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "skipped_burn": {
+        "speaker": "NPC witness",
+        "audience": "Player/dealer",
+        "trigger": "Dealer omitted a required burn card.",
+        "intent": "React to a detected irregularity; name identifies the detecting speaker. No NPC remark if unnoticed.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Sure, skip a step, do whatever ya darn please I guess!",
+          "Do you fancy yourself the rulemaker?",
+          "This ain't how the game is played!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "exposed_card": {
+        "speaker": "NPC witness",
+        "audience": "Player/dealer",
+        "trigger": "Dealer exposed a card.",
+        "intent": "React to a detected irregularity; name identifies the detecting speaker. No NPC remark if unnoticed.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Exposing a card is a hanging offense in my town.",
+          "What are you trying to do here?!",
+          "You cheating?!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "caught_peek": {
+        "speaker": "NPC witness",
+        "audience": "Player/dealer",
+        "trigger": "A dealer peek was detected.",
+        "intent": "React to a detected irregularity; name identifies the detecting speaker. No NPC remark if unnoticed.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "We got a cheater! A cheater dealer!",
+          "Unacceptable. You should be ashamed.",
+          "You disgust me. Cheating? Really?"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "caught_burn_swap": {
+        "speaker": "NPC witness",
+        "audience": "Player/dealer",
+        "trigger": "Manipulation of the burn card was detected.",
+        "intent": "React to a detected irregularity; name identifies the detecting speaker. No NPC remark if unnoticed.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "We done saw you mess with that burn card!",
+          "You are a wretched soul without scruples.",
+          "There they go! Trying to rig the game!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "caught_stack": {
+        "speaker": "NPC witness",
+        "audience": "Player/dealer",
+        "trigger": "An attempt to stack the deal was detected.",
+        "intent": "React to a detected irregularity; name identifies the detecting speaker. No NPC remark if unnoticed.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Stacking the deal, huh? Trying to drown in some lead?",
+          "You need to stop this nonsense. Immediately.",
+          "What was that?!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "npc_error": {
+        "speaker": "Neutral narrator (Saloon)",
+        "audience": "Player",
+        "trigger": "An NPC dealer made a dealing mistake; neutral narration rather than an admission.",
+        "intent": "State the dealing error factually; name is the NPC dealer.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": "That fella just messed up the deal!",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "defended": {
+        "speaker": "NPC witness defending the dealer",
+        "audience": "Table",
+        "trigger": "An ally defends the dealer after an honest mistake.",
+        "intent": "Defend an honest dealer; name identifies the defending speaker.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": "We're all just humans, no feller is perfect.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "correct": {
+        "speaker": "Player",
+        "audience": "NPC involved in dispute (name)",
+        "trigger": "Player chooses to correct a dealing mistake.",
+        "intent": "Speak the chosen response; name is the NPC, not the player.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": "Guess fixing the issue is all we can do.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "redeal": {
+        "speaker": "Player",
+        "audience": "NPC involved in dispute (name)",
+        "trigger": "Player chooses to redeal.",
+        "intent": "Speak the chosen response; name is the NPC, not the player.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Ok.",
+          "So we run it back, I guess."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "deny": {
+        "speaker": "Player",
+        "audience": "NPC involved in dispute (name)",
+        "trigger": "Player denies the accusation.",
+        "intent": "Speak the chosen response; name is the NPC, not the player.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "I ain't done no wrong, calm down!",
+          "Did no such thing, stop crying."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "accuse": {
+        "speaker": "Player",
+        "audience": "NPC involved in dispute (name)",
+        "trigger": "Player counteraccuses during a dispute.",
+        "intent": "Speak the chosen response; name is the NPC, not the player.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "If anyone is cheating, it's you!",
+          "Quite the accusation from someone like yourself!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "threaten": {
+        "speaker": "Player",
+        "audience": "NPC involved in dispute (name)",
+        "trigger": "Player threatens during a dispute.",
+        "intent": "Speak the chosen response; name is the NPC, not the player.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "You're gonna get it!",
+          "A tornado is coming for you, partner!"
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "ignore": {
+        "speaker": "Player",
+        "audience": "NPC involved in dispute (name)",
+        "trigger": "Player ignores the dispute.",
+        "intent": "Speak the chosen response; name is the NPC, not the player.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Life goes on...",
+          "Whatever, I guess."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "saloon_events": {
+    "purpose": "Hand declarations, reactions, warnings and departures.",
+    "entries": {
+      "declaration": {
+        "speaker": "Player",
+        "audience": "Table",
+        "trigger": "Player announces their selected hand rank.",
+        "intent": "Announce the selected hand rank.",
+        "fields": [
+          "rank"
+        ],
+        "dialogue": "Here's what I got.",
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "declaration_correct": {
+        "speaker": "Outlaws (collective NPC speech)",
+        "audience": "Player",
+        "trigger": "NPCs react to a correct hand declaration.",
+        "intent": "React to the player’s hand declaration or blunder.",
+        "fields": [
+          "rank"
+        ],
+        "dialogue": [
+          "Glad ya know your cards.",
+          "Yep, that checks out."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "declaration_wrong": {
+        "speaker": "Outlaws (collective NPC speech)",
+        "audience": "Player",
+        "trigger": "NPCs react to an incorrect hand declaration.",
+        "intent": "React to the player’s hand declaration or blunder.",
+        "fields": [
+          "rank"
+        ],
+        "dialogue": [
+          "Who taught y'all to play?",
+          "You best not be tryin' to play a fast one on us."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "blunder_reaction": {
+        "speaker": "Outlaws (collective NPC speech)",
+        "audience": "Player",
+        "trigger": "Collective outlaw speech after an illegal poker action; disposition identifies the reaction type.",
+        "intent": "React to the player’s hand declaration or blunder.",
+        "fields": [
+          "disposition"
+        ],
+        "dialogue": [
+          "A little moron moment, eh?",
+          "Goofball.",
+          "Blunder blunder blunder. Like a dumb pirate."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      },
+      "departure": {
+        "speaker": "Departing NPC",
+        "audience": "Table",
+        "trigger": "An NPC voluntarily leaves; the departing NPC speaks before a separate factual exit notice.",
+        "intent": "A farewell from the NPC who is leaving.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Farewell for now.",
+          "Til next time, fellas.",
+          "I got a horse to ride to a warm bed."
+        ],
+        "pool_rule": "String or list of nonempty strings. Distinct authored alternatives rotate; placeholders only when no authored variant exists."
+      }
+    }
+  },
+  "_field_guide": {
+    "name": "Addressed NPC in social actions; see event intent for other sections.",
+    "target": "Addressed NPC in social actions; target NPC in ambient/dynamics.",
+    "listener": "NPC the player is speaking to.",
+    "subject": "Third NPC being discussed; empty for direct actions.",
+    "player": "Player display name.",
+    "source": "Initiating NPC in ambient/dynamics.",
+    "helper": "Intervening NPC in mediation/defense; may be empty otherwise.",
+    "rank": "Selected hand rank.",
+    "rounds": "Remaining ammunition.",
+    "count": "Number of armed opponents.",
+    "disposition": "NPC reaction disposition."
+  },
+  "table_interactions": {
+    "purpose": "Single player remark to the table; each living NPC independently selects a response. Joke uses existing player_actions joke and friendly pools. Buy round uses established whiskey responses. Whistle uses rank (1 highest, 6 lowest); hostile overrides favorable song reactions.",
+    "entries": {
+      "joke_hostile": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "A hostile or innately aggressive NPC hears the table-wide joke.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Don’t need no jokers at this table.",
+          "Try taking life seriously, you might see some progress.",
+          "Hush.",
+          "You see me laughin’, partner?"
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "ask_smoke_dislike": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "Asked for permission to smoke; listener is not hostile and dislikes smoking.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Would prefer you didn’t",
+          "I’d kindly ask that you didn’t.",
+          "Must you?",
+          "Can it wait, please? I got asthma."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "ask_smoke_accept": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "Asked for permission to smoke; listener is not hostile and does not dislike smoking.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "I don’t mind.",
+          "Go ahead.",
+          "It’s a free country.",
+          "Burn that sweet tobacco!"
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "ask_smoke_hostile_dislike": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "Asked for permission to smoke; listener is hostile and dislikes smoking.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Don’t. It’s as disgusting as you are.",
+          "You make the table smell bad enough as is.",
+          "I hope it speeds up your consumption, blacklung."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "ask_smoke_hostile_accept": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "Asked for permission to smoke; listener is hostile and does not dislike smoking.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Do you need to ask permission to breathe, too?",
+          "Just do it, dadgummit!",
+          "Can you even light a cigarette?"
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "smoke_accept": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "The listener is not hostile and dislikes_smoking is false.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "That smells like home.",
+          "Ah, I missed the smell of tobacco."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "smoke_upset": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "The listener dislikes smoking or is hostile; ignoring a previous objection increases the penalty.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Filthy manners.",
+          "This land will never be civilized with people like you.",
+          "Do you not give a damn what others think?",
+          "Go ahead, clog up my lungs, cretin."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "philosophy_player": {
+        "speaker": "Player",
+        "audience": "All seated NPCs",
+        "trigger": "The player lectures the whole table; rotate one authored lecture per use.",
+        "intent": "One player utterance for the entire action; no individual addressee.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "I was just revisiting the Kantian ideals that spread like a raging intellectual fire. Critique of Pure Reason is a truly masterful work.",
+          "Ya know, it’s called metaphysics because ‘meta’ is Greek for ‘after,’ and it was the chapter Aristotle wrote after his chapter on physics.",
+          "I never really understood the importance of asking questions until I discovered the Socratic method. What a way to widdle down the nitwits, huh?",
+          "I do miss those hallowed halls of Princeton back up in the North. I was like a Plato with a dozen Socrates. We’d burn the midnight oil discussing the Cartesian conundrums of this world."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "philosophy_chatty": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "NPC hears the player; listener is chatty, not hostile or innately aggressive.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "How interesting!",
+          "That’s fascinating stuff.",
+          "I do love a thinker."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "philosophy_neutral": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "NPC hears the player; listener is neutral, not hostile or innately aggressive.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "A high-falutin type, I see.",
+          "Alright, then.",
+          "That’s some book-learnin’ stuff."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "philosophy_quiet": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "NPC hears the player; listener is quiet, not hostile or innately aggressive.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Can we just play?",
+          "Don’t need no lecturing.",
+          "Let’s focus on the game."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "philosophy_hostile": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "NPC hears the player; hostility or innate aggression overrides social type.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Shut your lip, for chrissake’s!",
+          "I ain’t give a damn, quiet!",
+          "You really are a buffoon.",
+          "I’m pissed enough even when you’re quiet."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "frontier_tale_player": {
+        "speaker": "Player",
+        "audience": "All seated NPCs",
+        "trigger": "The player recounts one tale to the entire table; rotate the authored tales.",
+        "intent": "One player utterance for the entire action; no individual addressee.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "I once rode alongside Doc Holliday for a fortnight. We traded swigs from a bottle of filthy ol’ swish while we practiced our aim. I bested him in a bottle shootin’ contest twice in a row!",
+          "Ya know, Wyatt Earp once shined my boots for me. Kind fellow that man. If you ever see him, tell him ‘y’all don’t need that shinebox no more!’ He’ll know what ya mean.",
+          "I spent two weeks hidden in a cave once. I was on the run from some deputies after I duped that dumb ol’ sheriff into locking hisself in a cell while I done took his money. Old fool.",
+          "Any of y’all ever take a boat across the ocean? Probably not, but I have. Eight years of ranching had me in a rut, so I done up and left! Spent two years in Berlin learning the fiddle, then came back and helped liberate New Austin from those damnable fellows in the South."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "frontier_tale_chatty": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "NPC hears the player; listener is chatty, not hostile or innately aggressive.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Woah, what a story!",
+          "You’ve got quite a life!",
+          "Ah, I love a good tale from a cowpoke."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "frontier_tale_neutral": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "NPC hears the player; listener is neutral, not hostile or innately aggressive.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Interesting stuff.",
+          "Well, ain’t that something.",
+          "Well I’ll be."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "frontier_tale_quiet": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "NPC hears the player; listener is quiet, not hostile or innately aggressive.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "You might be a hooplehead, but that’s a fun story.",
+          "Every step is a dadgum adventure, huh?",
+          "Mighty fun tale, partner."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "frontier_tale_hostile": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "NPC hears the player; hostility or innate aggression overrides social type.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "You are an entangled inebriate, are you not?",
+          "...a conversation for the ages.",
+          "Self-obsessed blockhead.",
+          "Can it."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "buy_round_player": {
+        "speaker": "Player",
+        "audience": "All seated NPCs",
+        "trigger": "The player selects Buy a round once; accepting NPCs are individually charged.",
+        "intent": "One player utterance for the entire action; no individual addressee.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Here's to all of y'all.",
+          "A round on me, pals.",
+          "Drink up, buds."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "whistle_player": {
+        "speaker": "Player",
+        "audience": "All seated NPCs",
+        "trigger": "The player selects a registered tune from the six choices; {song} is the title.",
+        "intent": "One player utterance for the entire action; no individual addressee.",
+        "fields": [
+          "song",
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Got a song for all y'all.",
+          "Hope you folk like music.",
+          "I'm in the spirit of song.",
+          "Like a little music?",
+          "Here's a ditty y'all'll enjoy.",
+          "I just learned to whistle this one."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "drum_player": {
+        "speaker": "Player",
+        "audience": "All seated NPCs",
+        "trigger": "The player selects Drum on the table.",
+        "intent": "One player utterance for the entire action; no individual addressee.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Just finger drumming - y'all know this tune?",
+          "Ba da bum ba dum, I'm like Danny Carey. From TOOL.",
+          "Don't mind my musical talents, folks."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "ask_smoke_player": {
+        "speaker": "Player",
+        "audience": "All seated NPCs",
+        "trigger": "The player asks the entire table about smoking; no cigarette is lit yet.",
+        "intent": "One player utterance for the entire action; no individual addressee.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Y'all care if I enjoy a fresh cigarette?",
+          "Any folks object to me puffing a plant?",
+          "Care if I light this dart?",
+          "Itchin' for a smoke if y'all don't mind?",
+          "Gonna smoke some fine tobacco, that okay with you all?"
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "smoke_player": {
+        "speaker": "Player",
+        "audience": "All seated NPCs",
+        "trigger": "The player lights a cigarette; previous objections are considered.",
+        "intent": "One player utterance for the entire action; no individual addressee.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Ah, nicotine, my sweet darling.",
+          "Nothing beats that first puff.",
+          "My lungs hurt.",
+          "Ooh, this was rolled mighty fine.",
+          "Now I can focus.",
+          "Smell that? That's Virginia smoothness."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "drum_neutral": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "The NPC is not hostile to the player; no distrust effect.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Thanks for the music, {player}.",
+          "Play the washboard next.",
+          "My cousin Ribeye plays the kettle drum.",
+          "The sound of drumming takes me back to Gettysburg...what horrors."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "drum_hostile": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "The NPC is tense, distrustful or in a hostile mood; repeated drumming can worsen it.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "{player}, must you cause such frustration amongst us?",
+          "Y'all need to know when to quit the games.",
+          "Can you not sit with yourself, blockhead?"
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "whistle_favorite": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "Nonhostile listener ranks the chosen tune 1 (most liked).",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "song",
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Ah, {player}, that's my favorite tune! {song} is a beauty.",
+          "Whew, I sure do treasure {song}.",
+          "{player}, I gotta say, that is music to my one good ear.",
+          "Ah, {player}, whistlin' a classic, there.",
+          "You's got a refined taste in music, partner.",
+          "Sweet, sweet music. {song} was a good choice."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "whistle_enjoys": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "Nonhostile listener ranks the chosen tune 2.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "song",
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Not a bad tune to go with, {player}.",
+          "Oh, I know this! {song}!",
+          "I do love a little music, {player}.",
+          "Whistle sweet nothings. {song} is a classic."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "whistle_likes": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "Nonhostile listener ranks the chosen tune 3.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "song",
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "I 'spose I can appreciate a talented whistler. {song} is alright.",
+          "Whistlin' was my first instrument, ya know that? I practiced with {song} actually.",
+          "Ah, reminds me of whistlin' out on the ranch. {song} always takes me back.",
+          "Pleasant tune, {player}.",
+          "{song} ain't a terrible piece of music to whistle, {player}."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "whistle_indifferent": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "Nonhostile listener ranks the chosen tune 4.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "song",
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "{song}? Don't disturb me none, I suppose.",
+          "This is tolerable.",
+          "Well, alright then.",
+          "Whistlin' at the table? Yer right in these lands, I guess.",
+          "{player}, you sure like your little tunes."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "whistle_dislikes": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "Nonhostile listener ranks the chosen tune 5.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "song",
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "{player}, please go with another tune next time.",
+          "{song} is not a tune befitting of our milieu.",
+          "{player}, either whistle somethin' else, or give it a break.",
+          "Bleh, not a fan of that there tune, fella."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "whistle_least_favorite": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "Nonhostile listener ranks the chosen tune 6 (least liked).",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "song",
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Oh Christ, is that {song}? Stop that.",
+          "I despise this song, partner. Don't whistle another note.",
+          "{player}, you make my skin crawl when you whistle such filth.",
+          "Partner, you done triggered my nightmares whistlin' that dirty ditty.",
+          "Shut it, {player}.",
+          "{player}, I implore you to cease all vocal activity.",
+          "You gon' shut up or I'm gon' do it for ya!"
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      },
+      "whistle_hostile": {
+        "speaker": "NPC (individual)",
+        "audience": "Player",
+        "trigger": "The listener is hostile; song preference cannot make this reaction positive.",
+        "intent": "Individual NPC response to the player, not narration; may remain silent except mandatory replies.",
+        "fields": [
+          "song",
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Want me to make sure you never make a sound again, {player}?",
+          "Not another word out of you, hooplehead.",
+          "Quiet yourself immediately, or get the hell out of this saloon.",
+          "I'm gonna toss you out the door if you keep bothering me.",
+          "I truly detest you, {player}.",
+          "Stop being a damn nuisance."
+        ],
+        "pool_rule": "Distinct authored alternatives rotate; placeholders only if no authored variant."
+      }
+    }
+  },
+  "intoxication": {
+    "purpose": "Drinking refusal and rare intoxication-related ambient speech.",
+    "entries": {
+      "declined": {
+        "speaker": "NPC (selected drink recipient or intoxicated speaker)",
+        "audience": "Player",
+        "trigger": "An actual drink is declined due to reluctance or intoxication; hostility uses the existing reputation reply.",
+        "intent": "Authored NPC speech; not a mechanical notice.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "I’m all good on drinks, partner.",
+          "I’ll pass on the liquor, fella.",
+          "None for me. I need my wits about me.",
+          "No thanks.",
+          "I’m good.",
+          "Pass.",
+          "I must decline.",
+          "Naw, partner.",
+          "Save it for someone else, please."
+        ],
+        "pool_rule": "String or nonempty list. Authored alternatives rotate per NPC."
+      },
+      "mild": {
+        "speaker": "NPC (selected drink recipient or intoxicated speaker)",
+        "audience": "Table",
+        "trigger": "Rare ambient remark at 20–29 intoxication.",
+        "intent": "Authored NPC speech; not a mechanical notice.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "I do tell ya, I’m feelin’ quite at ease over here, mhmm.",
+          "Starting to feel all warm and fuzzy.",
+          "I sure did enjoy that drink. Got me nice and relaxed.",
+          "That whiskey sure was good…"
+        ],
+        "pool_rule": "String or nonempty list. Authored alternatives rotate per NPC."
+      },
+      "moderate": {
+        "speaker": "NPC (selected drink recipient or intoxicated speaker)",
+        "audience": "Table",
+        "trigger": "Rare ambient remark at 30–59 intoxication.",
+        "intent": "Authored NPC speech; not a mechanical notice.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Whew, those drinks were strong.",
+          "I feel like I need some coffee.",
+          "Maybe it’s the liquor, but I’m starting to kinda get how people can enjoy musical theater.",
+          "Feels nice to just rest my eyes a little."
+        ],
+        "pool_rule": "String or nonempty list. Authored alternatives rotate per NPC."
+      },
+      "heavy": {
+        "speaker": "NPC (selected drink recipient or intoxicated speaker)",
+        "audience": "Table",
+        "trigger": "Rare ambient remark at 60–79 intoxication.",
+        "intent": "Authored NPC speech; not a mechanical notice.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "Since when did we start getting dealt four cards?",
+          "Hahahaha…just thought of something funny. Anyone got more whiskey?",
+          "I sure is feeling dizzy and fantastical.",
+          "I think…..I forget what I was gonna say.",
+          "I’m itchin’ for a nice nap…so sleepy, so darn drunk.",
+          "I would like to offer uhhh, among the fine folksh at this present here establishery, a ‘cheers!’ as grand as my horse."
+        ],
+        "pool_rule": "String or nonempty list. Authored alternatives rotate per NPC."
+      },
+      "extreme": {
+        "speaker": "NPC (selected drink recipient or intoxicated speaker)",
+        "audience": "Table",
+        "trigger": "Rare ambient remark at 80–100 intoxication.",
+        "intent": "Authored NPC speech; not a mechanical notice.",
+        "fields": [
+          "name",
+          "player"
+        ],
+        "dialogue": [
+          "I love you folks…everyone is so darn beautiful. The world is so lovely!",
+          "I’m sad and angry and I want another shot. Someone buy me more of that fine medicine. I gotta…what was I saying?",
+          "I hereby announce to all fellers at this incredible saloon: I am srunk as dunk!",
+          "So much whiskey…I gotta eat some dadgum food. Les’ go ta’ da taggo bell!",
+          "Buh. So drunk. Can’t play."
+        ],
+        "pool_rule": "String or nonempty list. Authored alternatives rotate per NPC."
+      }
+    }
+  }
+}

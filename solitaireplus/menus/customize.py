@@ -231,11 +231,13 @@ def refresh_cosmetic_assets():
 def cosmetic_art_available(asset_id):
     catalog = {CUSTOMIZE_BACKGROUNDS: assets.background_catalog,
                CUSTOMIZE_FELTS: assets.felt_catalog, CUSTOMIZE_TITLES: assets.title_catalog}.get(state.customize_category)
-    return catalog.available(asset_id) if catalog is not None else True
+    return catalog.available(asset_id) if catalog is not None else asset_id in cursors.cursor_runtime_surfaces
 
 
 def get_customize_data():
     refresh_cosmetic_assets()
+    from solitaireplus.profile.cosmetics import merge_wild_west_ownership
+    merge_wild_west_ownership(state.unlocked_menu_backgrounds,state.unlocked_titles,cursors.unlocked_cursors)
     if state.current_game_mode in ("career", "head_to_head") or state.current_profile_slot is not None:
         unlock_ratings(state.career_ratings, (MENU_BACKGROUNDS, FELTS, TITLES),
                        (state.unlocked_menu_backgrounds, state.unlocked_felts, state.unlocked_titles))
@@ -310,7 +312,7 @@ def get_customize_page_count():
 
 def equip_customize_item(asset_id):
 
-    refresh_cosmetic_assets()
+    get_customize_data()
     if not cosmetic_art_available(asset_id):
         return
 

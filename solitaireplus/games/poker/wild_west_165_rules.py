@@ -14,7 +14,7 @@ HAND_RANKS = (
 
 
 def register_blunder(table, kind: str, *, intensity: int | None = None) -> str:
-    from solitaireplus.games.poker.wild_west_reactions import DISPOSITIONS
+    from solitaireplus.games.poker.wild_west_reactions import disposition_for, npc_record
     social = table.controller.social
     player = social.participants[table.controller.player_id]
     penalties = {
@@ -29,13 +29,16 @@ def register_blunder(table, kind: str, *, intensity: int | None = None) -> str:
     blunder, trust, tension = penalties[kind]
     if intensity is not None:
         blunder = min(36, blunder + min(12, max(0, int(intensity)) * 3))
+    from solitaireplus.games.poker.wild_west_progression import boosts_for
+    boost=boosts_for(table)
+    blunder,trust,tension=map(boost.blunder,(blunder,trust,tension))
     player.adjust_mistakes(blunder)
     player.adjust_trust(trust)
     social.adjust_tension(tension)
     for npc_id in table.controller.npc_ids:
         npc = social.participants[npc_id]
         if npc.alive:
-            personality = DISPOSITIONS.get(npc_id)
+            personality = disposition_for(table,npc_id)
             suspicion = personality.suspicion if personality else 1.0
             npc.adjust_distrust(table.controller.player_id, max(1, round(blunder * suspicion / 2.3)))
     return f'BLUNDER: {kind.upper()}! +{blunder} blunders, {trust} trust, +{tension} tension.'
@@ -45,7 +48,7 @@ def register_fold(table, fold_streak: int) -> str | None:
     """Penalize habitually surrendering, once per fold, with personality weighting."""
     if fold_streak < 4:
         return None
-    from solitaireplus.games.poker.wild_west_reactions import DISPOSITIONS
+    from solitaireplus.games.poker.wild_west_reactions import disposition_for, npc_record
     social = table.controller.social
     player = social.participants[table.controller.player_id]
     penalty = 2 if fold_streak < 6 else (4 if fold_streak < 8 else 6)
@@ -55,7 +58,7 @@ def register_fold(table, fold_streak: int) -> str | None:
         npc = social.participants[npc_id]
         if not npc.alive:
             continue
-        temperament = DISPOSITIONS.get(npc_id)
+        temperament = disposition_for(table,npc_id)
         impatience = (temperament.aggression if temperament else 1)
         npc.adjust_distrust(table.controller.player_id, max(1, round(penalty * impatience)))
     from solitaireplus.games.poker.wild_west_dialogue import dialogue_message
@@ -84,7 +87,7 @@ def declare_hand(table, chosen: int) -> tuple[bool, str]:
         player = table.controller.social.participants[table.controller.player_id]
         player.adjust_trust(3)
         table.controller.social.adjust_tension(-2)
-        return True, 'Correct declaration. The outlaws give a grudging nod.'
+        return True, 'Correct hand declaration.'
     consequence = register_blunder(table, 'declaration', intensity=abs(actual - chosen))
     return False, f'{consequence} Your hand was {HAND_RANKS[actual]}.'
 
@@ -97,12 +100,17 @@ def should_npc_draw(table, npc_id: str, hand: int, last_draw_hand: int, notoriet
     npc = social.participants[npc_id]
     if not npc.alive:
         return False
-    from solitaireplus.games.poker.wild_west_reactions import DISPOSITIONS
-    temperament = DISPOSITIONS.get(npc_id)
+    from solitaireplus.games.poker.wild_west_reactions import disposition_for, npc_record
+    temperament = disposition_for(table,npc_id)
     aggression = temperament.aggression if temperament else 1.0
     player = social.participants[table.controller.player_id]
     distrust = npc.distrust.get(table.controller.player_id, 50)
-    threshold = round(87 - aggression * 11) - min(8, notoriety // 12)
+    record = npc_record(table,npc_id)
+    threshold = round(87 - aggression * 11 - (record.get('impulsiveness',1)-1)*6 - (record.get('courage',1)-1)*4) - min(8, notoriety // 12)
+    memory = table.controller.psychology.state(npc_id)
+    if memory.truce:
+        return False
+    threshold = max(50,min(99,threshold + memory.fear//8 - memory.grudge//10))
     # Strong notoriety can also provoke a previously quiet outlaw; only
     # evaluate between cooldowns so shootouts cannot cascade.
     return (social.tension >= 66 and (player.mistakes >= 60 or notoriety >= 75)
@@ -116,7 +124,7 @@ def hostility_modifier(table, npc_id: str) -> float:
     return max(.65, min(1.4, 1.0 + (distrust - 50) / 180 + (social.tension - 50) / 400))
 
 
-def eliminate_gunned_npc(table, index: int) -> str:
+def eliminate_gunned_npc(table, index: int, *, cause="gunned", killer=None) -> str:
     """Fold and permanently eliminate a shot NPC without wiping pot contributions.
 
     The seat and its prior bets remain in the shared poker engine, preserving
@@ -128,6 +136,9 @@ def eliminate_gunned_npc(table, index: int) -> str:
     npc_id = table.controller.npc_ids[index]
     if game.npc_busted[index]:
         raise ValueError('That outlaw has already left the table')
+    if cause not in ('gunned','departed'):
+        raise ValueError('Unknown elimination cause')
+    table.controller.npc_fates[npc_id] = {'cause':cause,'killer':killer}
     table.controller.social.eliminate(npc_id)
     game.npc_folded[index] = True
     game.npc_has_acted[index] = True

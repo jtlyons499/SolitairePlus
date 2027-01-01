@@ -2,13 +2,157 @@
 
 All notable changes to Solitaire+ are recorded here. The newest version is at the top.
 
-How to use this file (maintainers and AI agents):
-* While working, add a short line under **[Unreleased]** for every player-visible change.
-* `tools/release.ps1` turns the **[Unreleased]** heading into the new version number and date.
-  It refuses to release when **[Unreleased]** is empty.
-* GitHub Release notes are copied from the matching section here automatically.
-
 ## [Unreleased]
+
+### Added — Wild West Hold'em
+
+#### Table setup and dealing
+- Introduced an independent single-player Hold'em experience with four NPC opponents at a saloon table with an elaborate web of player/NPC interactions.
+- Added Realistic, Hybrid, and Automatic dealing modes, staged card distribution, deck and burn-card management, placement validation and correction/reset controls.
+- Added dealing practice, configurable assistance, deck stacking, peeking, and burn-card swapping.
+- Added dealer mistakes, cheating attempts and detection, distrust, accusations, escalating notoriety and disputes.
+- Added default, randomized, and custom rosters, random previews and rerolling, and textured set-up controls.
+
+#### Characters and social simulation
+- Added 43 character definitions with unique combinations of ages, poker skills, aggression, dispositions, personality modifiers, and portrait support.
+- Added directional relationships, friendships, alliances, rivalries, grudges, trust, and distrust.
+- Added moods influenced by poker outcomes, with consequences for betting, social interactions, and confrontations.
+- Added memory of betrayal, defense, apologies and truces, apology refusals, apology demands, reconciliation, and voluntary departure.
+- Added spontaneous NPC conversations and independent multi-hand conflict escalation.
+- Added direct and third-party social interactions: rumors, defense, praise, mockery, questions about honesty, apologies, truces, reconciliation, and taking sides.
+- Added option to purchase whiskey for individual NPCs or buy rounds for the entire table, jokes, six selectable whistling tunes, table drumming, smoking permission requests, cigarettes, philosophical lectures, and frontier tales.
+- Added chatty, neutral, and quiet social types, smoking preferences, song rankings, individual responses, social fatigue, and diminishing returns.
+
+#### Drinking and confrontations
+- Added individual willingness to drink, acceptance/refusal, payment for accepted drinks, a hidden inebriation meter from 0–100, and gradual sobering up between hands.
+- Added intoxication-related poker assessment errors, dealing mistakes, chat messages, and graded confrontation penalties.
+- Added personal duels and NPC standoffs, ammunition, intervention choices, apologies, recovery periods, and eliminations.
+- Added individual reaction speed, restraint, resolve, and spatial shot windows. Age, mood, and intoxication levels affect duel performance.
+- Added distinct bankrupt/deceased indicators and hover-over character inspection panels with relationships, status, grudge, and effective duel statistics.
+
+#### Persistent progression
+- Persistent, independent Wild West XP and leveling system: +10 for winning a hand, +25 for a player-caused gunfight elimination, and +125 for being the last outlaw standing. Dealing practice does not award XP.
+- Added cumulative ten-level rewards, persistent cosmetic ownership across Solitaire+, XP recovery, and duplicate-award protection.
+- Added progression display and rewards screen. Gameplay boosts earned from leveling up can be disabled independently of XP and cosmetics.
+
+| Level | XP | Reward |
+|---|---:|---|
+| 1 | 0 | Standard gameplay |
+| 2 | 100 | "Cowboy" menu background, +5% card-peeking stealth and rumor effectiveness |
+| 3 | 200 | "The Good" menu title, +8% defense, reconciliation and praise effectiveness; slower opponent reactions (5% longer reaction time) |
+| 4 | 300 | "Lasso" cursor, +10% deck-stacking and exposure stealth |
+| 5 | 400 | +10% burn-card swapping stealth, protection against first actual missed personal-duel shot per run |
+| 6 | 500 | "Cowpoke" menu background, +15% wider shot window in duels |
+| 7 | 600 | "Western Stars" avatar top, +15% apology and truce effectiveness |
+| 8 | 700 | "Gunslinger" avatar top, Hypnotize ability once per run |
+| 9 | 850 | "Tombstone" avatar top, 25% reduced blunder consequences |
+| 10 | 1000 | Rocket Launcher in lieu of revolver, 2.2× spatial shot window (stacks with Level 6) |
+
+- Hypnotize ability clears active opponents' distrust towards user once per run, without erasing grudges or relationships.
+- Rocket Launcher increases the spatial shot window and uses dedicated firing/elimination sounds. The standard revolver is retained without the applicable boost.
+
+#### Dialogue and presentation
+- Over 400 original lines of Wild West dialogue, including contextual conversations, accusations, social activities, intoxication and confrontations.
+- Added rotating dialogue pools, contextual relationship/mood/phase selectors, and immediate-repeat avoidance.
+- Added paced conversation, immediate urgent messages, duplicate suppression, bounded queues, and protection against stale dialogue from eliminated characters.
+- Added expanded chat, scrollable Saloon History, unread glow, improved wager displays, payout details, dealing controls, and tooltips.
+- Added dialogue validation, recovery snapshots, and fallback handling. Sound effects honor global SFX volume.
+
+### Added — Career systems
+
+#### Sponsorships and public relations
+- Added ten sponsor definitions across six tiers, with Solitaire+ at the top in its own tier.
+- Added eligibility requirements, payments, contract durations, descriptions, controversy warnings, and clickable sponsor details.
+- Added personalized offers, signings, completions, and repeat-contract correspondence. 74 personalized sponsorship email entries.
+- Added contract history, lifetime payments, duration variables, paragraph templates, and persistent contract state.
+- Added seven sponsor-specific controversy event definitions across two sponsor configurations, with randomized scheduling, probability, fan-loss ranges, harmless outcomes, and no-incident chances. Reloads do not reroll scheduled incidents.
+- Added PublicRelations.ug as the parent website for "Narci PR" and The Scandal Scribe, slotted in the career hub alongside the Job Finder and Real Estate website buttons.
+- Added six PR employee profiles and five Scandal Scribe employee profiles, 10 regular tabloid articles, and one final article definition.
+- Added randomized NPC appearances, explanatory disclaimers, unread article glow, yellow active-tab borders, and contract selection styling.
+- Added milestone-driven press publication opportunities tied to achievements, fans, jobs, residences, levels, wins, cash, playtime, and cryptid discoveries.
+
+#### Records, tracking, and correspondence
+- Added per-profile Career records, observed rating/cash/fan/level peaks, milestone history, activity, and financial records.
+- Added active Career playtime and per-game time tracking.
+- Added Star Tracker ranking by fans, rating, and Public Appeal, with a search function.
+- Added persistent NPC watchlists and rank-preserving leaderboard filtering.
+- Added non-destructive inbox subscriptions by mail category.
+- Added reputation rewards and duplicate-notification protection.
+
+### Changed — Career activities and progression
+- Integrated Wild West Hold'em as a Career Action Event, with a victory reward of $3,000 and defeat/abandonment penalty of $1,000, with the penalty limited so that Career funds do not fall below $1,000.
+- New months schedule one Wild West and one existing Dead Man's Hand event, with at most two ordinary Solitaire challenges. Historical calendar entries are preserved.
+- Added isolated Career attempt settlement, day advancement, duplicate-reward protection, and interrupted-attempt recovery. Standalone Wild West Hold'em cannot alter Career event state.
+- Replaced signature tracing with personalized autograph interactions: 14 fan templates, 42 requester names, four message choices per template (56 total), individualized satisfaction and reactions, freehand multi-stroke signatures, and clear/submit controls.
+- Each autograph event presents two fans.
+- Improved Public Appeal persistence, positive fan momentum grace/decay, autograph rewards scaled to existing fans, and press interview fan gains/losses by approximately 20%.
+- Added 180-day cooldown for repeated Public Appeal promotion emails.
+- Improved calendar skip-ahead controls and hitboxes.
+
+### Changed — Existing poker games
+
+#### Shared intelligence
+- Integrated persistent Career NPC wealth into betting risk tolerance, relative buy-in costs, opening bets, raises, calls, bluffing, and wager sizing across all five existing single-player variants.
+- Preserved personality, skill, stack pressure, and hidden-information restrictions.
+- Improved all-in legality, contested showdowns, wager caps, and betting validation.
+
+#### Blind Man's Bluff
+- Added configurable tables for one to five AI opponents, dedicated setup, delayed buy-in deduction, dynamic seating, chip animation, and stack displays.
+- Added layered portrait support and initials fallback, setup sounds, readable chat, and opaque quick-chat menus for readability.
+- Improved estimated equity/pot odds, restraint against strong visible cards, multiway bluffing, and decisions against all-in opponents.
+
+#### Five-O Poker
+- Changed final two cards in each column to remain hidden from opponents until showdown, the AI opponent accounts for unknown cards.
+- Improved affordable opening-bet calls, restraint against repeated raises, and showdown descriptions.
+- Removed overlapping result banner, improved chat scrolling and opaque quick-chat menus, fixed showdown crash after certain raise-call sequences.
+
+#### Five Card Draw and Seven Card Stud
+- Improved chat font sizing, wrapping, scrollable history, scrollbars, rendering efficiency, and opaque quick-chat backgrounds.
+
+### Changed — Dead Man's Hand
+- Added configurable gravity and jumping settings, allowing higher jumps and slower falls.
+- Added configurable starting health for customized matches.
+- Removed overhead enemy health bars for a cleaner and more immersive combat experience.
+- Added color-coded bot outlines to distinguish shield damage (blue) from health damage (red).
+- Improved visual combat feedback and the readability of enemy damage states.
+
+### Changed — Solitaire and other games
+- Added preverified randomized Classic/Klondike and variant deal infrastructure, including Yukon and Stalactites proof-backed deals.
+- Improved Score-Four hints to prioritize positive integers, then nonnegative integer solutions, while retaining exact rational arithmetic and fractional intermediate solutions.
+- Faro: improved rounded panels, wager spacing, click guidance, and static rendering caches.
+- Roulette: improved wager highlighting, chip labels, and dozen/column descriptions.
+- Horse Racing: improved betting previews, overflow indicators, chip labels, and panel caches, while preserving "Full Res" / "Crusty" rendering paths.
+
+### New writing content
+- Over 400 original lines of Wild West dialogue, covering character relationships, rivalries, accusations, drinking, social activities and confrontations.
+- 43 Wild West characters with individual personalities, behavioral traits and social preferences.
+- Ten fictional sponsors with personalized correspondence, company descriptions and potential controversies, including 74 sponsorship email entries.
+- Eleven tabloid article definitions and eleven public relations and tabloid employee profiles.
+- Fourteen personalized autograph encounter templates, featuring 42 requester names and 56 selectable messages.
+- Selective re-writing of NPC bios
+
+### Artwork, customization, and interface
+- Updated splash artwork for v0.4.0 with a pulsing golden release announcement.
+- Added seven unlockable cosmetics: two backgrounds, one title, one cursor, and three avatar tops.
+- Added avatar-top category, layering, locked previews, and global ownership integration.
+- Added 27 custom achievement icons compared with v0.3.0, all achievements should now have their own custom icon.
+- Added five dedicated Wild West sound effects: fatal outcome, revolver firing, revolver elimination, rocket firing, and rocket elimination.
+- Corrected rounded-panel overflow across Profile Editor, Career Event Selection, Career Events, Head-to-Head Solitaire, King Pong, Suit Snake, Battle Bosses, Arcade Hub, Arcade Machine Selection, and Ace Invaders.
+- Improved typography, artwork handling, wrapping, scrollbars, hitboxes, selection indicators, and layout consistency.
+
+### Performance, persistence, and stability
+- Further optimized Career calendar history, leaderboard calculations, monthly rollover, display scaling, and NPC rating processing to reduce repeated work and improve responsiveness, particularly in long-running careers.
+- Optimized save-data construction, encoding, backup interval checks, and redundant backup JSON validation. Retained atomic saves, rotating backups and recovery mechanisms.
+- Improved chat rendering and cached repeated casino panel rendering.
+- Corrected sponsorship formatting/template handling, Five-O evaluation, dealing resets, repeated notoriety warnings, invalid-action queue flooding, stale eliminated-character dialogue, overlapping payout controls, wager displays, and reaction-speed labels.
+- Improved missing-resource handling, dialogue recovery, and roster previews.
+- Corrected updater packaging classification to avoid stale dialogue reuse. Excluded known private/development paths and non-runtime authoring review data from packages.
+- Synchronized release-facing game and Windows resource version to 0.4.0.
+
+### Developer tools and validation
+- Added F9 performance profiling, CSV reports and frame-stage/calendar/autosave/rollover diagnostics.
+- Added F8 Wild West inspection/debug menu, drinking simulations, progression, and confrontation diagnostics.
+- Added consolidated dialogue validation, asset/source inventories, and expanded regression tests for poker, Career, customization, persistence, and packaging.
 
 ## [0.3.0] - 2026-12-09
 
@@ -193,7 +337,7 @@ Silver Spring RPG joins Solitaire+, alongside a new career game library, expande
 
 - Dead Man's Hand: configurable Free for All and Team Deathmatch, match timers, kill limits, weapon filters, host team assignments and friendly fire.
 
-- Dead Man's Hand multiplayer: host-started rooms for 2â€“6 players, individual respawns and scores, multi-opponent rendering, a room scoreboard, and rematches.
+- Dead Man's Hand multiplayer: host-started rooms for 2–6 players, individual respawns and scores, multi-opponent rendering, a room scoreboard, and rematches.
 
 - Dead Man's Hand PvP: improved opponent perspective and ADS scaling, plus host-selectable campaign arenas with overhead previews.
 
@@ -209,7 +353,7 @@ Silver Spring RPG joins Solitaire+, alongside a new career game library, expande
 ### New
 - **A real installer.** `SolitairePlus-Setup-<version>.exe` installs the game for your Windows account only (no administrator prompt), adds Start Menu shortcuts (and an optional desktop shortcut), can bring over saves from an old unzipped copy, and uninstalls cleanly from Windows Settings. Your saves are only deleted if you say so.
 - Signed releases include a public publisher certificate for inspection. The updater checks publisher signatures without changing Windows certificate trust settings.
-- **In-game updates.** The game checks for a new version when it starts and shows an "Update to â€¦" button on the main menu. Click it and the game saves, closes, updates only the files that changed, and reopens. You can also check by hand (Options â†’ Updates â†’ Check now), or turn the automatic check off.
+- **In-game updates.** The game checks for a new version when it starts and shows an "Update to …" button on the main menu. Click it and the game saves, closes, updates only the files that changed, and reopens. You can also check by hand (Options → Updates → Check now), or turn the automatic check off.
 - Updates are checked for the developers' signature. If an update can't be verified, the updater warns you twice before it will install anything.
 - An interrupted update (for example a power cut) is undone automatically the next time you start the game.
 - Your Options choices (music, volume, sound effects, window size, fullscreen, double-click) are now remembered between launches.
@@ -239,7 +383,7 @@ Silver Spring RPG joins Solitaire+, alongside a new career game library, expande
 - Restart after a Head-to-Head race deal now restores the race deal, not a different one.
 - In Head-to-Head, the 3-2-1 countdown no longer counts against your time, and the opponent no longer keeps racing while you're in Options (both clocks pick up where they left off).
 - Clicking the top row of the Career calendar no longer opens a free Solitaire round that paid career rewards without using a day.
-- After a career Solitaire round, "Leave table? â†’ No" now returns to the Career hub instead of dealing an extra round that paid full rewards.
+- After a career Solitaire round, "Leave table? → No" now returns to the Career hub instead of dealing an extra round that paid full rewards.
 - Leaving a career round from the pause menu, or backing out of the difficulty screen, no longer leaves the round's challenge rules on the next game.
 - Removed the Solitaire F7/F8 debug keys (the instant win moves to the F10 debug menu later).
 - The Career hub and leaderboards no longer rebuild the whole NPC roster several times a frame.

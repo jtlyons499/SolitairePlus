@@ -3,6 +3,7 @@ from solitaireplus.games.solitaire.rules import BASE_HEIGHT
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from version import __version__ as BUILD_VERSION
 import math
+from functools import lru_cache
 import pygame
 from solitaireplus.app import state
 from solitaireplus.app import state_names
@@ -17,6 +18,41 @@ options_screen = lazy("solitaireplus.menus.options_screen")
 # ==================================================
 # SPLASH SCREEN
 # ==================================================
+
+RELEASE_HIGHLIGHTS = {
+    "0.4.0": ("Wild West Hold'em", "Public Relations Overhaul",
+              "Dynamic Emails and Optimization"),
+}
+
+
+@lru_cache(maxsize=2)
+def _highlight_surfaces(lines):
+    font = pygame.font.Font(None, 34)
+    result = []
+    for line in lines:
+        face = font.render(line, True, (255, 239, 179))
+        shadow = font.render(line, True, (35, 25, 12))
+        gold = font.render(line, True, (255, 190, 55))
+        result.append((face, shadow, gold))
+    return tuple(result)
+
+
+def _draw_release_highlights(surface, elapsed_seconds, first_y):
+    lines = RELEASE_HIGHLIGHTS.get(BUILD_VERSION, ())
+    if not lines:
+        return
+    pulse = (1 + math.sin(elapsed_seconds * 2.2)) / 2
+    for i, (face, shadow, gold) in enumerate(_highlight_surfaces(lines)):
+        rect = face.get_rect(center=(BASE_WIDTH // 2, first_y + i * 34))
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            surface.blit(shadow, rect.move(dx, dy))
+        gold.set_alpha(int(45 + 200 * pulse))
+        for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2),
+                       (-1, -1), (1, -1), (-1, 1), (1, 1)):
+            surface.blit(gold, rect.move(dx, dy))
+        face.set_alpha(255)
+        surface.blit(face, rect)
+
 
 def draw_splash_screen():
     current_time = pygame.time.get_ticks()
@@ -80,6 +116,7 @@ def draw_splash_screen():
             (145, 150, 146)
         )
         window.game_surface.blit(version, (24, BASE_HEIGHT - 34))
+        _draw_release_highlights(window.game_surface, elapsed_seconds, 470)
         return
 
     # Original splash fallback
@@ -180,8 +217,9 @@ def draw_splash_screen():
 
     window.game_surface.blit(
         prompt_surface,
-        (0, 0)
+        (0, -95)
     )
+    _draw_release_highlights(window.game_surface, elapsed_seconds, 660)
 
 
 def handle_event(event):

@@ -3,6 +3,7 @@
 EVENTS = (
     ("poker_playoffs", "Poker Playoffs"),
     ("dead_mans_hand", "Dead Man's Hand"),
+    ("wild_west_holdem", "Wild West Hold'em"),
     ("Poker Night", "Poker Night"),
     ("Casino Night", "Casino Night"),
     ("Arcade Night", "Arcade Night"),
@@ -19,7 +20,7 @@ EVENTS = (
 def matches(entry, key):
     return isinstance(entry, dict) and not entry.get("completed") and (
         entry.get("event_id") == key or entry.get("title") == key
-        or (key == "dead_mans_hand" and entry.get("challenge_id") == key))
+        or (key in ("dead_mans_hand", "wild_west_holdem") and entry.get("challenge_id") == key))
 
 
 def next_month(year, month):

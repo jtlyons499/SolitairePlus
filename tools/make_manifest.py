@@ -45,7 +45,7 @@ MANIFEST_NAMES = {"manifest.json", "manifest.json.p7s"}
 SCHEMA = 1
 
 EXES = {"SolitairePlus.exe": "game", "SolitaireNet.exe": "net", "SolitaireUpdater.exe": "updater"}
-CONTENT_PREFIXES = tuple(f"{DATA_DIR}/{folder}/" for folder in ("assets", "data", "multiplayer"))
+CONTENT_PREFIXES = tuple(f"{DATA_DIR}/{folder}/" for folder in ("assets", "data", "multiplayer", "solitaireplus/games/poker/wild_west_dialogue"))
 CONTENT_FILES = {f"{DATA_DIR}/version.py"}
 
 # What each built component is made from. Over-including only causes an extra

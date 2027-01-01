@@ -48,7 +48,12 @@ for cursor_index, filename in enumerate(state.cursor_files):
     state.asset_id = os.path.splitext(filename)[0]
     path = os.path.join(CURSOR_FOLDER, filename)
 
-    source = pygame.image.load(path).convert_alpha()
+    try:
+        source = pygame.image.load(path).convert_alpha()
+    except (OSError,pygame.error):
+        if state.asset_id=="cursor_lasso":
+            continue
+        raise
 
     cursor_surfaces[state.asset_id] = source
     cursor_runtime_surfaces[state.asset_id] = (
@@ -68,9 +73,12 @@ for cursor_index, filename in enumerate(state.cursor_files):
     )
 
     if os.path.isfile(preview_path):
-        state.preview_source = pygame.image.load(
-            preview_path
-        ).convert_alpha()
+        try:
+            state.preview_source = pygame.image.load(preview_path).convert_alpha()
+        except (OSError,pygame.error):
+            if state.asset_id!="cursor_lasso":
+                raise
+            state.preview_source=source
     else:
         state.preview_source = source
 
@@ -128,7 +136,14 @@ for cursor_index, filename in enumerate(state.cursor_files):
         "order": (cursor_index + 1) * 10,
     }
 
+from solitaireplus.games.poker.wild_west_progression import COSMETICS as WW_COSMETICS
+for key,(level,kind,label,filename) in WW_COSMETICS.items():
+    if kind=="cursor":
+        data=cursor_cosmetics.setdefault(key,{"name":label,"path":os.path.join(CURSOR_FOLDER,filename),"order":3000+level})
+        data["unlock_description"]=f"Reach Wild West Level {level}"
 unlocked_cursors = set(cursor_cosmetics.keys()) - cosmetics.REWARD_CURSOR_IDS
+if hasattr(state,"unlocked_menu_backgrounds") and hasattr(state,"unlocked_titles"):
+    cosmetics.merge_wild_west_ownership(state.unlocked_menu_backgrounds,state.unlocked_titles,unlocked_cursors)
 
 if state.selected_cursor not in cursor_runtime_surfaces:
     if "cursor" in cursor_runtime_surfaces:

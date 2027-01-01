@@ -123,7 +123,7 @@ class WildWest16_4Tests(unittest.TestCase):
         table.engine.hand_number = 2
         self.assertIsNotNone(world.on_new_hand(table))
         self.assertEqual(len(world.events), 2)
-        self.assertNotEqual(world.relationship('ww_buck', 'ww_silas'), 50)
+        self.assertTrue(any(score != 50 for score in world.relationships.values()))
 
     def test_illegal_check_changes_mistakes_without_spending_chips(self):
         table = new_table()

@@ -1154,13 +1154,12 @@ def _decide_trait_action(
     )
     noise_width *= 1.0 - .45*strategy.get("weight", 0)
 
-    perceived_strength = _clamp(
-        strength
-        + rng.uniform(
-            -noise_width,
-            noise_width
-        )
-    )
+    noise_sample = rng.uniform(-noise_width, noise_width)
+    increase = context.get("wild_west_impairment", 0.)
+    if increase > 0:
+        from solitaireplus.games.poker.wild_west_drinking import appraisal_noise
+        noise_sample = appraisal_noise(noise_sample,noise_width,skill_factor,increase)
+    perceived_strength = _clamp(strength + noise_sample)
 
     # One classification for every variant (strategy.EARLY_STREETS): the single
     # betting round of Five-O and Blind Man's Bluff is a final round, not an early one.

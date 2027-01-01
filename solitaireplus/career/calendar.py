@@ -63,6 +63,10 @@ def advance_career_day(
     )
 
     if current_index is not None:
+        # A started Wild West event cannot be discarded by skipping the day.
+        from solitaireplus.games.poker.wild_west_career import forfeit_interrupted
+        if forfeit_interrupted(state,correspondence.observe_cash):
+            completed=False
 
         current_entry = (
             state.career_current_schedule[
@@ -291,7 +295,7 @@ def build_default_career_schedule(year=None, month=None, day=None):
 
     refresh_adventure_schedule(schedule, state.career_bigfoot_story, state.career_alien_story)
     poker_playoffs.schedule_playoffs(schedule, year, month, day, state.career_poker_playoffs)
-    dmh_schedule.schedule_dmh(schedule, night.CAREER_ACTIVITY_CHALLENGE)
+    dmh_schedule.schedule_action_events(schedule, night.CAREER_ACTIVITY_CHALLENGE, night.CAREER_ACTIVITY_ROUND)
     return schedule
 
 def ensure_career_schedule():
@@ -306,7 +310,7 @@ def ensure_career_schedule():
         second_half = build_default_career_schedule()[15:30]
         state.career_current_schedule.extend(second_half)
     poker_playoffs.schedule_playoffs(state.career_current_schedule, state.career_year, state.career_month, state.career_day_of_month, state.career_poker_playoffs)
-    dmh_schedule.schedule_dmh(state.career_current_schedule, night.CAREER_ACTIVITY_CHALLENGE, state.career_day_of_month)
+    dmh_schedule.schedule_action_events(state.career_current_schedule, night.CAREER_ACTIVITY_CHALLENGE, night.CAREER_ACTIVITY_ROUND, state.career_day_of_month)
 
 
 def get_current_career_activity_index():

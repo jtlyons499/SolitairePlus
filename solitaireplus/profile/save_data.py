@@ -481,7 +481,8 @@ def apply_profile_save_data(
         "top_01"
     )
 
-    if state.selected_avatar_top not in assets.avatar_tops:
+    from solitaireplus.profile.cosmetics import available_avatar_tops
+    if state.selected_avatar_top not in available_avatar_tops(assets.avatar_tops):
         state.selected_avatar_top = "top_01"
 
     state.player_name = identity.get(
@@ -872,6 +873,8 @@ def apply_profile_save_data(
 
     cursors.unlocked_cursors.clear()
     cursors.unlocked_cursors.update(unlocked_cursors)
+    from solitaireplus.profile.cosmetics import merge_wild_west_ownership
+    merge_wild_west_ownership(state.unlocked_menu_backgrounds,state.unlocked_titles,cursors.unlocked_cursors)
     leveling.sync_unlocks_for_current_level()
     unlocked_cursors = cursors.unlocked_cursors
 

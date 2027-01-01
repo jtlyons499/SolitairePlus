@@ -142,6 +142,7 @@ career_inbox_selected = None
 career_inbox_page = 0
 career_inbox_body_scroll = 0
 career_mail_state = None
+career_records = {}  # valid before the first profile load or autosave
 career_rating = 1000
 career_rating_results = {}
 career_poker_playoffs = {}

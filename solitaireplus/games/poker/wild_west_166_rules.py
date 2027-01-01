@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from solitaireplus.games.poker.wild_west import clamp
-from solitaireplus.games.poker.wild_west_reactions import DISPOSITIONS
+from solitaireplus.games.poker.wild_west_reactions import disposition_for, npc_record
 
 PERSONAL_DUEL_THRESHOLD = 100
 AMMO_CAPACITY = 6
@@ -47,19 +47,20 @@ class GunfightReputation:
         elif category in ('bluff', 'pressure'):
             self.change_tension(npc_id, max(4, round(distrust_delta * .8)))
         elif category in ('friendly', 'polite'):
-            self.change_tension(npc_id, min(-4, round(distrust_delta)))
+            self.change_tension(npc_id, min(0, round(distrust_delta)) if action_key=='whiskey' else min(-4, round(distrust_delta)))
 
     def after_blunder(self, table):
         for npc_id in table.controller.npc_ids:
             if table.controller.social.participants[npc_id].alive:
-                self.change_tension(npc_id, 7)
+                from solitaireplus.games.poker.wild_west_progression import boosts_for
+                self.change_tension(npc_id, boosts_for(table).blunder(7))
 
     def after_fold_pressure(self, table, fold_streak):
         if fold_streak < 4:
             return
         for npc_id in table.controller.npc_ids:
             if table.controller.social.participants[npc_id].alive:
-                personality = DISPOSITIONS.get(npc_id)
+                personality = disposition_for(table,npc_id)
                 aggression = personality.aggression if personality else 1
                 self.change_tension(npc_id, max(1, round(aggression * 3)))
 
@@ -83,7 +84,7 @@ class GunfightReputation:
         for other in table.controller.npc_ids:
             if other == npc_id or not social.participants[other].alive:
                 continue
-            temperament = DISPOSITIONS.get(other)
+            temperament = disposition_for(table,other)
             suspicion = temperament.suspicion if temperament else 1
             social.participants[other].adjust_distrust(table.controller.player_id,
                                                          max(3, round((12 if aggressor == 'player' else 3) * suspicion)))
@@ -123,8 +124,10 @@ def armed_responder_indices(table, social_world, reputation, target_index, aggre
         if not npc.alive:
             continue
         distrust = npc.distrust.get(player_id, 50)
-        loyal_to_player = distrust <= 15 and trust >= 75
+        loyal_to_player = (distrust <= 15 and trust >= 75) or (distrust <= 30 and trust >= 60
+                            and (table.controller.psychology.state(npc_id).goodwill >= 35 or table.controller.psychology.state(npc_id).support_count >= 3)
+                            and table.controller.psychology.state(npc_id).grudge < 20)
         hates_target = social_world.relationship(npc_id, target_id) <= 18 and distrust <= 55
-        if not (loyal_to_player or hates_target):
+        if not (loyal_to_player or hates_target or npc_record(table,npc_id).get('courage',1)<.35):
             responders.append(index)
     return responders, True

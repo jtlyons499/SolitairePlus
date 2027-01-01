@@ -29,6 +29,12 @@ class Shootout:
     phase: str = 'aim'
     hit: bool = False
     fired_ms: int = 0
+    profiles: dict = field(default_factory=dict)
+    identities: dict[int, str] = field(default_factory=dict)
+    miss_protection: bool = False
+    spared: bool = False
+    rocket_launcher: bool = False
+    expanded_window: bool = False
     _view: object = field(default=None, init=False, repr=False)
 
     @property
@@ -60,15 +66,27 @@ class Shootout:
                     - (self.player_level - 1) * 36) * 2.2
                    + self.notoriety * 3.5 + (150 if self.unprovoked else 0)))
 
-    def hit_radius(self):
-        return max(31, min(57, round(39 + self.player_level * 3 + self.trust / 18
+    def hit_radius(self, index=None):
+        base = max(31, min(57, round(39 + self.player_level * 3 + self.trust / 18
                                      - (8 if self.unprovoked else 0))))
+        profile = self.profiles.get(index)
+        return max(22,min(160 if self.expanded_window else 72,round(base*profile.aim_window))) if profile else base
 
-    def time_limit_ms(self):
+    def base_time_limit_ms(self):
         count = len(self.target_indices)
         if not self.unprovoked:
             return 4500 if self.aggressor == 'npc' else 3500
         return 2500 + count * 1000 if count >= 2 else 3500
+
+    def target_time_limit_ms(self, index):
+        profile = self.profiles.get(index)
+        base = self.base_time_limit_ms()
+        return round(base/profile.reaction) if profile else base
+
+    def time_limit_ms(self):
+        # The first remaining opponent's timer is the shared failure deadline.
+        return min((self.target_time_limit_ms(i) for i in self.hostile_remaining),
+                   default=self.base_time_limit_ms())
 
     def crosshair_x(self, now_ms):
         travel = 1030.0
@@ -90,8 +108,12 @@ class Shootout:
         positions = self.target_positions()
         remaining = self.hostile_remaining
         nearest = min(remaining, key=lambda i: abs(positions[i] - x)) if remaining else None
-        if nearest is None or abs(positions[nearest] - x) > self.hit_radius():
+        if nearest is None or abs(positions[nearest] - x) > self.hit_radius(nearest):
             self.fail(now_ms)
+            if self.miss_protection and not self.unprovoked and len(self.target_indices)==1:
+                self.spared = True
+                self.miss_protection = False
+                return Shot('spared')
             return Shot('miss')
         self.hit_indices.add(nearest)
         if not self.hostile_remaining:

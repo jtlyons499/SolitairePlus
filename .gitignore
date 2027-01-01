@@ -46,3 +46,12 @@ _patch_backups/
 
 # Archived patch files
 _patch_backups/
+# Local batch backups, audit exports, and release-readiness working files
+.solitaireplus_batch_backups/
+_audit/
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key

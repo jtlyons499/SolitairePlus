@@ -57,7 +57,39 @@ def reward_owned(cosmetic_type, asset_id, backgrounds, felts, titles, cursors):
 
 
 # Cursor cosmetics that are rewards (cases, Prize Counter); filled by register_reward_cosmetics().
-REWARD_CURSOR_IDS = set(LEVEL_CURSOR_IDS)
+from solitaireplus.games.poker.wild_west_progression import COSMETICS as WW_COSMETICS, ProgressionStore, owned_cosmetics
+
+REWARD_CURSOR_IDS = set(LEVEL_CURSOR_IDS) | {key for key,(_,kind,_,_) in WW_COSMETICS.items() if kind=="cursor"}
+
+
+def merge_wild_west_ownership(backgrounds, titles, cursors, xp=None):
+    """Reconstruct global Wild West entitlements into existing profile sets."""
+    if xp is None:
+        xp=ProgressionStore().summary()["xp"]
+    owned=owned_cosmetics(xp)
+    for key in owned:
+        kind=WW_COSMETICS[key][1]
+        target={"background":backgrounds,"title":titles,"cursor":cursors}.get(kind)
+        if target is not None:
+            target.add(key)
+    return owned
+
+
+def available_avatar_tops(options, xp=None):
+    if xp is None:
+        xp=ProgressionStore().summary()["xp"]
+    owned=owned_cosmetics(xp)
+    return [key for key in options if key not in WW_COSMETICS or key in owned]
+
+
+def register_wild_west_cosmetics():
+    for key,(level,kind,label,filename) in WW_COSMETICS.items():
+        folder={"background":"backgrounds","title":"titles"}.get(kind)
+        if folder:
+            catalog=MENU_BACKGROUNDS if kind=="background" else TITLES
+            catalog.setdefault(key,{"name":label,"path":f"assets/ui/menu_ui/{folder}/{filename}",
+                                    "order":3000+level,"unlock_description":f"Reach Wild West Level {level}"})
+
 
 
 def register_reward_cosmetics():
@@ -68,6 +100,7 @@ def register_reward_cosmetics():
     are intentionally allowed: ownership can be earned now and the art can be dropped in later
     without changing code or losing the unlock.
     """
+    register_wild_west_cosmetics()
     for reward in [*CASE_ITEMS.values(), *ARCADE_PRIZE_CATALOG]:
         if reward.get("kind") != "cosmetic":
             continue
