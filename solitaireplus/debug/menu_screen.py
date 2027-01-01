@@ -1,4 +1,5 @@
 """The F10 debug menu screen (moved out of legacy.py)."""
+from types import SimpleNamespace
 from solitaireplus.career import correspondence
 from solitaireplus.debug.menu import ACTION_ACE_INVADERS
 from solitaireplus.debug.menu import ACTION_ACHIEVEMENT_TEST
@@ -78,8 +79,7 @@ solitaire_screen = lazy("solitaireplus.games.solitaire.screen")
 
 def _debug_cash_minimum(action):
     # Shared poker minimum is $100; Faro and Horse Races require $10.
-    if action in (ACTION_DEAD_MANS_HAND, ACTION_DEAD_MANS_HAND_DEBUG):
-        return 15000  # Covers every difficulty's defeat penalty.
+    # Both F10 DMH launchers are practice runs; no career stake or penalty.
     if action in (ACTION_POKER_NIGHT, ACTION_CASUAL_CARDS, ACTION_CASINO_NIGHT,
                   ACTION_TEXAS_HOLDEM, ACTION_FIVE_CARD_DRAW, ACTION_SEVEN_CARD_STUD,
                   ACTION_FIVE_O_POKER, ACTION_BLIND_MANS_BLUFF):
@@ -90,14 +90,13 @@ def _debug_cash_minimum(action):
 
 
 
-_amount_modal = None
+_modal = SimpleNamespace(amount=None)
 
 def _open_amount(title, prompt, initial, minimum, maximum, callback):
-    global _amount_modal
     if getattr(state, "free_play_snapshot", None) is not None:
         show_debug_message("Exit Free Play before changing profile progression.")
         return
-    _amount_modal = dict(title=title, prompt=prompt, text=str(int(initial)),
+    _modal.amount = dict(title=title, prompt=prompt, text=str(int(initial)),
                          minimum=minimum, maximum=maximum, callback=callback,
                          selected=True, error="")
 
@@ -107,13 +106,12 @@ def _amount_rects():
     return panel, pygame.Rect(panel.x+45,panel.y+112,470,48), pygame.Rect(panel.x+45,panel.bottom-65,220,42), pygame.Rect(panel.right-265,panel.bottom-65,220,42)
 
 def _amount_event(event):
-    global _amount_modal
-    m = _amount_modal
+    m = _modal.amount
     _, field, cancel, confirm = _amount_rects()
     submit = False
     if event.type == pygame.KEYDOWN:
         if event.key in (pygame.K_ESCAPE, pygame.K_F10):
-            _amount_modal = None
+            _modal.amount = None
             return
         if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             submit = True
@@ -130,7 +128,7 @@ def _amount_event(event):
         pos = state.game_mouse_pos
         if pos is not None:
             if cancel.collidepoint(pos):
-                _amount_modal = None
+                _modal.amount = None
                 return
             if field.collidepoint(pos): m['selected'] = True
             submit = confirm.collidepoint(pos)
@@ -140,11 +138,11 @@ def _amount_event(event):
         if not m['minimum'] <= value <= m['maximum']:
             m['error'] = f"Enter {m['minimum']:,} to {m['maximum']:,}."
             return
-        _amount_modal = None
+        _modal.amount = None
         m['callback'](value)
 
 def _draw_amount():
-    m = _amount_modal
+    m = _modal.amount
     if m is None: return
     surface = window.game_surface
     shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
@@ -179,7 +177,7 @@ def handle_event(event):
     if scribe_tools.is_open():
         scribe_tools.handle_event(event)
         return
-    if _amount_modal is not None:
+    if _modal.amount is not None:
         _amount_event(event)
         return
 
@@ -213,10 +211,11 @@ def handle_event(event):
             show_debug_message("Open F10 from a saved career hub.")
             return
         if debug_action in DEBUG_LAUNCH_ACTIONS:
-            actions.debug_end_free_play_sandbox()
-            # Only fund game/night launches, never calendar jumps.
+            left_free_play = actions.debug_end_free_play_sandbox()
+            # Only fund explicit game/night launches from outside Free Play.
+            # Restoring a sandbox must never silently grant profile cash.
             minimum = _debug_cash_minimum(debug_action)
-            if minimum and state.career_cash < minimum:
+            if not left_free_play and minimum and state.career_cash < minimum:
                 state.career_cash = minimum
 
         # A jump to the Career Hub also leaves the "debug" mode of a debug night the player

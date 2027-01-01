@@ -169,11 +169,24 @@ class WinButtonLayoutTests(unittest.TestCase):
         keep_state(self)
 
     def test_it_sits_in_the_solitaire_column_like_the_other_buttons(self):
-        rect = win_button_rect()
-        challenge = menu._ACTION_RECTS[menu.CHALLENGE_ENTRIES[-1][0]]
-        self.assertEqual((rect.x, rect.width, rect.height), (challenge.x, challenge.width, challenge.height))
-        self.assertGreater(rect.top, challenge.bottom, 'not below the Solitaire challenges')
-        self.assertTrue(pygame.Rect(0, 0, 1366, 768).contains(rect))
+        original = menu._ui.klondike_expanded
+        try:
+            for expanded in (False, True):
+                menu._ui.klondike_expanded = expanded
+                menu._rebuild_action_rects()
+                with self.subTest(klondike_expanded=expanded):
+                    rect = win_button_rect()
+                    variant = menu._ACTION_RECTS[menu.ACTION_STALACTITES]
+                    self.assertEqual((rect.x, rect.width, rect.height), (variant.x, variant.width, variant.height))
+                    self.assertGreater(rect.top, variant.bottom)
+                    for action, _ in menu.CHALLENGE_ENTRIES:
+                        self.assertEqual(action in menu._ACTION_RECTS, expanded)
+                        if expanded:
+                            self.assertGreater(rect.top, menu._ACTION_RECTS[action].bottom)
+                    self.assertTrue(pygame.Rect(0, 0, 1366, 768).contains(rect))
+        finally:
+            menu._ui.klondike_expanded = original
+            menu._rebuild_action_rects()
 
     def test_it_overlaps_no_other_button_in_any_accordion_state(self):
         expanded = menu.get_expanded_minigame_category()

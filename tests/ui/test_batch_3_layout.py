@@ -128,7 +128,7 @@ class LayoutTests(unittest.TestCase):
                  fonts=SimpleNamespace(option_label_font=self.large,option_value_font=self.medium,
                                        difficulty_detail_font=self.small),
                  render_fitted=render_fitted,draw_pair=pair,
-                 leaderboard_engine=SimpleNamespace(get_player_leaderboard_rank=lambda:1),
+                 leaderboard_engine=SimpleNamespace(get_career_leaderboard=lambda:[{"is_player":True}]),
                  career_names=SimpleNamespace(get_career_residence_name=lambda:"Very Long Residence Name "*3,
                                               get_career_job_name=lambda:"Very Long Job Title "*3),
                  get_career_hub_image=lambda *a:None,prestige=SimpleNamespace(refresh=lambda *a:None),
@@ -148,7 +148,7 @@ class LayoutTests(unittest.TestCase):
                   "rating":10**13+i,"last_change":(-1)**i*123456789,
                   "is_player":i==0} for i in range(20)]
         state=SimpleNamespace(career_leaderboard_rating_key="overall",career_rating=10**13,
-                              career_ratings={"overall":10**13},career_leaderboard_page=0)
+                              career_ratings={"overall":10**13},career_leaderboard_page=0, game_mouse_pos=None)
         fit_calls=[]
         def record_fit(font,text,color,width,height):
             fitted=render_fitted(font,text,color,width,height)
@@ -168,6 +168,10 @@ class LayoutTests(unittest.TestCase):
                  career_leaderboard_prev_rect=pygame.Rect(0,0,10,10),
                  career_leaderboard_next_rect=pygame.Rect(0,0,10,10),
                  get_country_flag_surface=lambda *a:None,personality_summary=personality_summary,render_fitted=record_fit)
+        from solitaireplus.career import leaderboards_screen, watchlist
+        env.update(filtered_rows=lambda key:watchlist.filter_rows(entries, ""),
+                   _query="", _focus=False, _followed=False,
+                   **{name:getattr(leaderboards_screen,name) for name in ("_search_rect","_clear_rect","_watch_rect")})
         exec(compile(ast.Module(body=[node],type_ignores=[]),str(source),"exec"),env)
         env["draw_career_leaderboards"]()
         self.assertIn("+123,456,789",fit_calls)

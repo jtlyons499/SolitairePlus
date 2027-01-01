@@ -63,9 +63,9 @@ PLAYER_RADIUS = 0.24
 # Limits the host applies to guest data (B82).
 PVP_JUMP_GRAVITY = JUMP_GRAVITY * 0.80  # 25% more jump height, gentler falling
 PVP_JUMP_IMPULSE = JUMP_IMPULSE
-MAX_POSE_Z = PVP_JUMP_IMPULSE ** 2 / (2 * PVP_JUMP_GRAVITY) + 0.05
+DEFAULT_POSE_Z = PVP_JUMP_IMPULSE ** 2 / (2 * PVP_JUMP_GRAVITY) + 0.05
 # Network pose parser accepts the maximum configurable legal jump apex.
-MAX_POSE_Z = MAX_POSE_Z * (200 / 125) / 0.5
+MAX_POSE_Z = DEFAULT_POSE_Z * (200 / 125) / 0.5
 MOVE_SLACK_FACTOR = 1.5   # a pose may move up to 1.5x walking speed since the last accepted one...
 MOVE_SLACK_TILES = 0.5    # ...plus half a tile for jitter
 SHOT_ORIGIN_TILES = 0.75  # a shot must start this close to the guest's last accepted pose
@@ -1041,13 +1041,13 @@ class DeadMansHandPvPMode:
             return None
 
         ground = floor_height(self.game.level, pose["x"], pose["y"], pose["z"])
-        ceiling = ground + MAX_POSE_Z
+        ceiling = ground + DEFAULT_POSE_Z
 
         if prev is not None:
             previous_ground = floor_height(self.game.level, prev["x"], prev["y"], prev["z"])
             ceiling = max(
                 ceiling,
-                previous_ground + MAX_POSE_Z,
+                previous_ground + DEFAULT_POSE_Z,
                 prev["z"]
             )
 

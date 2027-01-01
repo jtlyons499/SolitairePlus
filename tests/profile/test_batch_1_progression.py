@@ -103,12 +103,12 @@ class ProgressionTests(unittest.TestCase):
 
 
 class DMHRewardsTests(unittest.TestCase):
-    def test_all_stakes_and_net_settlement(self):
+    def test_all_penalties_and_full_victory_rewards(self):
         for name, stake, gross in (("Easy",1000,3000), ("Medium",1500,4000),
                                    ("Hard",5000,15000), ("Nightmare",15000,50000)):
             with self.subTest(difficulty=name):
                 self.assertEqual(difficulty.PRESETS[name][4:], (stake, gross))
-                self.assertEqual(difficulty.payout(name, True), gross-stake)
+                self.assertEqual(difficulty.payout(name, True), gross)
                 self.assertEqual(difficulty.payout(name, False), -stake)
 
     def test_nightmare_affordability_and_practice(self):
@@ -122,7 +122,7 @@ class DMHRewardsTests(unittest.TestCase):
         state.career_cash = 15000
         self.assertTrue(env["_begin_difficulty"]("Nightmare"))
         self.assertEqual(state.career_cash, 15000)  # settlement occurs at exit
-        self.assertEqual(env["_capture_result"](), 35000)
+        self.assertEqual(env["_capture_result"](), 50000)
         game.singleplayer_career = False
         state.career_cash = 0
         self.assertTrue(env["_begin_difficulty"]("Nightmare"))

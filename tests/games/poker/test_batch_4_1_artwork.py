@@ -95,7 +95,7 @@ class ArtworkQualityTests(unittest.TestCase):
              patch.object(state, 'game_mouse_pos', None, create=True):
             options_screen.draw_artwork_options_panel()
         calls = buttons.draw_menu_button.call_args_list
-        self.assertEqual([c.args[1] for c in calls], ['Crusty', 'Original'])
+        self.assertEqual([c.args[1] for c in calls], ['Crusty', 'Full Res'])
         self.assertEqual([c.kwargs['selected'] for c in calls], [False, True])
         screen_rect = surface.get_rect()
         for r in (options_screen.artwork_crusty_rect, options_screen.artwork_original_rect):
@@ -104,8 +104,8 @@ class ArtworkQualityTests(unittest.TestCase):
         with patch.object(state, 'holdem_options_open', True), \
              patch.object(poker_options, 'draw_modern_button', wraps=poker_options.draw_modern_button) as draw:
             poker_options.draw_holdem_options_overlay(surface, None)
-        calls = [c for c in draw.call_args_list if c.args[2] in ('Crusty', 'Original')]
-        self.assertEqual([c.args[2] for c in calls], ['Crusty', 'Original'])
+        calls = [c for c in draw.call_args_list if c.args[2] in ('Crusty', 'Full Res')]
+        self.assertEqual([c.args[2] for c in calls], ['Crusty', 'Full Res'])
         self.assertEqual([c.kwargs['accent_color'] for c in calls], [None, (70, 95, 125)])
         for r in (poker_options.holdem_artwork_crusty_rect, poker_options.holdem_artwork_original_rect):
             self.assertTrue(poker_options.holdem_options_panel_rect.contains(r))

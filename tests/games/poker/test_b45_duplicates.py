@@ -44,8 +44,9 @@ def play_texas_holdem_street_sound():
 # The Rect each name held once start-up finished (the later assignment in the old main.py).
 KEPT_RECTS = {
     "profile_switch_rect": (630, 650, 240, 48),
-    "career_jobs_rect": (740, 703, 390, 26),
-    "career_real_estate_rect": (335, 703, 390, 26),
+    "career_jobs_rect": (605, 703, 255, 26),
+    "career_real_estate_rect": (335, 703, 255, 26),
+    "career_pr_rect": (875, 703, 255, 26),
     "career_leaderboards_rect": (1175, 285, 180, 45),
     "career_news_rect": (1175, 645, 180, 45),
     "career_back_rect": (1175, 710, 180, 45),

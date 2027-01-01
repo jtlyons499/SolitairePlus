@@ -33,8 +33,8 @@ def make_ui_font(style, nominal_size, bold=False):
     avoid inflating rows and labels when a different system typeface is chosen.
     """
     # Small UI labels need stronger strokes at the logical canvas resolution.
-    bold = bool(bold or (normalize_style(style) != "classic" and nominal_size <= 24))
     legacy = pygame.font.SysFont(None, nominal_size, bold=bold)
+    bold = bool(bold or (normalize_style(style) != "classic" and nominal_size <= 24))
     family = _family(normalize_style(style))
     if not family:
         return legacy

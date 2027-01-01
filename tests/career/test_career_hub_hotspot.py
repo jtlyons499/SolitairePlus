@@ -25,7 +25,7 @@ OLD_HOTSPOT = pygame.Rect(500, 175, 300, 55)
 
 HUB_RECT_NAMES = (
     "career_jobs_rect", "career_real_estate_rect", "career_leaderboards_rect", "career_news_rect",
-    "career_back_rect",
+    "career_back_rect", "career_pr_rect",
 )
 
 
@@ -162,6 +162,7 @@ class CareerHubHotspotTests(unittest.TestCase):
     def test_fixed_hub_buttons_still_open_their_screens(self):
         expected = {
             "career_jobs_rect": state_names.STATE_CAREER_JOBS,
+            "career_pr_rect": state_names.STATE_CAREER_PR,
             "career_real_estate_rect": state_names.STATE_CAREER_REAL_ESTATE,
             "career_leaderboards_rect": state_names.STATE_CAREER_LEADERBOARDS,
             "career_news_rect": state_names.STATE_CAREER_NEWS,

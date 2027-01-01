@@ -236,8 +236,6 @@ _CATEGORY_RECTS = {}
 _CHILD_ACTIONS = set()
 
 _CLOSE_RECT = pygame.Rect(533, 704, 300, 48)
-# In the Solitaire column, one empty row below the challenges.
-_WIN_SOLITAIRE_ROUND_RECT = _column_rect(1, len(CHALLENGE_ENTRIES) + 1)
 
 
 def _rebuild_action_rects():
@@ -249,7 +247,6 @@ def _rebuild_action_rects():
     for row_index, (action, _label) in enumerate(CAREER_ENTRIES):
         _ACTION_RECTS[action] = _column_rect(0, row_index)
 
-    global _WIN_SOLITAIRE_ROUND_RECT
     _ACTION_RECTS[ACTION_KLONDIKE_TOGGLE] = _column_rect(1, 0)
     row_index = 1
     if _ui.klondike_expanded:
@@ -262,8 +259,7 @@ def _rebuild_action_rects():
     for action in (ACTION_YUKON, ACTION_STALACTITES):
         _ACTION_RECTS[action] = _column_rect(1, row_index)
         row_index += 1
-    _WIN_SOLITAIRE_ROUND_RECT = _column_rect(1, row_index + 1)
-    _ACTION_RECTS[ACTION_WIN_SOLITAIRE_ROUND] = _WIN_SOLITAIRE_ROUND_RECT
+    _ACTION_RECTS[ACTION_WIN_SOLITAIRE_ROUND] = _column_rect(1, row_index + 1)
 
     y = _BUTTON_START_Y
     compact = _ui.expanded_minigame_category == "playoffs"
@@ -474,7 +470,7 @@ def _draw_win_solitaire_round_button(
         draw_menu_button,
         difficulty_detail_font,
 ):
-    rect = _WIN_SOLITAIRE_ROUND_RECT
+    rect = _ACTION_RECTS[ACTION_WIN_SOLITAIRE_ROUND]
     if available:
         draw_menu_button(rect, WIN_SOLITAIRE_ROUND_LABEL, mouse_pos, font=difficulty_detail_font)
         return

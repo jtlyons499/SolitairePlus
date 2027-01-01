@@ -19,7 +19,7 @@ def extract(path, name, namespace, cls=None):
 
 class FastSkipTests(unittest.TestCase):
     def test_shortcut_click_calls_skip_once(self):
-        controls = SimpleNamespace(playoffs_result=None, event_warp_open=False,
+        controls = SimpleNamespace(playoffs_result=None, event_warp_open=False, records_open=False,
                                    playoffs_intro_open=False, warp_open=False,
                                    event_warp_rect=SimpleNamespace(collidepoint=lambda p:False),
                                    request_fast_skip_at=Mock(return_value=9))

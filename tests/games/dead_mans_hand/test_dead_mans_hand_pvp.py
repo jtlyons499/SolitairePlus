@@ -26,6 +26,7 @@ import pygame
 
 from solitaireplus.games.dead_mans_hand import pvp
 from solitaireplus.games.dead_mans_hand.levels import wall_at
+from solitaireplus.games.dead_mans_hand.levels import support_height
 from solitaireplus.games.dead_mans_hand.pvp import PVP_DAMAGE, SPAWNS, DeadMansHandPvPMode
 from solitaireplus.ui import text as ui_text
 
@@ -77,7 +78,7 @@ def spot_in_front_of(x, y, angle, level):
     for distance in (2.0, 1.5, 2.5, 1.0, 3.0):
         px = x + math.cos(angle) * distance
         py = y + math.sin(angle) * distance
-        if wall_at(level, px, py) is None and pvp._los(level, px, py, x, y):
+        if support_height(level, px, py, pvp.PLAYER_RADIUS) == 0.0 and pvp._los(level, px, py, x, y):
             return px, py
     raise AssertionError("no open floor in front of the spawn")
 
@@ -379,17 +380,22 @@ class HostChecksGuestDataTests(PvPCase):
                                        health=999, score=5, protected=True, respawn=True))
             remote = mode.remote_pose
             self.assertEqual(set(remote), {"x", "y", "z", "angle", "weapon", "ads", "dead"})
-            self.assertAlmostEqual(remote["z"], pvp.JUMP_IMPULSE ** 2 / (2 * pvp.JUMP_GRAVITY) + 0.05)
+            self.assertAlmostEqual(remote["z"], pvp.PVP_JUMP_IMPULSE ** 2 / (2 * pvp.PVP_JUMP_GRAVITY) + 0.05)
             self.assertEqual(remote["ads"], 1.0)
             self.assertAlmostEqual(remote["angle"], gangle)
-            # Claiming z=5 no longer dodges the hitscan (the jump dodge needs z > .72).
+            # The legacy duel cannot use the configurable room's larger jump ceiling.
+            self.assertLess(remote["z"], pvp.MAX_POSE_Z)
+            # After landing, the accepted pose must be hittable.
+            clock.advance(1.0)
+            send_pose(mode, peer, pose(gx, gy, gangle))
+            self.assertEqual(mode.remote_pose["z"], 0.0)
             host_facing_guest_spawn(mode)
             self.assertTrue(mode.game.fire())
             mode.update(0.0)
             self.assertEqual(mode.authority[1]["health"], 100 - PVP_DAMAGE["pistol"])
 
             # A teleport across the arena is refused; a walking step is accepted.
-            far = (2.5, 13.5)
+            far = (2.5, 9.5)
             self.assertIsNone(wall_at(mode.game.level, *far))
             send_pose(mode, peer, pose(*far))
             self.assertEqual((mode.remote_pose["x"], mode.remote_pose["y"]), (gx, gy))
@@ -416,7 +422,7 @@ class HostChecksGuestDataTests(PvPCase):
             self.guest_at_spawn(mode, peer)
             level = mode.game.level
             # The guest walks across the arena (time passes, so the long move is allowed).
-            death = (14.5, 9.5)  # about 6.4 tiles from the guest spawn
+            death = (11.5, 7.5)  # more than four tiles from the guest spawn
             clock.advance(5.0)
             send_pose(mode, peer, pose(*death))
             self.assertEqual((mode.remote_pose["x"], mode.remote_pose["y"]), death)
