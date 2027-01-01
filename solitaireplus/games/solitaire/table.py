@@ -24,7 +24,7 @@ game = Game(
 # Temporarily keep the experimental verified-deal generator out of ordinary
 # play while it is being rebuilt. Head-to-Head still uses its race-only
 # constructive deal path.
-VERIFIED_DEALS_ENABLED = False
+VERIFIED_DEALS_ENABLED = True
 
 # ==================================================
 # COSMETIC SYNC

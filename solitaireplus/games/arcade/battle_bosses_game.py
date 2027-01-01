@@ -6,6 +6,7 @@ Joker projectile. The player defends the lower-left fort against three Career
 NPC rivals.
 """
 from __future__ import annotations
+from solitaireplus.ui.artwork import scale_artwork, quality
 from solitaireplus.app import paths
 from solitaireplus.ui import text as ui_text
 
@@ -613,14 +614,14 @@ class BattleBossesGame:
         return image
 
     def _scaled_image(self, path, size):
-        key = (path, tuple(size))
+        key = (path, tuple(size), quality())
         if key in self._scaled_cache:
             return self._scaled_cache[key]
         image = self._load_image(path)
         if image is None:
             self._scaled_cache[key] = None
             return None
-        scaled = pygame.transform.smoothscale(image, size)
+        scaled = scale_artwork(image, size)
         self._scaled_cache[key] = scaled
         return scaled
 
@@ -713,7 +714,7 @@ class BattleBossesGame:
 
         header = pygame.Rect(92, 18, surface.get_width() - 184, 112)
         header_panel = pygame.Surface(header.size, pygame.SRCALPHA)
-        header_panel.fill((7, 13, 22, 230))
+        pygame.draw.rect(header_panel, (7, 13, 22, 230), header_panel.get_rect(), border_radius=16)
         surface.blit(header_panel, header.topleft)
         pygame.draw.rect(surface, (226, 194, 104), header, 3, border_radius=16)
 
@@ -748,7 +749,7 @@ class BattleBossesGame:
 
         arena = self.ARENA_RECT
         arena_surface = pygame.Surface(arena.size, pygame.SRCALPHA)
-        arena_surface.fill((5, 11, 19, 236))
+        pygame.draw.rect(arena_surface, (5, 11, 19, 236), arena_surface.get_rect(), border_radius=15)
         surface.blit(arena_surface, arena.topleft)
         pygame.draw.rect(surface, (204, 212, 224), arena, 3, border_radius=15)
         pygame.draw.line(surface, (63, 77, 94), arena.midtop, arena.midbottom, 1)
@@ -795,7 +796,7 @@ class BattleBossesGame:
             status_y = arena.top - 46 if is_top else arena.bottom + 7
             status_rect = pygame.Rect(status_x, status_y, status_width, status_height)
             plate = pygame.Surface(status_rect.size, pygame.SRCALPHA)
-            plate.fill((7, 13, 21, 218))
+            pygame.draw.rect(plate, (7, 13, 21, 218), plate.get_rect(), border_radius=8)
             surface.blit(plate, status_rect.topleft)
             pygame.draw.rect(
                 surface,
@@ -827,7 +828,7 @@ class BattleBossesGame:
             hit = detail_font.render(self._last_hit_text, True, (255, 236, 145))
             plate = hit.get_rect(center=(arena.centerx, arena.centery)).inflate(28, 14)
             overlay = pygame.Surface(plate.size, pygame.SRCALPHA)
-            overlay.fill((7, 12, 20, 225))
+            pygame.draw.rect(overlay, (7, 12, 20, 225), overlay.get_rect(), border_radius=8)
             surface.blit(overlay, plate.topleft)
             pygame.draw.rect(surface, (226, 194, 104), plate, 2, border_radius=8)
             surface.blit(hit, hit.get_rect(center=plate.center))

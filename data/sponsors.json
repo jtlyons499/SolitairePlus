@@ -1,0 +1,808 @@
+{
+  "sponsors": [
+    {
+      "id": "nuts",
+      "name": "Nuts n' Bolts",
+      "description": "A humble snack company that blends healthy nut-based foods with protein-enriched nuts, bolts, and screws, all in the effort to create the ultimate fuel for true workers.",
+      "tier": 1,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 1000,
+          "pay": 350
+        },
+        "magnetic": {
+          "fans": 1000,
+          "pay": 600
+        }
+      },
+      "emails": {
+        "offer": {
+          "sender": "Narci PR - Sponsor Division",
+          "subject": "You've got a sponsorship opportunity!",
+          "body": [
+            "Greetings from Hans - your sponsorship agent!",
+            "I have great news. Nuts n' Bolts reached out to us about offering you a sponsorship deal.",
+            "While their unique angle of selling packages of peanuts mixed with literal bolts may not sound like a company befitting of the Solitaire world, they've shown great interest in your public appeal.",
+            "Long story short: head over to our contract portal on the Public Relations website and you'll be able to sign a nice little contract with them. The money they'll dish out depends on your current reputation.\nA 'charming' status will net you $350 a month, and a 'magnetic' appeal will net you $600 a month. Keep up the good work!"
+          ]
+        },
+        "signed": {
+          "sender": "{sponsor}",
+          "subject": "Your contract has been finalized",
+          "body": [
+            "Hi there, this is Turnip Cornstalk from Nuts n' Bolts!",
+            "I'm just reaching out to let you know that the paperwork for your contract has successfully gone through our legal review process. Thank you again for going out there and rockin' our sleek NNB bomber jacket.",
+            "Your money will come through when the month rolls over. We've also sent you several packs of our new experimental snack bags - a delicious mix of peanuts, walnuts, acorns, and delicious crunchy screws and bolts.",
+            "If you have any questions, please strongly hesitate to ask. I'm far too busy harvesting our bolt field to read emails.\nWarm regards, Turnip"
+          ]
+        },
+        "completed": {
+          "sender": "{sponsor}",
+          "subject": "Contract fulfilled!",
+          "body": [
+            "Hey buddy!",
+            "Just ol' Turnip checking in to let you know that your contract has been completed. We were happy to sponsor your journey in the Solitaire world, and likewise quite grateful for your participation.",
+            "If you ever want to sign another deal with us, go on ahead and we'll work out the details.\nPeace and love, Turnip out"
+          ]
+        },
+        "signed_second": {
+          "sender": "{sponsor}",
+          "subject": "Another contract!",
+          "body": [
+            "Turnip here, thanks for signing your second deal with us! Here's to more success!"
+          ]
+        },
+        "signed_third": {
+          "sender": "{sponsor}",
+          "subject": "Welcome back to Nuts!",
+          "body": [
+            "Happy to see you sought out another deal with us. You've become a real staple here, and we continue to treasure our mutual growth.",
+            "Love, Turnip"
+          ]
+        },
+        "signed_repeat": {
+          "sender": "{sponsor}",
+          "subject": "Another contract, woohoo!",
+          "body": [
+            "Thank you for continuing to partner with Nuts. Turnip out."
+          ]
+        },
+        "completed_second": {
+          "sender": "{sponsor}",
+          "subject": "Our second contract together has concluded",
+          "body": [
+            "Appreciate you, friend. If you want to work together again, you know where to find us. Turnip out."
+          ]
+        },
+        "completed_third": {
+          "sender": "{sponsor}",
+          "subject": "Another one on the books",
+          "body": [
+            "Our contract has concluded. Much love from Turnip and the Nuts family."
+          ]
+        },
+        "completed_repeat": {
+          "sender": "{sponsor}",
+          "subject": "Contract concluded",
+          "body": [
+            "Always good to work with you! Turnip out."
+          ]
+        }
+      }
+    },
+    {
+      "id": "blitzen",
+      "name": "Blitzen Energy",
+      "description": "The true powerhouse of the energy drink manosphere -- Blitzen holds no punches. Gym. Peptides. Blitzen. B.E. boasts several high-T podcasters amongst their top consumers. Drink raw power.",
+      "tier": 1,
+      "controversial": true,
+      "terms": {
+        "charming": {
+          "fans": 1000,
+          "pay": 800
+        },
+        "magnetic": {
+          "fans": 1000,
+          "pay": 1200
+        }
+      },
+      "emails": {
+        "offer": {
+          "sender": "Narci PR - Sponsor Division",
+          "subject": "Blitzen Energy wants YOU as a sponsoree!",
+          "body": [
+            "Hey there, it's Hans from Narci PR!",
+            "We received word from Blitzen Energy that they'd like to sponsor your career. The big energy drink company! They'd like to pay you some decent cash in exchange for you slamming back their energy drinks during your games.",
+            "As your PR sponsorship advisor, I feel a slight obligation to let you know that Blitzen has been in the news quite a bit lately...and not for the best reasons. Some 'allegations' as they say.",
+            "What I'm getting at is that Blitzen is down to throw around more cash than the average sponsor, but they're probably doing that because associating with them isn't the best for social goodwill right now.",
+            "The money is good, but don't forget your brand, either.\nBest, Hans"
+          ]
+        },
+        "signed": {
+          "sender": "{sponsor}",
+          "subject": "Thanks for signing with Blitzen, baby!",
+          "body": [
+            "Yo yo yo, this is Beth from Blitzen! Thanks for flexing those masculine, anti-woke muscles and signing with us!",
+            "You might have seen some hit pieces in the news recently about us; disregard that garbage. Some people can't stand it when alphas express themselves.",
+            "Our payments come when the month rolls over, and the specific amount depends on your 'reputation' (another woke buzzword). I don't check records or bother with nerdy data garbage, so whether the Lamestream Media considers you 'charming' or 'magnetic' isn't something I know, but according to our marketing department, that dictates your pay. A charming rep will get you $800 a month, and it's $1200 a month for that magnetic appeal.\nFists out, guns out - Beth"
+          ]
+        },
+        "completed": {
+          "sender": "{sponsor}",
+          "subject": "Contract concluded",
+          "body": [
+            "Beth here from Blitzen. Your contract with us has come to an end. It was nice working with you, and that viral clip of you chugging a signature Blitzen Blast energy drink was awesome. The sheep were fuming about it for weeks!",
+            "If you ever want to get some more cash, just reach out and we'll get another contract typed up for you to sign.\nBeth signing off."
+          ]
+        },
+        "signed_second": {
+          "sender": "{sponsor}",
+          "subject": "Welcome back!",
+          "body": [
+            "Couldn't get enough of us? Just kidding, happy we've struck a new deal.",
+            "Beth from Blitzen."
+          ]
+        },
+        "signed_third": {
+          "sender": "{sponsor}",
+          "subject": "Blitzen it up!",
+          "body": [
+            "Thank you for signing your THIRD contract with us, just awesome! You're gonna secure me that promotion soon, friend.",
+            "XOXO - Beth"
+          ]
+        },
+        "signed_repeat": {
+          "sender": "{sponsor}",
+          "subject": "To Blitz and Beyond!",
+          "body": [
+            "Thank you for signing yet another deal with us. Much love.",
+            "Cordially, Beth"
+          ]
+        },
+        "completed_second": {
+          "sender": "{sponsor}",
+          "subject": "Contract #2 concluded!",
+          "body": [
+            "Beth here from Blitzen. Thanks for another successful partnership. See you around!"
+          ]
+        },
+        "completed_third": {
+          "sender": "{sponsor}",
+          "subject": "Three's the charm!",
+          "body": [
+            "Beth checking in from Blitzen. Thanks for a third perfect collaboration. TTYL!"
+          ]
+        },
+        "completed_repeat": {
+          "sender": "{sponsor}",
+          "subject": "Blitzen Contract Complete!",
+          "body": [
+            "Another great job from you (and us of course). You know where to find us if you want more sponsorship cash.",
+            "Best wishes from Beth at Blitzen!"
+          ]
+        }
+      }
+    },
+    {
+      "id": "rhum",
+      "name": "Refined Rhum",
+      "description": "A French alcohol enterprise providing high-quality rum (or rhum to the educated). RR prides itself on delivering a classy mechanism for transporting the intoxicant to the bloodstream.",
+      "tier": 2,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 5000,
+          "pay": 1050
+        },
+        "magnetic": {
+          "fans": 7500,
+          "pay": 1400
+        }
+      },
+      "emails": {
+        "offer": {
+          "sender": "Narci PR - Sponsor Division",
+          "subject": "A rum company wants to sponsor you!",
+          "body": [
+            "You guessed it, it's Hans! Just letting you know that some French liquor company reached out to us about you. They said you've got moxie, aura, pull, and so forth.",
+            "They're called Refined Rhum, and I can't lie, they seem pretty fancy, and have a well-liked and rapidly growing presence in the social media world. If you want some cash, I'd sign a deal with them and start swilling that stuff while you play, at least when the cameras are rolling."
+          ]
+        },
+        "signed": {
+          "sender": "{sponsor}",
+          "subject": "A contract begins!",
+          "body": [
+            "Bonjour, mon ami. This is euhhhh Pierre. I wanted to wish you a big merci for signing a contract with us. You'll start seeing some big time euros coming in whenever the month rolls over.",
+            "All you gotta do is keep a classy glass of rhum at the table when you play, bonus points if it's on camera. If your rep is classified as charming, you'll be paid $1050 a month. A magnetic reputation? $1400 a month!",
+            "Au revoir mon pote."
+          ]
+        },
+        "completed": {
+          "sender": "{sponsor}",
+          "subject": "Notre contrat? C'est terminé.",
+          "body": [
+            "Hé, this is Pierre. Our sponsorship contract has officially concluded. Merci encore for working with us. Reach out again if you want another chance to get that dough, bro."
+          ]
+        },
+        "signed_second": {
+          "sender": "{sponsor}",
+          "subject": "euhhh welcome back",
+          "body": [
+            "Pierre is happy to see you have signed with Refined Rhum again. You make Pierre happy. Pierre very proud of you.",
+            "Au revoir - Pierre"
+          ]
+        },
+        "signed_third": {
+          "sender": "{sponsor}",
+          "subject": "Ooooh le troisième??",
+          "body": [
+            "Signing a third contract with us? Hyper cool. You'll always have a spot in Pierre's heart.",
+            "Love, Pierre"
+          ]
+        },
+        "signed_repeat": {
+          "sender": "{sponsor}",
+          "subject": "Refined Rhum contract signed",
+          "body": [
+            "Hi, this is Kelly, filling in for Pierre while he learns to drink water instead of rum again.",
+            "Thanks for signing another contract."
+          ]
+        },
+        "completed_second": {
+          "sender": "{sponsor}",
+          "subject": "Un autre deal comme vous dites",
+          "body": [
+            "Pierre ici, big deal pays off AGAIN! T'es si chill. Merci. Reach out for plus des contrats."
+          ]
+        },
+        "completed_third": {
+          "sender": "{sponsor}",
+          "subject": "Pierre happy 3eme contrat is conclusioned",
+          "body": [
+            "Hiiiiiiiiiiiii. Three contrats terminés. Pierre very happy and warm and sleepy.",
+            "But most important: Pierre proud of together success. XOXO",
+            "Cheers, santé, Pierreeeee!"
+          ]
+        },
+        "completed_repeat": {
+          "sender": "{sponsor}",
+          "subject": "Your contract with Refined Rhum has concluded",
+          "body": [
+            "Hi, Kelly here, filling in for Pierre while he recovers.",
+            "Thank you for completing another contract with us. We value our collaborations."
+          ]
+        }
+      }
+    },
+    {
+      "id": "sweet_suits",
+      "name": "Sweet Suits",
+      "description": "A chic fashion boutique offering tailored suits for card players. It's sort of a pun. Suits you wear...card suits.",
+      "tier": 2,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 5000,
+          "pay": 1350
+        },
+        "magnetic": {
+          "fans": 7500,
+          "pay": 1600
+        }
+      },
+      "emails": {
+        "offer": {
+          "sender": "Narci PR - Sponsor Division",
+          "subject": "Sweet Suits wants you to rock their apparel!",
+          "body": [
+            "Sponsorship alert!\nHans here again letting you know that the elite dresswear company Sweet Suits wants to offer you a deal!",
+            "They specialize in high-end clothing for the distinguished card player. Spade sweaters. Heart halter tops. Club cardigans. Diamond dinner jackets!",
+            "Anyway, if you want some extra money, sign a contract with them and wear their merch while you play. Should be good pay."
+          ]
+        },
+        "signed": {
+          "sender": "{sponsor}",
+          "subject": "Welcome to the Sweet Suits family!",
+          "body": [
+            "This is Dr. Linda Sallinger, head tailor and fashion fanatic at Sweet Suits. We appreciate you signing on with us for a sponsorship deal.",
+            "If you signed on with us whilst possessing a 'charming' appeal to the public, expect a check of $1350 whenever the month rolls over.\nNow, if your outward mien could be classified as 'magnetic,' then you'll be seeing $1600 instead! Good money and good clothes on the house.",
+            "With the warmest regards, Dr. Sallinger, Ph.D., Fashionology"
+          ]
+        },
+        "completed": {
+          "sender": "{sponsor}",
+          "subject": "Contract has ended",
+          "body": [
+            "Hi there, Dr. Sallinger here. Thank you for completing your sponsorship contract with us. Hope you enjoyed the cash and the clothing we provided.\nThank you, of course, for getting our brand out there!",
+            "If you ever want to do business with us again in the future, just keep up your public appeal, and peruse the sponsorship page on the PR website.",
+            "With the utmost respect, Dr. S."
+          ]
+        },
+        "signed_second": {
+          "sender": "{sponsor}",
+          "subject": "Nice to see you sign with us again!",
+          "body": [
+            "Good morning, Linda here. Thanks for signing a second sponsorship deal with us. Here's to more money and publicity!"
+          ]
+        },
+        "signed_third": {
+          "sender": "{sponsor}",
+          "subject": "We meet again!",
+          "body": [
+            "Dr. Linda checking in to let you know the ink is dry on our third contract. Love it!"
+          ]
+        },
+        "signed_repeat": {
+          "sender": "{sponsor}",
+          "subject": "Sweet Suits contract signed",
+          "body": [
+            "This is Jimmy, Dr. Linda's secretary. She wanted to inform you the contract paperwork has gone through for your sponsorship.",
+            "Best, Jimmy"
+          ]
+        },
+        "completed_second": {
+          "sender": "{sponsor}",
+          "subject": "One more for the books",
+          "body": [
+            "Your contract has concluded. Great teamwork.",
+            "- Linda"
+          ]
+        },
+        "completed_third": {
+          "sender": "{sponsor}",
+          "subject": "Deal finished",
+          "body": [
+            "Dr. Linda here, thank you for another successful sponsorship job. We work well together!",
+            "Stay cool - L"
+          ]
+        },
+        "completed_repeat": {
+          "sender": "{sponsor}",
+          "subject": "Contract concluded",
+          "body": [
+            "This is Jimmy, Dr. Linda's secretary. She wanted to inform you that your sponsorship contract has concluded.",
+            "Best, Jimmy"
+          ]
+        }
+      }
+    },
+    {
+      "id": "pet_rocks",
+      "name": "Pet Rock Paradise",
+      "description": "Pet Rock Paradise is an anti-revolutionary pet shop offering a variety of lovable pet rocks, and for the high-end connoisseurs who can afford the best...the exotic pet boulders.",
+      "tier": 3,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 25000,
+          "pay": 2500
+        },
+        "magnetic": {
+          "fans": 25000,
+          "pay": 3500
+        }
+      },
+      "emails": {
+        "offer": {
+          "sender": "Narci PR - Sponsor Division",
+          "subject": "Some strange company wants to sponsor you!",
+          "body": [
+            "Another sponsorship update from ol' Hansy here. There's a new-age pet store out there offering pet...rocks? Anyway, who cares what they do, they want to take you on as a client.",
+            "It might sound a bit embarrassing or whatever, but if you sign the contract and show up to your games with a leash around a pet rock, they'll provide a comfy little paycheck.",
+            "They're a silly company but the youth loves them, so I'd say go for it! Get that bread."
+          ]
+        },
+        "signed": {
+          "sender": "{sponsor}",
+          "subject": "Rock on!",
+          "body": [
+            "Penelope here. Thank you for signing that contract we offered. A lot of narrow-minded haters don't get our vision. Rocks are just as valid pets as the rats with fur we call cats.",
+            "That's not important, though. Just walk your complimentary pet rock around with a leash when you go to play your game. You do that, and we send you a nice little paycheck each month.",
+            "If the hoi polloi consider you charming, then boom, $2500 a month! Magnetic? $3500 a month! MONEY MONEY MONEY!"
+          ]
+        },
+        "completed": {
+          "sender": "{sponsor}",
+          "subject": "Our deal has concluded",
+          "body": [
+            "Penelope checking in with you. We want to extend our eternal gratitude for accepting our sponsorship deal. You've really boosted Pet Rock Paradise into the stratosphere!",
+            "Feel free to sign another contract with us if you want to keep raking in that big dosh dollar money. Best of luck, much love!"
+          ]
+        },
+        "signed_second": {
+          "sender": "{sponsor}",
+          "subject": "Rockin' again!",
+          "body": [
+            "Thank you for signing a second contract with us -- we were pleased to see you return.",
+            "Take it easy - Penelope"
+          ]
+        },
+        "signed_repeat": {
+          "sender": "{sponsor}",
+          "subject": "Here's to another successful contract!",
+          "body": [
+            "Penelope again. Happy to sign the paperwork for yet another collab. I have a good feeling about this one!",
+            "Peace - P"
+          ]
+        },
+        "completed_second": {
+          "sender": "{sponsor}",
+          "subject": "TWO contracts done now?",
+          "body": [
+            "Your continued collaboration with the company is much appreciated.",
+            "If you want to keep working together, just head over to the portal.",
+            "Take care - Penelope"
+          ]
+        },
+        "completed_repeat": {
+          "sender": "{sponsor}",
+          "subject": "Contract concluded",
+          "body": [
+            "Penelope here to let you know that our contract has concluded, much love."
+          ]
+        }
+      }
+    },
+    {
+      "id": "franks",
+      "name": "Frank's Footwear",
+      "description": "Do you have feet? Do you like wearing material over said feet? Frank's Footwear is a shoe company specializing in card-playing athletes, boasting over 28 sweatshops worldwide!",
+      "tier": 3,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 25000,
+          "pay": 2900
+        },
+        "magnetic": {
+          "fans": 25000,
+          "pay": 4000
+        }
+      },
+      "emails": {
+        "offer": {
+          "sender": "Narci PR - Sponsor Division",
+          "subject": "A shoe company would like to sponsor you!",
+          "body": [
+            "A happy hello from Hans! Frank's Footwear reached out to us and said you'd look great in their latest high heels that are designed JUST for athletes such as yourself.",
+            "They'd provide the apparel free of charge, naturally, and pay you a good amount if you wear them to tournaments. We're talking $2900 for a charming rep, and $4000 for a magnetic rep.",
+            "If you want to sign, you know where to find the contract. Well, if you don't know: it's on the PR website under contracts or whatever."
+          ]
+        },
+        "signed": {
+          "sender": "Frank's Footwear",
+          "subject": "Thanks for signing on!",
+          "body": [
+            "Welcome welcome welcome. This is Frank, from Frank's Footwear. That's right. The man himself! We're happy you signed a contract with us. We've shipped a few boxes of our high-end high heels for you to try. Once you find a comfy pair that feels just right, pop 'em on the next time you're at a competition. I've got a feeling we're going to make a good team!",
+            "With the warmest and toastiest regards, Frank"
+          ]
+        },
+        "completed": {
+          "sender": "Frank's Footwear",
+          "subject": "The end of a good contract",
+          "body": [
+            "Hiyah, Frank again. It's always said to see a contract expire, especially after what a blast it was to work with you. You were absolutely serving out there, and it brought a lot of new customers to your business.",
+            "If you ever want to sign another deal with us, you know where to find us!",
+            "Until we meet again - Frankie"
+          ]
+        },
+        "signed_second": {
+          "sender": "Frank's Footwear",
+          "subject": "Thanks for signing on again!",
+          "body": [
+            "Good to see you again {player}.",
+            "Another deal signed; time to make more history.",
+            "Cya later - The Frankster"
+          ]
+        },
+        "signed_third": {
+          "sender": "Frank's Footwear",
+          "subject": "Thanks for signing on YET AGAIN!",
+          "body": [
+            "You are my favorite human. Three contracts signed now? You have the eternal respect of ol' Frankie here."
+          ]
+        },
+        "signed_repeat": {
+          "sender": "Frank's Footwear",
+          "subject": "Nice - another contract signed!",
+          "body": [
+            "Let's keep helping each other out!",
+            "- Sent from Frank's iPhone"
+          ]
+        },
+        "completed_second": {
+          "sender": "Frank's Footwear",
+          "subject": "Job well done",
+          "body": [
+            "Frankie here, that contract went nicely for the both of us. Hope to see you again!",
+            "TTYL"
+          ]
+        },
+        "completed_third": {
+          "sender": "Frank's Footwear",
+          "subject": "Three contracts down!",
+          "body": [
+            "Happy to count you among our list of longtime partners. You've done wonders for us. Hope the cash is helping you out.",
+            "May your feet be forever comfortable - Frankie"
+          ]
+        },
+        "completed_repeat": {
+          "sender": "Frank's Footwear",
+          "subject": "Another contract concluded",
+          "body": [
+            "Rock on, friend, rock on.",
+            "Good shoes to you and your family - Frank"
+          ]
+        }
+      }
+    },
+    {
+      "id": "outer_heaven",
+      "name": "Outer Heaven",
+      "description": "Outer Heaven is an independent mercenary nation, a powerful fortress free from the constraints of any government. Conceptually, Outer Heaven is like a home for soldiers whose highest purpose is preventing total global war through more limited acts of violence. But it's totally cool and noble and these soldiers never do anything wrong or act as a rogue private military company.",
+      "tier": 4,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 100000,
+          "pay": 8000
+        },
+        "magnetic": {
+          "fans": 100000,
+          "pay": 10000
+        }
+      },
+      "emails": {
+        "offer": {
+          "sender": "Narci PR - Sponsor Division",
+          "subject": "We have an interesting sponsor for your consideration...",
+          "body": [
+            "Good afternoon, this is Hans from Narci PR again.",
+            "Normally when we find parties interested in sponsoring you, they're your typical food or clothing companies, basic brands. However, uh, we had several armed men in uniform rappel down our building and jump through our office windows. From what I gather, they represent a private military company operating out of a giant base in international waters. It was a little hard to follow what they were saying because the machine guns and masks distracted me a bit, but they said solitaire, poker, and casino games provide the ultimate pathway to recruiting the next generation of supersoldiers.",
+            "I know, it sounds crazy. However, they want to pay you a nice chunk of change to wear their logo on your clothes whenever you're competing. $8k if you're charming, $10k if you're magnetic. I even checked to see if they'd be too controversial to deal with, but everyone on social media loves them, especially because their leader has a cool eyepatch or something? Seems like a clear shot at some extra cash.",
+            "Sorry for the long email. Keep in touch - Hans"
+          ]
+        },
+        "signed": {
+          "sender": "Outer Heaven - Marketing",
+          "subject": "Thank you for accepting our offer",
+          "body": [
+            "Good evening, this is Jack. You may also know me as Big Boss, or the Boss of Victory.",
+            "I'm happy to see you've signed a contract with us to help get our name out there. Between realizing my goal of creating the ultimate military without borders, and sneaking past the security guards at Walmart by disguising myself as a cardboard box to steal cellphone chargers and energy drinks, I've got my hands quite full. Getting someone the media adores on our side will speed up a lot of the peripheral work I haven't been able to address lately. That's not even mentioning the top-secret bipedal tank capable of launching nuclear warheads we're developing. JK!",
+            "Ok, anyway, thanks again. Don't worry if you see any men wearing balaclavas and/or wielding rifles at your events, just think of them as guardian angels. Sometimes our enemies go after our associates if they can't hit us directly. But I'm sure that won't happen...Big Boss out."
+          ]
+        },
+        "completed": {
+          "sender": "Outer Heaven - Marketing",
+          "subject": "Job well done",
+          "body": [
+            "Thank you for your service to our cause! You've helped grow our brand and we hope you enjoyed the paychecks. May your past endeavors and struggles give way to powerful improvements in the future.",
+            "Remember: building the future and keeping the past alive are one in the same thing.",
+            "See you around. Big Boss, over and out."
+          ]
+        },
+        "signed_second": {
+          "sender": "Outer Heaven - Marketing",
+          "subject": "Thank you for re-signing with us!",
+          "body": [
+            "Hi, this is Snake. The man with whom you previously spoke went all crazy and tried to launch some nukes and...well you don't care about all that.",
+            "Appreciate you taking another sponsorship deal with us.",
+            "Til next time."
+          ]
+        },
+        "signed_third": {
+          "sender": "Outer Heaven - Marketing",
+          "subject": "New contract signed",
+          "body": [
+            "Thank you for signing another contract with Outer Heaven. I've gotta say, you're pretty good.",
+            "Here's to another successful run together."
+          ]
+        },
+        "completed_second": {
+          "sender": "Outer Heaven - Marketing",
+          "subject": "Another contract done :)",
+          "body": [
+            "Snake here. Or Pliskin. Or Solid Snake. I have a lot of names but my actual point was to thank you for another great collab.",
+            "I need scissors, 61."
+          ]
+        },
+        "completed_third": {
+          "sender": "Outer Heaven - Marketing",
+          "subject": "Another contract done :)",
+          "body": [
+            "Well done as always.",
+            "This is good, isn't it?"
+          ]
+        }
+      }
+    },
+    {
+      "id": "cigarettes",
+      "name": "X-Ray Cigarettes",
+      "description": "X-Ray Cigarettes is a tobacco company based in the lush hills of Virginia, USA. They market a variety of strong, unfiltered cigarettes, offering a nicotine delivery system that 'powers right through your body like an X-ray. Their products are banned in 73 countries, but the company has continued to insist that this is a temporary legal 'glitch' that will soon be resolved.",
+      "tier": 4,
+      "controversial": true,
+      "terms": {
+        "charming": {
+          "fans": 100000,
+          "pay": 18000
+        },
+        "magnetic": {
+          "fans": 100000,
+          "pay": 25000
+        }
+      },
+      "emails": {
+        "offer": {
+          "sender": "Narci PR - Sponsor Division",
+          "subject": "Wanna be sponsored by a cigarette company?",
+          "body": [
+            "Hey there! This is Gorgin, I'm filling in for Hans this week. I wanted to let you know that X-Ray Cigarettes reached out to ask us if you'd be down to sign a deal with them.",
+            "They would pay you a handsome sum of money: $18k monthly with a charming reputation, and $25k monthly if you're magnetic. However, Hans did tell me to advise you if a sponsor seemed potentially...socially damaging? It probably goes without saying, but repping a tobacco company in this day and age might anger the media and your fans a little. It would certainly explain why they're offering so much cash, too. Some of these companies also love the publicity, even if it's negative. Just take your time and think it over, Solitaire+ player whose name I haven't yet learned.",
+            "Gorgin out."
+          ]
+        },
+        "signed": {
+          "sender": "X-Ray Cigarettes - Legal",
+          "subject": "Contract signed!",
+          "body": [
+            "Good morning. This is Buck M. Physema. I'm the head of X-Ray Cigarettes' legal team, and I'm writing to inform you that all the paperwork for our sponsorship agreement has been finished.",
+            "You should see payments whenever months roll over. If not, then something went terribly wrong in our accounting department. Though I must note that it was mentioned in the contract that any failures of any possible kind that are our fault do not require any compensation nor effort put towards resolving. But you'll get paid, I'm sure.",
+            "Signed, Buck.",
+            "",
+            "Disclaimer: X-Ray Cigarettes is a plant-based company headquartered in Transnistria and assumes no legal responsibility for what consumers may choose to do with our cylindrically paper-packed plant material."
+          ]
+        },
+        "completed": {
+          "sender": "X-Ray Cigarettes - Legal",
+          "subject": "Thanks for working with us!",
+          "body": [
+            "'Sup? Buck here. Just wanted to shoot you a quick email to let you know our contract has concluded. Thanks again for seeing through the smoke that mainstream media blows out and recognizing what a caring company we are. Happy we could work together.",
+            "Until next time! - Buckaroo.",
+            "",
+            "Disclaimer: X-Ray Cigarettes is a plant-based company headquartered in Transnistria and assumes no legal responsibility for what consumers may choose to do with our cylindrically paper-packed plant material."
+          ]
+        },
+        "signed_second": {
+          "sender": "X-Ray Cigarettes - Legal",
+          "subject": "A new contract with X-Ray",
+          "body": [
+            "Huh, you really signed with us again? Okey doke..."
+          ]
+        },
+        "completed_second": {
+          "sender": "X-Ray Cigarettes - Legal",
+          "subject": "Contract done!",
+          "body": [
+            "Our contract together has expired. Thank you for serving the X-Ray family!"
+          ]
+        }
+      }
+    },
+    {
+      "id": "umbrella",
+      "name": "The Umbrella Corporation",
+      "description": "The Umbrella Corporation, or per their latest rebranding, Bumbershoot Inc., is a global pharmaceutical and bio-tech research company. The company prides itself on contributions to a multitude of scientific disciplines, with a special focus on prolonging life past any point you'd previously conceived.",
+      "tier": 5,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 500000,
+          "pay": 30000
+        },
+        "magnetic": {
+          "fans": 500000,
+          "pay": 45000
+        }
+      },
+      "emails": {
+        "offer": {
+          "sender": "Narci PR - Sponsor Division",
+          "subject": "Big Pharma wants to sponsor you!",
+          "body": [
+            "Good afternoon, this is Hans. Sorry if Gorgin gave you any headaches while I was out -- he's new and honestly not very bright.",
+            "We got a call from a marketing and promotions rep at the Umbrella Corporation. Well, technically they call themselves Bumbershoot, Inc., now, but they've rebranded a dozen times this year so it's a pain to keep track.",
+            "Long story short: they make a lot of drugs you find in pharmacies, and have a bunch of secret labs that mysteriously explode or simply vanish whenever local governments try to conduct investigations or inspections. And, of course, they want to pay you! You'd just take their latest 'strength supplement' before your matches, win some, then they'd post about it on their social media pages. I know they may sound sketchy, but we're talking $30-$45k monthly. That's right, you're playing in the big leagues now! Your name carries a lot of weight, and these companies will pay top dollar to be associated with you.",
+            "Look into it and sign if you'd like -- I'd personally go for it. Hans."
+          ]
+        },
+        "signed": {
+          "sender": "Bumbershoot Inc.",
+          "subject": "Contract commences!",
+          "body": [
+            "Good morning, this is Jen from Umbrella Corpor...I mean Bumbershoot Inc. Thank you for partnering with us! We mailed you a copy of the contract with all the details and your first pack of Strength Supplements.",
+            "We'd like to see some good performances out there so the audience knows the potential of our latest experimental drug. If you have any questions about the particulars of the contract, or if you experience itchiness, ravenous hunger, insomnia, glassy eyes, an unusually strong spiritual connection to graveyards and funeral homes, or frequent headaches, please reach out to Helpful Hotlines, a helpline company subcontracted by the company we contracted to ensure questions go nowhere :)",
+            "Talk to you later! Jen."
+          ]
+        },
+        "completed": {
+          "sender": "Bumbershoot Inc.",
+          "subject": "The contract is done!",
+          "body": [
+            "Hello again. This is Jen from Bumbershoot Inc. Now that our contract has concluded, we'd like to once more thank you for working with us and showing people the power of our care-infused medicinal supplements.",
+            "While free shipments of the supplement to your residence have ceased, you may still purchase our product if you visit your local Bumbershoot facility and use the codeword 'Hungry' when you speak to security.",
+            "If you instead opt to stop taking the supplement, please allow 2-3 weeks for the supplement's biological adjustments to fully leave your system. This will likely be a mentally and physically torturous experience. But you can't make an omelette without cracking a few eggs, or something.",
+            "Seriously though, you should probably just keep taking the supplement. TTYL, Jen."
+          ]
+        },
+        "signed_second": {
+          "sender": "Bumbershoot Inc.",
+          "subject": "Welcome back!",
+          "body": [
+            "Thanks for signing with us again - Jen"
+          ]
+        },
+        "completed_second": {
+          "sender": "Bumbershoot Inc.",
+          "subject": "Our contract has ended",
+          "body": [
+            "Your deal with us has officially ended. If you wish to renew, please go ahead!",
+            "Best, Jen"
+          ]
+        }
+      }
+    },
+    {
+      "id": "solitaire",
+      "name": "Solitaire+",
+      "description": "Solitaire+ is the premier solitaire enterprise across the universe. They offer high-quality solo and competitive solitaire gameplay in addition to myriad other card games. With a userbase of over 78 million, they are in constant development of new products to keep fans engaged.",
+      "tier": 6,
+      "controversial": false,
+      "terms": {
+        "charming": {
+          "fans": 700000,
+          "pay": 100000
+        },
+        "magnetic": {
+          "fans": 700000,
+          "pay": 140000
+        }
+      },
+      "emails": {
+        "offer": {
+          "sender": "Narci PR - Sponsor Division",
+          "subject": "The ULTIMATE sponsor wants YOU!",
+          "body": [
+            "Well, it's safe to say you made it! Hans here letting you know that arguably the biggest card game company on earth, Solitaire+, has asked us if you'd be interested in a sponsorship deal.",
+            "All you gotta do is wear their iconic S+ logo on a hat or a t-shirt, and they'll deposit some serious money into your account. Got a charming appeal status? $100k a month. Magnetic? $140k a month.",
+            "No real downsides that I can see, this is a direct road to generational wealth. I'm impressed with how far you've come!",
+            "Love always, your buddy Hans."
+          ]
+        },
+        "signed": {
+          "sender": "S+ Marketing",
+          "subject": "Contract signed",
+          "body": [
+            "Hi there. This is Joly from Solitaire+. Thank you for accepting our sponsorship offer. We're quite certain you'd be the perfect face to represent our company.",
+            "Get ready to start seeing your name all over billboards, talk shows, hip hop album covers, you name it.",
+            "We've dispatched a security team to your location and they will ensure no fan or hater gets too close. Keep it real!"
+          ]
+        },
+        "completed": {
+          "sender": "{sponsor}",
+          "subject": "Contract fulfilled.",
+          "body": [
+            "Ahoy! Thanks for completing our contract. We hope you enjoyed the money, and we certainly enjoyed watching you grow the game we all love so much.",
+            "If you want to run it back, you know where to find us!"
+          ]
+        },
+        "signed_second": {
+          "sender": "S+ Marketing",
+          "subject": "Hello again",
+          "body": [
+            "So begins another contract!"
+          ]
+        },
+        "completed_second": {
+          "sender": "{sponsor}",
+          "subject": "Good work on our contract",
+          "body": [
+            "Thank you for continuing to fulfill contracts with us! We sincerely appreciate it.",
+            "If you'd like to sign another, just check if you meet the requirements and then go for it."
+          ]
+        }
+      }
+    }
+  ]
+}

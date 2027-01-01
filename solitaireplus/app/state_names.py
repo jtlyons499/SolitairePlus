@@ -38,6 +38,8 @@ STATE_TEXAS_HOLDEM = (
     "texas_holdem"
 )
 
+STATE_WILD_WEST_HOLDEM = "wild_west_holdem"
+
 STATE_FIVE_CARD_DRAW_BUY_IN = (
     "five_card_draw_buy_in"
 )
@@ -79,6 +81,7 @@ STATE_CAREER_EVENT_SUMMARY = (
 STATE_CAREER_HUB = "career_hub"
 STATE_ACEGAMES = "acegames"
 STATE_CAREER_JOBS = "career_jobs"
+STATE_CAREER_PR = "career_pr"
 STATE_CAREER_ACTIVITY = "career_activity"
 STATE_CAREER_REAL_ESTATE = "career_real_estate"
 STATE_CAREER_LEADERBOARDS = "career_leaderboards"

@@ -1,3 +1,4 @@
+from solitaireplus.ui.artwork import quality, scale_artwork
 from solitaireplus.app import paths
 import os
 
@@ -40,10 +41,19 @@ _chip_cache = {}
 _scaled_card_cache = {}
 
 
+def _panel_layer(size, color, radius=0):
+    key = ("panel", tuple(size), color, radius)
+    if key not in _asset_cache:
+        layer = pygame.Surface(size, pygame.SRCALPHA)
+        pygame.draw.rect(layer, color, layer.get_rect(), border_radius=radius)
+        _asset_cache[key] = layer
+    return _asset_cache[key]
+
+
 def _build_rank_rects():
     FARO_RANK_RECTS.clear()
     width = 102
-    height = 88
+    height = 94
     gap = 10
     top = FARO_RANKS[:7]
     bottom = FARO_RANKS[7:]
@@ -68,14 +78,14 @@ _build_rank_rects()
 
 
 def _load_asset(path, size=None):
-    key = (path, tuple(size) if size else None)
+    key = (path, tuple(size) if size else None, quality())
     if key in _asset_cache:
         return _asset_cache[key]
     image = None
     try:
         image = pygame.image.load(path).convert_alpha()
         if size is not None:
-            image = pygame.transform.smoothscale(image, size)
+            image = scale_artwork(image, size)
     except (pygame.error, FileNotFoundError):
         image = None
     _asset_cache[key] = image
@@ -177,8 +187,7 @@ def draw_faro(
     background = _load_asset(str(paths.asset("faro/table.png")), (1366, 768))
     if background is not None:
         game_surface.blit(background, (0, 0))
-        wash = pygame.Surface((1366, 768), pygame.SRCALPHA)
-        wash.fill((0, 0, 0, 58))
+        wash = _panel_layer((1366, 768), (0, 0, 0, 58))
         game_surface.blit(wash, (0, 0))
     else:
         draw_submenu_background(overlay_alpha=132)
@@ -197,15 +206,13 @@ def draw_faro(
     )
     game_surface.blit(rules, rules.get_rect(center=(682, 102)))
 
-    board = pygame.Rect(118, 137, 1000, 508)
-    panel = pygame.Surface(board.size, pygame.SRCALPHA)
-    panel.fill((9, 28, 20, 188))
+    board = pygame.Rect(118, 137, 1000, 532)
+    panel = _panel_layer(board.size, (9, 28, 20, 188), 18)
     game_surface.blit(panel, board.topleft)
     pygame.draw.rect(game_surface, (202, 180, 121), board, 2, border_radius=18)
 
-    stats_rect = pygame.Rect(1134, 136, 198, 510)
-    stats = pygame.Surface(stats_rect.size, pygame.SRCALPHA)
-    stats.fill((8, 22, 18, 220))
+    stats_rect = pygame.Rect(1134, 136, 198, 533)
+    stats = _panel_layer(stats_rect.size, (8, 22, 18, 220), 14)
     game_surface.blit(stats, stats_rect.topleft)
     pygame.draw.rect(game_surface, GOLD, stats_rect, 2, border_radius=14)
 
@@ -239,8 +246,8 @@ def draw_faro(
             border_radius=9,
         )
         rank_surface = label_font.render(rank, True, WHITE)
-        game_surface.blit(rank_surface, rank_surface.get_rect(center=(rect.centerx, rect.y + 27)))
-        _draw_chip(game_surface, (rect.centerx, rect.y + 57), wager, detail_font)
+        game_surface.blit(rank_surface, rank_surface.get_rect(center=(rect.centerx, rect.y + 19)))
+        _draw_chip(game_surface, (rect.centerx, rect.y + 44), wager, detail_font)
 
     # Card resolution zone: the labels sit above each card, so none of the
     # Banker/Player wording collides with the card bottoms anymore.
@@ -282,8 +289,7 @@ def draw_faro(
         pygame.draw.rect(game_surface, (28, 42, 35), empty, 2, border_radius=6)
 
     result_panel = pygame.Rect(220, 620, 812, 40)
-    result_bg = pygame.Surface(result_panel.size, pygame.SRCALPHA)
-    result_bg.fill((7, 20, 16, 215))
+    result_bg = _panel_layer(result_panel.size, (7, 20, 16, 215), 8)
     game_surface.blit(result_bg, result_panel.topleft)
     result = detail_font.render(faro_game.last_result_text, True, WHITE)
     if result.get_width() > result_panel.width - 20:
@@ -292,6 +298,9 @@ def draw_faro(
             text = text[:-1]
         result = detail_font.render(text.rstrip() + "...", True, WHITE)
     game_surface.blit(result, result.get_rect(center=result_panel.center))
+
+    instruction = detail_font.render("Left click: add wager  |  Right click: remove wager", True, CREAM)
+    game_surface.blit(instruction, instruction.get_rect(center=(635, 151)))
 
     chip_label = detail_font.render("CHIP", True, WHITE)
     game_surface.blit(chip_label, (36, 709))
@@ -313,6 +322,9 @@ def draw_faro(
 
 def get_faro_action(mouse_pos, button, faro_game):
     if mouse_pos is None:
+        return None
+
+    if button != 1 and not any(rect.collidepoint(mouse_pos) for rect in FARO_RANK_RECTS.values()):
         return None
 
     if FARO_RETURN_RECT.collidepoint(mouse_pos):

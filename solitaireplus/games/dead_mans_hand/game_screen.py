@@ -166,9 +166,14 @@ def _draw_difficulty():
     small = game._font(20, False)
     title = game._font(42, True).render("DEAD MAN'S HAND", True, (245, 228, 191))
     surface.blit(title, title.get_rect(center=(683, 85)))
+    description = ("No entry fee. Earn the reward on victory; defeat or abandonment costs the penalty."
+                   if game.singleplayer_career else "Practice run: no career rewards or penalties.")
+    hint = small.render(description, True, (220, 225, 220))
+    surface.blit(hint, hint.get_rect(center=(683, 130)))
+    money_font = game._font(22, True)
     for name, rect in _difficulty_rects():
-        player, enemy, damage, ammo, loss, win = difficulty.PRESETS[name]
-        enabled = not game.singleplayer_career or state.career_cash >= loss
+        player, enemy, damage, ammo, penalty, reward = difficulty.PRESETS[name]
+        enabled = not game.singleplayer_career or state.career_cash >= penalty
         hover = enabled and state.game_mouse_pos is not None and rect.collidepoint(state.game_mouse_pos)
         pygame.draw.rect(surface, (65, 85, 73) if hover else (38, 48, 51) if enabled else (48, 48, 48), rect, border_radius=9)
         pygame.draw.rect(surface, (173, 170, 150), rect, 2, border_radius=9)
@@ -179,8 +184,13 @@ def _draw_difficulty():
             detail_surface = pygame.transform.smoothscale(detail_surface, (rect.width - 40, detail_surface.get_height()))
         surface.blit(detail_surface, (rect.x+20, rect.y+43))
         if game.singleplayer_career:
-            money = f"Loss -${loss:,} / Victory +${win:,}" if enabled else f"Requires ${loss:,} career cash"
-            surface.blit(small.render(money, True, (242, 205, 140)), (rect.x+20, rect.y+69))
+            win = money_font.render(f"Victory: {difficulty.cash_text(reward)}", True, (137, 222, 158))
+            loss = money_font.render(f"Defeat: {difficulty.cash_text(-penalty)}", True, (248, 146, 139))
+            surface.blit(win, win.get_rect(midleft=(rect.x+20, rect.y+79)))
+            surface.blit(loss, loss.get_rect(midright=(rect.right-20, rect.y+79)))
+            if not enabled:
+                required = small.render(f"Requires ${penalty:,} career cash", True, (248, 190, 124))
+                surface.blit(required, required.get_rect(topright=(rect.right-20, rect.y+12)))
     hint = small.render("Choose difficulty   |   ESC: Back", True, (220, 220, 220))
     surface.blit(hint, hint.get_rect(center=(683, 680)))
 
@@ -250,8 +260,11 @@ def _draw_pause():
     panel = pygame.Rect(453, 210, 460, 365)
     pygame.draw.rect(surface, (24, 28, 32), panel, border_radius=12)
     pygame.draw.rect(surface, (205, 187, 147), panel, 2, border_radius=12)
-    title = game._font(40, True).render("RUN COMPLETE" if game.prototype_complete else
-        "RUN ENDED" if game.game_over else "PAUSED", True, (245, 235, 214))
+    title = game._font(34 if game.prototype_complete else 40, True).render(
+        "CHALLENGE COMPLETED" if game.prototype_complete else
+        "GAME OVER" if game.game_over else "PAUSED", True,
+        (255, 226, 104) if game.prototype_complete else
+        (245, 125, 125) if game.game_over else (245, 235, 214))
     surface.blit(title, title.get_rect(center=(683, 263)))
     font = game._font(26, True)
     if game.game_over or game.prototype_complete:
@@ -259,7 +272,7 @@ def _draw_pause():
         text = game._font(22, True).render(detail, True, (235, 235, 225))
         surface.blit(text, text.get_rect(center=(683, 315)))
         change = _capture_result()
-        money = f"Career cash: {change:+,} dollars" if game.singleplayer_career else "Practice run - no career rewards"
+        money = f"Career cash: {difficulty.cash_text(change)}" if game.singleplayer_career else "Practice run - no career rewards"
         text = game._font(22, True).render(money, True, (235, 210, 145))
         surface.blit(text, text.get_rect(center=(683, 352)))
     for action, label, rect in _pause_buttons():

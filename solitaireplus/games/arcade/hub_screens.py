@@ -180,7 +180,7 @@ def draw_arcade_token_exchange():
 
     panel = pygame.Rect(90, 58, 1186, 662)
     panel_surface = pygame.Surface(panel.size, pygame.SRCALPHA)
-    panel_surface.fill((10, 17, 28, 235))
+    pygame.draw.rect(panel_surface, (10, 17, 28, 235), panel_surface.get_rect(), border_radius=16)
     window.game_surface.blit(panel_surface, panel.topleft)
     pygame.draw.rect(window.game_surface, (229, 197, 102), panel, 3, border_radius=16)
 
@@ -238,7 +238,7 @@ def draw_arcade_token_exchange():
         info = fonts.difficulty_detail_font.render(state.arcade_status_message, True, (248, 242, 216))
         info_rect = info.get_rect(center=(BASE_WIDTH // 2, 619)).inflate(26, 12)
         info_panel = pygame.Surface(info_rect.size, pygame.SRCALPHA)
-        info_panel.fill((5, 11, 20, 225))
+        pygame.draw.rect(info_panel, (5, 11, 20, 225), info_panel.get_rect(), border_radius=8)
         window.game_surface.blit(info_panel, info_rect.topleft)
         pygame.draw.rect(window.game_surface, (226, 194, 104), info_rect, 2, border_radius=8)
         window.game_surface.blit(info, info.get_rect(center=info_rect.center))
@@ -428,7 +428,7 @@ def draw_arcade_prize_counter():
         info = fonts.difficulty_detail_font.render(state.arcade_status_message, True, (246, 241, 217))
         bg = info.get_rect(center=(BASE_WIDTH // 2, 610)).inflate(28, 16)
         overlay = pygame.Surface(bg.size, pygame.SRCALPHA)
-        overlay.fill((8, 14, 24, 225))
+        pygame.draw.rect(overlay, (8, 14, 24, 225), overlay.get_rect(), border_radius=9)
         window.game_surface.blit(overlay, bg.topleft)
         pygame.draw.rect(window.game_surface, (228, 197, 107), bg, 2, border_radius=9)
         window.game_surface.blit(info, info.get_rect(center=bg.center))

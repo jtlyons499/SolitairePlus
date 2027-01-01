@@ -711,6 +711,15 @@ class NpcMixin:
             npc_index
         )
 
+        # Wild West-only: adjust the existing appraisal distribution, not
+        # the cards, skill rating or legal action space.
+        drinking = getattr(self, "wild_west_drinking", None)
+        if self.rating_game_key == "wild_west_holdem" and drinking is not None:
+            from solitaireplus.games.poker.wild_west_drinking import impairment
+            identity = self.npcs[npc_index].get("id")
+            if identity in drinking.states:
+                context["wild_west_impairment"] = impairment(drinking.state(identity).level)
+
         # Opt in only for single-player Hold'em, not inherited variants or rooms.
         if self.rating_game_key == "texas_holdem" and self.quick_chat_enabled:
             context["opening_tempo_hands"] = getattr(self, "opening_tempo_hands", 5)

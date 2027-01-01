@@ -1,5 +1,6 @@
 """Five-O Poker screen and sessions (moved out of legacy.py)."""
 from solitaireplus.career import correspondence
+from solitaireplus.games.poker.card_art import poker_card_fronts, poker_card_back
 from solitaireplus.games.poker.five_o_ui import ACTION_BET as FIVE_O_ACTION_BET
 from solitaireplus.games.poker.five_o_ui import ACTION_CALL as FIVE_O_ACTION_CALL
 from solitaireplus.games.poker.five_o_ui import ACTION_CHECK as FIVE_O_ACTION_CHECK
@@ -11,7 +12,7 @@ from solitaireplus.games.poker.five_o import FiveOPokerGame
 from solitaireplus.career import career_rewards
 from solitaireplus.games.poker.five_o_ui import draw_five_o_poker
 from solitaireplus.games.poker.five_o_ui import get_five_o_action
-from solitaireplus.games.poker.variant_quick_chat import reset_variant_quick_chat
+from solitaireplus.games.poker.variant_quick_chat import reset_variant_quick_chat, controller_for
 from solitaireplus.npc.manager import get_random_npc
 import pygame
 from solitaireplus.app import state
@@ -60,6 +61,8 @@ def start_five_o_poker_session(starting_stack=None):
     five_o_poker_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if state.current_game_mode == "career" else None
     # The last session's Quick Chat menu, queued replies and history do not carry over.
     reset_variant_quick_chat("five_o_poker")
+    from solitaireplus.games.poker.npc_inputs import career_poker_opponent
+    opponent = career_poker_opponent(state, opponent)
     if not five_o_poker_game.start_session(opponent, starting_stack):
         correspondence.observe_cash(state)
         state.career_cash += starting_stack
@@ -138,6 +141,10 @@ def finish_five_o_poker_session():
 def handle_event(event):
     """Old main-loop event branch for STATE_FIVE_O_POKER."""
 
+    if event.type == pygame.MOUSEWHEEL:
+        if controller_for("five_o_poker").handle_history_wheel(state.game_mouse_pos, event.y):
+            return
+
     if (
             event.type == pygame.MOUSEBUTTONDOWN
             and event.button == 1
@@ -209,6 +216,6 @@ def draw():
         fonts.options_title_font,
         fonts.option_label_font,
         fonts.difficulty_detail_font,
-        card_fronts=table.game.card_fronts,
-        card_back_surface=table.game.get_card_back_surface(),
+        card_fronts=poker_card_fronts(table.game),
+        card_back_surface=poker_card_back(table.game),
     )

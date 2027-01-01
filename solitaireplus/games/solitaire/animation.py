@@ -1,4 +1,5 @@
 """Game animations: the card flip and the victory card cascade (a mixin of rules.Game)."""
+from solitaireplus.games.poker.card_art import fixed_card_face
 import pygame
 
 from solitaireplus.games.solitaire.card import CARD_WIDTH, CARD_HEIGHT
@@ -311,9 +312,7 @@ class AnimationMixin:
                 card
             )
 
-            image = self.card_fronts[
-                key
-            ]
+            image = fixed_card_face(self, key)
 
             self.screen.blit(
                 image,

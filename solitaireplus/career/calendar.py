@@ -1,4 +1,5 @@
 """The career calendar: days, weeks, the schedule and moving to the next day (moved out of legacy.py)."""
+from solitaireplus.app import performance
 from solitaireplus.career import correspondence
 import random
 from solitaireplus.career import dmh_schedule
@@ -62,6 +63,10 @@ def advance_career_day(
     )
 
     if current_index is not None:
+        # A started Wild West event cannot be discarded by skipping the day.
+        from solitaireplus.games.poker.wild_west_career import forfeit_interrupted
+        if forfeit_interrupted(state,correspondence.observe_cash):
+            completed=False
 
         current_entry = (
             state.career_current_schedule[
@@ -113,7 +118,8 @@ def advance_career_day(
     )
     ):
         old_year, old_month = state.career_year, state.career_month
-        correspondence.set_baseline(state, leaderboard_engine.get_npc_leaderboard_snapshot())
+        with performance.measure('month_baseline'):
+            correspondence.set_baseline(state, leaderboard_engine.get_npc_leaderboard_snapshot())
         state.career_month += 1
 
         if state.career_month > 12:
@@ -125,16 +131,31 @@ def advance_career_day(
 
         # Update the competitive world
         # once per new Career month.
-        leaderboard_engine.update_career_leaderboard_ratings()
-        correspondence.monthly(state, leaderboard_engine.get_npc_leaderboard_snapshot(), old_year, old_month, leaderboard_engine.CAREER_LEADERBOARD_PLAYERS)
-        news_screen.maybe_add_monthly_flavor_news()
+        with performance.measure('npc_ratings'):
+            leaderboard_engine.update_career_leaderboard_ratings()
+        with performance.measure('correspondence'):
+            correspondence.monthly(state, leaderboard_engine.get_npc_leaderboard_snapshot(), old_year, old_month, leaderboard_engine.CAREER_LEADERBOARD_PLAYERS)
+        from solitaireplus.career import sponsors
+        with performance.measure('sponsors'):
+            sponsors.settle_month(state)
+        # Scandal Scribe publication is checked after each career day.
+        with performance.measure('news'):
+            news_screen.maybe_add_monthly_flavor_news()
 
-        state.career_current_schedule = (
-            build_default_career_schedule()
-        )
+        with performance.measure('schedule'):
+            state.career_current_schedule = (
+                build_default_career_schedule()
+            )
 
+    from solitaireplus.career import sponsor_controversy
+    with performance.measure("sponsors"):
+        sponsor_controversy.tick(state)
+    from solitaireplus.career import press_triggers
+    with performance.measure('press'):
+        press_triggers.observe(state)
     if save_after:
-        career_saving.auto_save_career()
+        with performance.measure('autosave'):
+            career_saving.auto_save_career()
 
 
 def reset_career_hub_runtime():
@@ -274,7 +295,7 @@ def build_default_career_schedule(year=None, month=None, day=None):
 
     refresh_adventure_schedule(schedule, state.career_bigfoot_story, state.career_alien_story)
     poker_playoffs.schedule_playoffs(schedule, year, month, day, state.career_poker_playoffs)
-    dmh_schedule.schedule_dmh(schedule, night.CAREER_ACTIVITY_CHALLENGE)
+    dmh_schedule.schedule_action_events(schedule, night.CAREER_ACTIVITY_CHALLENGE, night.CAREER_ACTIVITY_ROUND)
     return schedule
 
 def ensure_career_schedule():
@@ -289,7 +310,7 @@ def ensure_career_schedule():
         second_half = build_default_career_schedule()[15:30]
         state.career_current_schedule.extend(second_half)
     poker_playoffs.schedule_playoffs(state.career_current_schedule, state.career_year, state.career_month, state.career_day_of_month, state.career_poker_playoffs)
-    dmh_schedule.schedule_dmh(state.career_current_schedule, night.CAREER_ACTIVITY_CHALLENGE, state.career_day_of_month)
+    dmh_schedule.schedule_action_events(state.career_current_schedule, night.CAREER_ACTIVITY_CHALLENGE, night.CAREER_ACTIVITY_ROUND, state.career_day_of_month)
 
 
 def get_current_career_activity_index():

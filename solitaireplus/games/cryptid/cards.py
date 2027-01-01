@@ -1,4 +1,5 @@
 """Cryptid card faces using the artist's 900x1260 frame and 800x96 panel."""
+from solitaireplus.ui.artwork import quality, scale_artwork
 from solitaireplus.app import paths
 from collections import OrderedDict
 from pathlib import Path
@@ -82,7 +83,7 @@ class CryptidCardRenderer:
         if illustration:
             pygame.draw.rect(surface,(232,224,204),ART_RECT)
             ratio = min(ART_RECT.w/illustration.get_width(),ART_RECT.h/illustration.get_height())
-            scaled = pygame.transform.smoothscale(illustration,(max(1,round(illustration.get_width()*ratio)),max(1,round(illustration.get_height()*ratio))))
+            scaled = scale_artwork(illustration,(max(1,round(illustration.get_width()*ratio)),max(1,round(illustration.get_height()*ratio))))
             surface.blit(scaled,scaled.get_rect(center=ART_RECT.center))
         frame = self._image("card_frame.png")
         if frame:
@@ -134,7 +135,7 @@ class CryptidCardRenderer:
     def render(self, card_id, size=(180,252), creature=None):
         size = tuple(map(int,size))
         state = (creature.hp,creature.ap,tuple(creature.uses.items())) if creature else None
-        key = (card_id,size,state)
+        key = (card_id,size,state,quality())
         if key in self._faces:
             self._faces.move_to_end(key)
             return self._faces[key]

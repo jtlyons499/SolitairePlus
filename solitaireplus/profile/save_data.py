@@ -3,6 +3,7 @@ from solitaireplus.games.arcade.support import ARCADE_PRIZE_CATALOG
 from solitaireplus.career.case_opening import ITEMS as CASE_ITEMS
 from solitaireplus.career.fans import clamp_player_fans
 import copy
+from solitaireplus.career import career_records
 from solitaireplus.career import prestige, inbox, correspondence
 from solitaireplus.profile.saves import make_default_profile
 from solitaireplus.profile.achievements import normalize_achievement_state
@@ -38,6 +39,30 @@ def apply_fresh_profile():
 
     state.player_name = "Player"
     state.profile_name_text = "Player"
+
+def _copy_save_tree(value, memo=None):
+    """Copy ordinary JSON containers without deepcopy dispatch for scalar leaves."""
+    kind = type(value)
+    if kind in (str, int, float, bool, type(None)):
+        return value
+    if memo is None:
+        memo = {}
+    key = id(value)
+    if key in memo:
+        return memo[key]
+    if kind is dict and all(type(k) is str for k in value):
+        result = {}
+        memo[key] = result
+        for k, item in value.items():
+            result[k] = _copy_save_tree(item, memo)
+        return result
+    if kind is list:
+        result = []
+        memo[key] = result
+        result.extend(_copy_save_tree(item, memo) for item in value)
+        return result
+    return copy.deepcopy(value, memo)
+
 
 def build_profile_save_data():
     from solitaireplus.games.arcade.support import clone_arcade_state as clone_arcade_save_state
@@ -128,9 +153,15 @@ def build_profile_save_data():
     # ----------------------------
 
     prestige.refresh(state)
+    from solitaireplus.career import sponsors
+    sponsors.notify_eligibility(state)
     career_data["inbox"] = inbox.normalize(state.career_inbox)
+    from solitaireplus.career import mail_subscriptions
+    career_data["mail_subscriptions"] = mail_subscriptions.normalize(state.career_mail_subscriptions)
     correspondence.observe_cash(state)
-    career_data["mail_state"] = copy.deepcopy(correspondence.data(state))
+    from solitaireplus.career import press_triggers
+    press_triggers.observe(state)
+    career_data["mail_state"] = _copy_save_tree(correspondence.data(state))
     career_data["prestige"] = state.career_prestige
     career_data["prestige_eligible"] = state.career_prestige_eligible
     career_data["prestige_eligibility_version"] = prestige.ELIGIBILITY_VERSION
@@ -143,7 +174,7 @@ def build_profile_save_data():
 
     career_data[
         "leaderboard_state"
-    ] = copy.deepcopy(
+    ] = _copy_save_tree(
         state.career_leaderboard_state
     )
 
@@ -161,10 +192,10 @@ def build_profile_save_data():
         state.career_ratings
     )
     career_data["rating_schema_version"] = 2
-    career_data["rating_results"] = copy.deepcopy(state.career_rating_results)
+    career_data["rating_results"] = _copy_save_tree(state.career_rating_results)
     career_data["poker_playoffs"] = poker_playoffs.normalize_progress(state.career_poker_playoffs)
     career_data["holdem_preferences"] = holdem_preferences_store.normalize(state.career_holdem_preferences)
-    career_data["npc_world"] = copy.deepcopy(state.career_npc_world)
+    career_data["npc_world"] = _copy_save_tree(state.career_npc_world)
 
     career_data[
         "cash"
@@ -248,8 +279,8 @@ def build_profile_save_data():
     # ----------------------------
 
     career_data["interview_recent_ids"] = list(state.career_interview_recent_ids)
-    career_data["bigfoot_story"] = copy.deepcopy(state.career_bigfoot_story)
-    career_data["alien_story"] = copy.deepcopy(state.career_alien_story)
+    career_data["bigfoot_story"] = _copy_save_tree(state.career_bigfoot_story)
+    career_data["alien_story"] = _copy_save_tree(state.career_alien_story)
 
     career_data[
         "completed_days"
@@ -357,7 +388,7 @@ def build_profile_save_data():
         "solitaire_deal_mode"
     ] = table.game.deal_mode
 
-    profile_data["cryptid_creatures"] = copy.deepcopy(game_globals.game_namespace().get("cryptid_collection_state", profile_data["cryptid_creatures"]))
+    profile_data["cryptid_creatures"] = _copy_save_tree(game_globals.game_namespace().get("cryptid_collection_state", profile_data["cryptid_creatures"]))
     from solitaireplus.games.poker.learning import normalize_learning
     profile_data["poker_learning"] = normalize_learning(game_globals.game_namespace().get("career_poker_learning"))
     from solitaireplus.career.case_opening import normalize_case_state
@@ -379,6 +410,7 @@ def build_profile_save_data():
         career_data["rounds_won"] = snapshot["career_rounds_won"]
         career_data["challenges_won"] = snapshot["career_challenges_won"]
         career_data["total_moves"] = snapshot["career_total_moves"]
+    career_records.capture_save(state, profile_data)
     return profile_data
 
 def apply_profile_save_data(
@@ -449,7 +481,8 @@ def apply_profile_save_data(
         "top_01"
     )
 
-    if state.selected_avatar_top not in assets.avatar_tops:
+    from solitaireplus.profile.cosmetics import available_avatar_tops
+    if state.selected_avatar_top not in available_avatar_tops(assets.avatar_tops):
         state.selected_avatar_top = "top_01"
 
     state.player_name = identity.get(
@@ -568,6 +601,8 @@ def apply_profile_save_data(
                                       and not state.career_prestige)
     state.career_prestige_prompt = False
     state.career_inbox = inbox.normalize(career_data.get("inbox", []))
+    from solitaireplus.career import mail_subscriptions
+    state.career_mail_subscriptions = mail_subscriptions.normalize(career_data.get("mail_subscriptions"))
     from solitaireplus.career import duels
     state.career_inbox_open = False
     state.career_inbox_selected = None
@@ -838,6 +873,8 @@ def apply_profile_save_data(
 
     cursors.unlocked_cursors.clear()
     cursors.unlocked_cursors.update(unlocked_cursors)
+    from solitaireplus.profile.cosmetics import merge_wild_west_ownership
+    merge_wild_west_ownership(state.unlocked_menu_backgrounds,state.unlocked_titles,cursors.unlocked_cursors)
     leveling.sync_unlocks_for_current_level()
     unlocked_cursors = cursors.unlocked_cursors
 
@@ -873,3 +910,4 @@ def apply_profile_save_data(
         correspondence.set_baseline(state, leaderboard_engine.get_npc_leaderboard_snapshot())
     table.sync_selected_cosmetics()
     cursors.apply_selected_cursor()
+    career_records.load(state, data)

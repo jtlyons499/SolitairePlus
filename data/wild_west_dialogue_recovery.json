@@ -1,0 +1,1035 @@
+{
+  "blunders.json": {
+    "fold_4": "Your continued folding is angering folks.",
+    "fold_6": "The grizzled gunslingers hate frequent folders.",
+    "fold_8": "The group laughs at your cowardly folding.",
+    "blunder_check": "That's an illegal check.",
+    "blunder_call": "Illegal call right there.",
+    "blunder_wager": "Illegal wager, partner."
+  },
+  "challenge_dialogue.json": {
+    "warning": [
+      "Congratulations, you've found my limit. Ready to die, partner?",
+      "You really are trying to dig your own grave here, ain't ya?",
+      "I'm more ready to put you down than you can ever imagine."
+    ],
+    "calmed": [
+      "If your word is true, then I forgive you. Let's move on...",
+      "Alright...but never again am I letting something like this go.",
+      "You must be feeling lucky, punk...I forgive you."
+    ],
+    "rejected": [
+      "I ain't hearing it. We settle this now.",
+      "The time has passed for apologies. Get ready.",
+      "The only apology I'm accepting is through a sacrifice, now draw!"
+    ]
+  },
+  "confrontations.json": {
+    "player_draw": "You draw your revolver on {name}!",
+    "npc_draw": "{name} draws on you!",
+    "unprovoked_warning": "You are not in a formal duel with {name}. Drawing your weapon now will provoke {count} armed outlaw(s). One miss may sink you.",
+    "recovery": [
+      "Your nerves have yet to settle from the previous confrontation. Let a full hand pass before another confrontation.",
+      "You have still not recovered from your last confrontation. Wait one full hand before attempting another."
+    ],
+    "gunfight_hit": [
+      "{name} dies to your shot.",
+      "{name} takes your bullet to the grave.",
+      "{name} falls for the last time.",
+      "{name} is carried off a corpse.",
+      "{name} is fatally wounded by your shot."
+    ],
+    "gunfight_loss": [
+      "Gunfire was returned...successfully. Your journey here has concluded.",
+      "You fall to gunfire in the confrontation. You do not get up.",
+      "You take a fatal hit, collapsing as everything goes black."
+    ],
+    "gunfight_win": [
+      "You survived the confrontation. The remaining players watch you carefully.",
+      "You came out victorious, but the rest of the table is watching you closely.",
+      "You emerged a living gunslinger, though others are now focused on your moves."
+    ],
+    "gunfight_killed": [
+      "{name} is dead. The survivors go quiet.",
+      "A silent moment passes at the death of {name}.",
+      "{name} falls like a ton of bricks, the saloon is briefly shocked.",
+      "{name}'s soul leaves the saloon, via gunshot, as spectators scatter."
+    ],
+    "reload": [
+      "You reload your revolver. Six rounds ready.",
+      "Six shots are ready to go after reloading your iron.",
+      "Your revolver is loaded and ready to go."
+    ],
+    "full_ammo": [
+      "Your revolver is already fully loaded.",
+      "Cannot load a fully-loaded gun.",
+      "Fire a shot before trying to reload."
+    ]
+  },
+  "dealing.json": {
+    "wrong_destination": [
+      "That ain't where that card goes, brainless!",
+      "Sigh, can you deal or not?!",
+      "Ain't sure you belong at this table..."
+    ],
+    "skipped_burn": [
+      "Sure, skip a step, do whatever ya darn please I guess!",
+      "Do you fancy yourself the rulemaker?",
+      "This ain't how the game is played!"
+    ],
+    "exposed_card": [
+      "Exposing a card is a hanging offense in my town.",
+      "What are you trying to do here?!",
+      "You cheating?!"
+    ],
+    "caught_peek": [
+      "We got a cheater! A cheater dealer!",
+      "Unacceptable. You should be ashamed.",
+      "You disgust me. Cheating? Really?"
+    ],
+    "caught_burn_swap": [
+      "We done saw you mess with that burn card!",
+      "You are a wretched soul without scruples.",
+      "There they go! Trying to rig the game!"
+    ],
+    "caught_stack": [
+      "Stacking the deal, huh? Trying to drown in some lead?",
+      "You need to stop this nonsense. Immediately.",
+      "What was that?!"
+    ],
+    "npc_error": "That fella just messed up the deal!",
+    "defended": "We're all just humans, no feller is perfect.",
+    "correct": "Guess fixing the issue is all we can do.",
+    "redeal": [
+      "Ok.",
+      "So we run it back, I guess."
+    ],
+    "deny": [
+      "I ain't done no wrong, calm down!",
+      "Did no such thing, stop crying."
+    ],
+    "accuse": [
+      "If anyone is cheating, it's you!",
+      "Quite the accusation from someone like yourself!"
+    ],
+    "threaten": [
+      "You're gonna get it!",
+      "A tornado is coming for you, partner!"
+    ],
+    "ignore": [
+      "Life goes on...",
+      "Whatever, I guess."
+    ]
+  },
+  "notifications.json": {
+    "last_outlaw": [
+      "You are the last player standing, well done!",
+      "No remaining opponents exist, you have come out on top.",
+      "All foes have been vanquished. Dadgummit, fine job!"
+    ],
+    "run_over": [
+      "Your run ends here.",
+      "The journey has come to a close.",
+      "Thus exits the king...or queen!"
+    ],
+    "shots_remaining": "Rounds remaining: {rounds}/6",
+    "table_warn": "The remaining outlaws are on their feet, revolvers drawn."
+  },
+  "npc_conversations.json": [
+    {
+      "kind": "accuse",
+      "source": "*",
+      "target": "*",
+      "relationship": "hostile",
+      "phase": "opening",
+      "line": [
+        "Oh, it's yall. Don't get ornery.",
+        "The ol' mud crab rears its ugly face...",
+        "A familiar old mug appears before me."
+      ]
+    },
+    {
+      "kind": "threaten",
+      "source": "*",
+      "target": "*",
+      "relationship": "hostile",
+      "line": [
+        "{target}, you feeling a little scared?",
+        "{target}, you best not forget what ol' {source} can do to opponents...",
+        "Hmm, might be yet another time for {source} to teach {target} a lesson."
+      ]
+    },
+    {
+      "kind": "praise",
+      "source": "*",
+      "target": "*",
+      "relationship": "*",
+      "phase": "opening",
+      "line": [
+        "{target}, always nice seeing you play your game.",
+        "Is that {target}? An honor to see a legend.",
+        "{target} is that y'all? We in trouble now! They a card legend!",
+        "Oh my, {target}'s at the table. I may as well fold now."
+      ]
+    },
+    {
+      "kind": "calm",
+      "source": "*",
+      "target": "*",
+      "relationship": "neutral",
+      "phase": "opening",
+      "line": [
+        "Well hello there, {target}, nice to see ya.",
+        "{target}? Hope you are feelin' right tonight."
+      ]
+    },
+    {
+      "kind": "calm",
+      "source": "*",
+      "target": "*",
+      "relationship": "*",
+      "phase": "opening",
+      "line": [
+        "{target}? Welcome to the table, buddy.",
+        "Good to see a familiar face here, {target}.",
+        "Boy howdy, hi there {target}."
+      ]
+    },
+    {
+      "kind": "threaten",
+      "source": "*",
+      "target": "*",
+      "relationship": "*",
+      "line": [
+        "You best watch your behavior at the table, {target}.",
+        "Hey {target}, show respect or you'll get the angry {source}.",
+        "Watch yourself tonight, {target}."
+      ]
+    },
+    {
+      "kind": "praise",
+      "source": "*",
+      "target": "*",
+      "relationship": "*",
+      "phase": "opening",
+      "line": [
+        "{target}, always happy to see you.",
+        "Good evening, {target}.",
+        "With an icon like {target} here, we can play real."
+      ]
+    },
+    {
+      "kind": "accuse",
+      "relationship": "hostile",
+      "line": [
+        "A circus escapee, who is cheating, is at this table. Fascinating.",
+        "You no-good hick ain't playing right and I know it."
+      ]
+    },
+    {
+      "kind": "threaten",
+      "relationship": "hostile",
+      "line": [
+        "My finger is fast, just remember that.",
+        "No bozo will escape their fate if they make me the judge."
+      ]
+    },
+    {
+      "kind": "calm",
+      "relationship": "neutral",
+      "line": [
+        "A good clear night for some poker, {target}.",
+        "Sure is nice to sit back and relax, {target}."
+      ]
+    },
+    {
+      "kind": "praise",
+      "relationship": "friendly",
+      "line": [
+        "Oh, {target}. You's a lovely player, ain't they?",
+        "What a fun time playing with a legend."
+      ]
+    },
+    {
+      "kind": "greet",
+      "source": "*",
+      "target": "*",
+      "relationship": "neutral",
+      "phase": "opening",
+      "source_mood": "*",
+      "target_mood": "*",
+      "relationship_min": 0,
+      "relationship_max": 100,
+      "line": [
+        "Hey there, {target}."
+      ]
+    },
+    {
+      "kind": "joke",
+      "source": "*",
+      "target": "*",
+      "relationship": "friendly",
+      "phase": "*",
+      "source_mood": "*",
+      "target_mood": "*",
+      "relationship_min": 0,
+      "relationship_max": 100,
+      "line": [
+        "Hey {target}, what's the difference between a monkey and an ape? One is a wrench lol."
+      ]
+    },
+    {
+      "kind": "tease",
+      "source": "*",
+      "target": "*",
+      "relationship": "friendly",
+      "phase": "*",
+      "source_mood": "*",
+      "target_mood": "*",
+      "relationship_min": 0,
+      "relationship_max": 100,
+      "line": [
+        "Oh you's a silly ol' git now ain't 'cha."
+      ]
+    },
+    {
+      "kind": "apologize",
+      "source": "*",
+      "target": "*",
+      "relationship": "hostile",
+      "phase": "*",
+      "source_mood": "*",
+      "target_mood": "*",
+      "relationship_min": 0,
+      "relationship_max": 100,
+      "line": [
+        "My deepest apologies or whatever, {target}."
+      ]
+    },
+    {
+      "kind": "reconcile",
+      "source": "*",
+      "target": "*",
+      "relationship": "hostile",
+      "phase": "*",
+      "source_mood": "*",
+      "target_mood": "*",
+      "relationship_min": 0,
+      "relationship_max": 100,
+      "line": [
+        "Hey {target}, I am sorry. I do means it."
+      ]
+    },
+    {
+      "kind": "reassure",
+      "source": "*",
+      "target": "*",
+      "relationship": "neutral",
+      "phase": "*",
+      "source_mood": "*",
+      "target_mood": "*",
+      "relationship_min": 0,
+      "relationship_max": 100,
+      "line": [
+        "It gon' be 'aight, {target}."
+      ]
+    },
+    {
+      "kind": "warn",
+      "source": "*",
+      "target": "*",
+      "relationship": "neutral",
+      "phase": "*",
+      "source_mood": "*",
+      "target_mood": "*",
+      "relationship_min": 0,
+      "relationship_max": 100,
+      "line": [
+        "Watch your next move, {target}."
+      ]
+    },
+    {
+      "kind": "insult",
+      "source": "*",
+      "target": "*",
+      "relationship": "hostile",
+      "phase": "*",
+      "source_mood": "*",
+      "target_mood": "*",
+      "relationship_min": 0,
+      "relationship_max": 100,
+      "line": [
+        "{target}, it'd be a lie of omission if I didn't yell ya...yer' a clown."
+      ]
+    },
+    {
+      "kind": "taunt",
+      "source": "*",
+      "target": "*",
+      "relationship": "hostile",
+      "phase": "*",
+      "source_mood": "*",
+      "target_mood": "*",
+      "relationship_min": 0,
+      "relationship_max": 100,
+      "line": [
+        "{target} smells like the poop chamber of a sick pig.",
+        "{target} eats rotten fruit, avoid his breath cloud."
+      ]
+    },
+    {
+      "kind": "support",
+      "source": "*",
+      "target": "*",
+      "relationship": "friendly",
+      "phase": "*",
+      "source_mood": "*",
+      "target_mood": "*",
+      "relationship_min": 0,
+      "relationship_max": 100,
+      "line": [
+        "I got your back, {target}."
+      ]
+    },
+    {
+      "kind": "threaten",
+      "source": "*",
+      "target": "*",
+      "relationship": "*",
+      "phase": "opening",
+      "line": [
+        "{target} is here, that explains the rotten stench."
+      ]
+    }
+  ],
+  "npc_dynamics.json": {
+    "bond": [
+      "We done hashed things out, good.",
+      "Takes two real fellows to sort out the bad."
+    ],
+    "alliance": [
+      "We're tighter than King Henry's saddle on his horse, now ain't we?",
+      "We sure get along neatly, eh?"
+    ],
+    "friction": [
+      "Getting sick of you poking me.",
+      "Just back off, partner.",
+      "Stop messin' with me, pal."
+    ],
+    "argument": [
+      "Here comes the clown, all dressed in white!",
+      "You stink like a horse's ass, partner.",
+      "You ain't belong at this here table, ya bum!"
+    ],
+    "warning": [
+      "Keep pushing me and you'll see dark.",
+      "Pipe down now or you're getting it!",
+      "Your luck is gonna run out and I'll happily show ya how that goes!"
+    ],
+    "standoff": [
+      "Well, here comes the draw!",
+      "End of the line, porkchop!",
+      "Gimme one good reason not to send you flying!"
+    ],
+    "mediated": [
+      "Let's all just keep our heads, people.",
+      "Ain't life too short for this malarkey!?",
+      "Easy, fellas!"
+    ],
+    "stand_down": [
+      "Good. This nonsense ain't worth digging a single grave over.",
+      "Glad we avoided something crazy there...",
+      "A tragedy avoided like a horse pushed off the tracks!"
+    ],
+    "gunfight": [
+      "If you're gonna try me, you gotta give it a good try. Fool.",
+      "Enjoy the dirt nap, partner.",
+      "Say hello to Satan for me while you're down there."
+    ],
+    "defended": [
+      "Hey, back off this fella.",
+      "Now stop this chaos!",
+      "You leave this fellow be, alright?!"
+    ]
+  },
+  "npc_responses.json": {
+    "polite": [
+      "Damn pleasant to see politeness.",
+      "You as kind as my gang's dough boxer.",
+      "Just enjoy the game, ducky.",
+      "I like havin' kind folk around.",
+      "Friendliness is a dying trait, partner."
+    ],
+    "friendly": [
+      "Y'all trying to jump the broom wit' me?",
+      "You's good folk, feller.",
+      "You charm like bricks, don't ya?",
+      "Manners ain't lost yet, no sir.",
+      "Well, ain't you a friendly one."
+    ],
+    "threat": [
+      "A limsy feller acting against their nature.",
+      "You ain't startling a lubber like me.",
+      "I don't pay mind to hooligans in a lush crib.",
+      "I don't take kindly to words like thems."
+    ],
+    "pressure": [
+      "Deviltry can be dealt back, partner.",
+      "I can go it strong if you so desire.",
+      "Oh go boil your shirt.",
+      "I don't crack, kiddo.",
+      "Oh I'm sure shaking in my boots."
+    ],
+    "bluff": [
+      "Y'all as clever as a granger.",
+      "Best mizzle if we find you're monkeying.",
+      "Lyin' like a mudsill, ain't ya?",
+      "I bet you's bluffin' like a rat in a cage!"
+    ]
+  },
+  "player_actions.json": [
+    {
+      "key": "tip_hat",
+      "category": "polite",
+      "words": [
+        "Evening, traveler.",
+        "Greetings, fella.",
+        "How'd'y'do?",
+        "Hey there."
+      ],
+      "label": "Tip Your Hat"
+    },
+    {
+      "key": "joke",
+      "category": "friendly",
+      "words": [
+        "This table couldn't tell the difference between Bizet and Bach.",
+        "My uncle said his cows never wanted to live on his farm, said they were roped into it.",
+        "Wild Bill's cattle used to gossip about him behind his back, til one day he overherd them.",
+        "Why'd the useless cattle farmer struggle with numbers with decimals? He was bad at rounding 'em up."
+      ],
+      "label": "Crack a Joke"
+    },
+    {
+      "key": "nice_hand",
+      "category": "polite",
+      "words": [
+        "You done got an eye for the game.",
+        "Ain't you a card carrying cowboy.",
+        "Smooth skills, smooth play.",
+        "This game must be your strong suit."
+      ],
+      "label": "Nice Hand"
+    },
+    {
+      "key": "whiskey",
+      "category": "friendly",
+      "words": [
+        "Base burner for ya, on me.",
+        "Have a shot, friend.",
+        "Cheers, partner.",
+        "Here's some smooth courage for ya!"
+      ],
+      "label": "Offer Whiskey"
+    },
+    {
+      "key": "stare",
+      "category": "threat",
+      "words": [
+        "You think yer made of hardtack like me?",
+        "I can see the weakness in your eyes.",
+        "You look like fear.",
+        "Intimidated?",
+        "I can sense panic..."
+      ],
+      "label": "Stare Down"
+    },
+    {
+      "key": "revolver",
+      "category": "threat",
+      "words": [
+        "Just checkin' my iron ally for dust.",
+        "Pay me no mind, just a habit.",
+        "Never seen a six-shooter so sleek?",
+        "What? Scared of some hardware?",
+        "Let me guess, you get nervous around power..."
+      ],
+      "label": "Inspect Revolver"
+    },
+    {
+      "key": "bored",
+      "category": "pressure",
+      "words": [
+        "Can we get a black-leg with some gumption here?",
+        "Let's get the horses moving.",
+        "Am I stuck in purgatory?",
+        "I feel a snooze coming on..."
+      ],
+      "label": "I'm Bored"
+    },
+    {
+      "key": "big_hand",
+      "category": "bluff",
+      "words": [
+        "My cards'll send y'all to the boot yard.",
+        "Y'all ain't gon' be ready for this.",
+        "Feel free to fold now, save yourself the humiliation.",
+        "Oooh these cards...just be warned.",
+        "Lady luck sure has smiled on me today."
+      ],
+      "label": "Claim a Big Hand"
+    },
+    {
+      "key": "draw_revolver",
+      "category": "gunfight",
+      "words": [
+        "Smoke wagon!",
+        "Cowabunga!",
+        "Think fast!",
+        "Here comes lead!",
+        "Look here!",
+        "You're done for!"
+      ],
+      "label": "DRAW REVOLVER"
+    }
+  ],
+  "reputation_dialogue.json": {
+    "*|refuse_whiskey|*|*|*": "I'll have to pass on that drink, fella.",
+    "*|refuse_talk|*|*|*": "I ain't dabble in chatter.",
+    "*|demand_apology|*|*|*": [
+      "You apologize to me right now, buster.",
+      "I want an apology, now.",
+      "Say y'all are sorry or else."
+    ],
+    "*|challenge_accusation|*|*|*": [
+      "You're conjuring up pure waste.",
+      "I ain't seen you offer no proof.",
+      "Find someone else to manipulate."
+    ],
+    "*|nice_hand|frustrated|*|*": "Fine, whatever, good hand.",
+    "*|whiskey|intimidated|*|*": "I...suppose I could use a drink.",
+    "*|defend_reply|*|*|friendly": [
+      "You said it best, partner.",
+      "Way to stand up for the slandered!"
+    ],
+    "*|truce_reply|*|hostile|*": [
+      "Ok...why not...",
+      "Maybe this can work."
+    ]
+  },
+  "saloon_events.json": {
+    "declaration": "Here's what I got.",
+    "declaration_correct": [
+      "Glad ya know your cards.",
+      "Yep, that checks out."
+    ],
+    "declaration_wrong": [
+      "Who taught y'all to play?",
+      "You best not be tryin' to play a fast one on us."
+    ],
+    "blunder_reaction": [
+      "A little moron moment, eh?",
+      "Goofball.",
+      "Blunder blunder blunder. Like a dumb pirate."
+    ],
+    "departure": [
+      "Farewell for now.",
+      "Til next time, fellas.",
+      "I got a horse to ride to a warm bed."
+    ],
+    "warning_75": "WARNING: Blunder Meter at 75!",
+    "warning_100": "WARNING: Blunder Meter at 100!"
+  },
+  "social_expansion.json": {
+    "rumor": [
+      "Y'all do know that fella done strangled his didy.",
+      "The escaped murderer is here...careful.",
+      "Oh what horror, it's that cattle thief who killed Wyatt Tungsten at Satan's Gulch!"
+    ],
+    "rumor_reply": [
+      "If that be a fact, we might need to do something drastic.",
+      "You know it can be dangerous to entertain those stories.",
+      "If only half of that is true...I shudder."
+    ],
+    "defend": [
+      "I need y'all to trust me that y'all can trust them.",
+      "A fella you can trust right here.",
+      "Good characters bring out the good in us all."
+    ],
+    "defend_reply": [
+      "I'm keeping my eyes on that fella, friend.",
+      "Well, I'll wait to see how kind this feller is.",
+      "I've heard about good folks more than I've seen 'em."
+    ],
+    "reconcile": [
+      "Hey there, just let the dust settle and leave it clean.",
+      "Drop it, partner. Ain't worth the trouble.",
+      "Keep the peace, for all of us."
+    ],
+    "reconcile_reply": [
+      "There are some things, I suppose, I can put in the past.",
+      "I can know a man to be evil without losing my head, fella.",
+      "Your wisdom ain't needed on a wiser feller.",
+      "I'll take it easy...for now."
+    ],
+    "ambient_accuse": [
+      "You sure a wormy SOB, huh?",
+      "This fool is up to no good!"
+    ],
+    "ambient_calm": [
+      "Take a breath, partner.",
+      "No need to let yer blood go'a boiling!"
+    ]
+  },
+  "social_polish.json": {
+    "apologize": [
+      "Just lettin' ya know I sure am sorry, fella.",
+      "I ain't meant no harm to ya, I promise.",
+      "Please forgive me, partner.",
+      "My apologies, let's move on."
+    ],
+    "apologize_reply": [
+      "I'll take your apology under careful consideration.",
+      "You sure can grovel, I 'spose."
+    ],
+    "truce": [
+      "Come on, friend, let's make a truce.",
+      "Call it all even? We keep the peace?",
+      "Let's shake on it and move on."
+    ],
+    "truce_reply": [
+      "You done saying we work together? I s'pose it's possible.",
+      "You tellin' me y'all want some sort of truce? Interesting."
+    ],
+    "truce_declined": [
+      "No thank you, I don't see teamwork in your eyes.",
+      "Hell no, I ain't on your side.",
+      "Offer declined. Not happening, buster."
+    ],
+    "praise": "That feller is a gentle creature, I tell ya.",
+    "praise_reply": "Perhaps they are...",
+    "mock": "Did I ever tell ya that I saw them almost drown in 2 inches of mud?.",
+    "mock_reply": "Ahaha, what a picture you paint.",
+    "question": [
+      "You think he's an honest fella?",
+      "They someone we can trust, truly?"
+    ],
+    "question_reply": [
+      "It sure is something to ponder, I guess.",
+      "You sure like raising questions, partner."
+    ],
+    "take_side": [
+      "I feel a truth in what you're getting at, partner.",
+      "You raise some real questions. I see your argument.",
+      "You got my support, I'll tell ya that."
+    ],
+    "take_side_reply": [
+      "Trust me, you're making the right call.",
+      "Good, just stick with me, and AWAY from them.",
+      "Us pure hearts gotta stick together, glad you agree."
+    ],
+    "mock_backfire": [
+      "A tale propagated by rubes...",
+      "Funny fellas like you ain't trustworthy companions.",
+      "And why don't you go ride a horse off a canyon?"
+    ],
+    "question_backfire": [
+      "Quit tryin' to spread your wicked tales.",
+      "I don't want no gossiping gator in my ear.",
+      "You runnin' some smear campaign, fella?"
+    ]
+  },
+  "status_notices.json": {
+    "eliminated": "You have been eliminated. NEW RUN starts fresh.",
+    "hand_settled": "Hand settled. Deal again when ready.",
+    "departure_log": "{name}: left the table.",
+    "departure_status": "{name} left with remaining chips.",
+    "empty_revolver_talk": "Your revolver is empty. Use Saloon Talk to reload.",
+    "empty_revolver_draw": "Your revolver is empty. Reload before drawing.",
+    "backed_down": "{name} backed down.",
+    "gunfight_survived": "Gunfight survived. Your notoriety has increased.",
+    "wait_turn": "Wait for your turn.",
+    "moves_used": "You have used your 3 saloon moves for this hand.",
+    "reload_done": "Revolver reloaded: 6 rounds.",
+    "outlaw_absent": "That outlaw is no longer at the table.",
+    "comment_backfired": "Comment backfired. Listener distrust increased.",
+    "declaration_required": "Declare your hand to finish the showdown.",
+    "initial_status": "Read the outlaws. Keep your blunders down.",
+    "death_title": [
+      "YOU HAVE DIED.",
+      "YOU PERISHED.",
+      "YOU'VE BEEN PUT TO REST.",
+      "YOUR GRAVE HAS WELCOMED YOU.",
+      "YOU LEFT FOR THE GREAT BEYOND."
+    ],
+    "victory_title": [
+      "LAST OUTLAW STANDING",
+      "LAST PLAYER REMAINING. VICTORY.",
+      "NOBODY REMAINS BUT YOU. WELL DONE!",
+      "YOU EMERGED ATOP THE SKULLS."
+    ],
+    "death_detail": [
+      "Your life in the Wild West has met a bloody conclusion. May your next reincarnation fare better.",
+      "Death comes early for most out West, and you were no exception.",
+      "You perished with bravery. A shallow grave behind the saloon is your new home.",
+      "The memory of your violent fate was preserved by the bartender after he used your skull for decoration.",
+      "Another life cut short in the land of no laws. A local newspaper dedicated one line to your death."
+    ],
+    "victory_detail": [
+      "You survived your visit to the saloon. Ride again whenever you choose.",
+      "It's an impressive feat to successfully leave The Saloon Where Most People Die, doubly impressive to leave alive.",
+      "You got out alive, and got out a winner. Your story spreads throughout town quickly.",
+      "Your prowess at the poker table makes you a star out West, and you retire with the $3 earned from publicity events."
+    ]
+  },
+  "table_interactions.json": {
+    "joke_hostile": [
+      "Don’t need no jokers at this table.",
+      "Try taking life seriously, you might see some progress.",
+      "Hush.",
+      "You see me laughin’, partner?"
+    ],
+    "ask_smoke_dislike": [
+      "Would prefer you didn’t",
+      "I’d kindly ask that you didn’t.",
+      "Must you?",
+      "Can it wait, please? I got asthma."
+    ],
+    "ask_smoke_accept": [
+      "I don’t mind.",
+      "Go ahead.",
+      "It’s a free country.",
+      "Burn that sweet tobacco!"
+    ],
+    "ask_smoke_hostile_dislike": [
+      "Don’t. It’s as disgusting as you are.",
+      "You make the table smell bad enough as is.",
+      "I hope it speeds up your consumption, blacklung."
+    ],
+    "ask_smoke_hostile_accept": [
+      "Do you need to ask permission to breathe, too?",
+      "Just do it, dadgummit!",
+      "Can you even light a cigarette?"
+    ],
+    "smoke_accept": [
+      "That smells like home.",
+      "Ah, I missed the smell of tobacco."
+    ],
+    "smoke_upset": [
+      "Filthy manners.",
+      "This land will never be civilized with people like you.",
+      "Do you not give a damn what others think?",
+      "Go ahead, clog up my lungs, cretin."
+    ],
+    "philosophy_player": [
+      "I was just revisiting the Kantian ideals that spread like a raging intellectual fire. Critique of Pure Reason is a truly masterful work.",
+      "Ya know, it’s called metaphysics because ‘meta’ is Greek for ‘after,’ and it was the chapter Aristotle wrote after his chapter on physics.",
+      "I never really understood the importance of asking questions until I discovered the Socratic method. What a way to widdle down the nitwits, huh?",
+      "I do miss those hallowed halls of Princeton back up in the North. I was like a Plato with a dozen Socrates. We’d burn the midnight oil discussing the Cartesian conundrums of this world."
+    ],
+    "philosophy_chatty": [
+      "How interesting!",
+      "That’s fascinating stuff.",
+      "I do love a thinker."
+    ],
+    "philosophy_neutral": [
+      "A high-falutin type, I see.",
+      "Alright, then.",
+      "That’s some book-learnin’ stuff."
+    ],
+    "philosophy_quiet": [
+      "Can we just play?",
+      "Don’t need no lecturing.",
+      "Let’s focus on the game."
+    ],
+    "philosophy_hostile": [
+      "Shut your lip, for chrissake’s!",
+      "I ain’t give a damn, quiet!",
+      "You really are a buffoon.",
+      "I’m pissed enough even when you’re quiet."
+    ],
+    "frontier_tale_player": [
+      "I once rode alongside Doc Holliday for a fortnight. We traded swigs from a bottle of filthy ol’ swish while we practiced our aim. I bested him in a bottle shootin’ contest twice in a row!",
+      "Ya know, Wyatt Earp once shined my boots for me. Kind fellow that man. If you ever see him, tell him ‘y’all don’t need that shinebox no more!’ He’ll know what ya mean.",
+      "I spent two weeks hidden in a cave once. I was on the run from some deputies after I duped that dumb ol’ sheriff into locking hisself in a cell while I done took his money. Old fool.",
+      "Any of y’all ever take a boat across the ocean? Probably not, but I have. Eight years of ranching had me in a rut, so I done up and left! Spent two years in Berlin learning the fiddle, then came back and helped liberate New Austin from those damnable fellows in the South."
+    ],
+    "frontier_tale_chatty": [
+      "Woah, what a story!",
+      "You’ve got quite a life!",
+      "Ah, I love a good tale from a cowpoke."
+    ],
+    "frontier_tale_neutral": [
+      "Interesting stuff.",
+      "Well, ain’t that something.",
+      "Well I’ll be."
+    ],
+    "frontier_tale_quiet": [
+      "You might be a hooplehead, but that’s a fun story.",
+      "Every step is a dadgum adventure, huh?",
+      "Mighty fun tale, partner."
+    ],
+    "frontier_tale_hostile": [
+      "You are an entangled inebriate, are you not?",
+      "...a conversation for the ages.",
+      "Self-obsessed blockhead.",
+      "Can it."
+    ],
+    "buy_round_player": [
+      "Here's to all of y'all.",
+      "A round on me, pals.",
+      "Drink up, buds."
+    ],
+    "whistle_player": [
+      "Got a song for all y'all.",
+      "Hope you folk like music.",
+      "I'm in the spirit of song.",
+      "Like a little music?",
+      "Here's a ditty y'all'll enjoy.",
+      "I just learned to whistle this one."
+    ],
+    "drum_player": [
+      "Just finger drumming - y'all know this tune?",
+      "Ba da bum ba dum, I'm like Danny Carey. From TOOL.",
+      "Don't mind my musical talents, folks."
+    ],
+    "ask_smoke_player": [
+      "Y'all care if I enjoy a fresh cigarette?",
+      "Any folks object to me puffing a plant?",
+      "Care if I light this dart?",
+      "Itchin' for a smoke if y'all don't mind?",
+      "Gonna smoke some fine tobacco, that okay with you all?"
+    ],
+    "smoke_player": [
+      "Ah, nicotine, my sweet darling.",
+      "Nothing beats that first puff.",
+      "My lungs hurt.",
+      "Ooh, this was rolled mighty fine.",
+      "Now I can focus.",
+      "Smell that? That's Virginia smoothness."
+    ],
+    "drum_neutral": [
+      "Thanks for the music, {player}.",
+      "Play the washboard next.",
+      "My cousin Ribeye plays the kettle drum.",
+      "The sound of drumming takes me back to Gettysburg...what horrors."
+    ],
+    "drum_hostile": [
+      "{player}, must you cause such frustration amongst us?",
+      "Y'all need to know when to quit the games.",
+      "Can you not sit with yourself, blockhead?"
+    ],
+    "whistle_favorite": [
+      "Ah, {player}, that's my favorite tune! {song} is a beauty.",
+      "Whew, I sure do treasure {song}.",
+      "{player}, I gotta say, that is music to my one good ear.",
+      "Ah, {player}, whistlin' a classic, there.",
+      "You's got a refined taste in music, partner.",
+      "Sweet, sweet music. {song} was a good choice."
+    ],
+    "whistle_enjoys": [
+      "Not a bad tune to go with, {player}.",
+      "Oh, I know this! {song}!",
+      "I do love a little music, {player}.",
+      "Whistle sweet nothings. {song} is a classic."
+    ],
+    "whistle_likes": [
+      "I 'spose I can appreciate a talented whistler. {song} is alright.",
+      "Whistlin' was my first instrument, ya know that? I practiced with {song} actually.",
+      "Ah, reminds me of whistlin' out on the ranch. {song} always takes me back.",
+      "Pleasant tune, {player}.",
+      "{song} ain't a terrible piece of music to whistle, {player}."
+    ],
+    "whistle_indifferent": [
+      "{song}? Don't disturb me none, I suppose.",
+      "This is tolerable.",
+      "Well, alright then.",
+      "Whistlin' at the table? Yer right in these lands, I guess.",
+      "{player}, you sure like your little tunes."
+    ],
+    "whistle_dislikes": [
+      "{player}, please go with another tune next time.",
+      "{song} is not a tune befitting of our milieu.",
+      "{player}, either whistle somethin' else, or give it a break.",
+      "Bleh, not a fan of that there tune, fella."
+    ],
+    "whistle_least_favorite": [
+      "Oh Christ, is that {song}? Stop that.",
+      "I despise this song, partner. Don't whistle another note.",
+      "{player}, you make my skin crawl when you whistle such filth.",
+      "Partner, you done triggered my nightmares whistlin' that dirty ditty.",
+      "Shut it, {player}.",
+      "{player}, I implore you to cease all vocal activity.",
+      "You gon' shut up or I'm gon' do it for ya!"
+    ],
+    "whistle_hostile": [
+      "Want me to make sure you never make a sound again, {player}?",
+      "Not another word out of you, hooplehead.",
+      "Quiet yourself immediately, or get the hell out of this saloon.",
+      "I'm gonna toss you out the door if you keep bothering me.",
+      "I truly detest you, {player}.",
+      "Stop being a damn nuisance."
+    ]
+  },
+  "table_interaction_labels.json": {
+    "buy_round": "Buy a round",
+    "joke": "Crack a joke",
+    "whistle": "Whistle a tune",
+    "drum": "Drum on the table",
+    "ask_smoke": "Can I smoke?",
+    "smoke": "Smoke a cigarette",
+    "philosophy": "Lecture about philosophy",
+    "frontier_tale": "Recount a tale from the frontier",
+    "song_drunken": "Drunken Sailor",
+    "song_robin_hood": "Robin Hood Theme (1973)",
+    "song_beethoven": "Beethoven’s 9th",
+    "song_baby_shark": "Baby Shark",
+    "song_battle_hymn": "Battle Hymn of the Republic",
+    "song_old_macdonald": "Old MacDonald",
+    "table_tab": "Table",
+    "song_back": "Back",
+    "choose_song": "Choose a tune",
+    "table_prompt": "Address everyone seated at the table."
+  },
+  "intoxication.json": {
+    "declined": [
+      "I’m all good on drinks, partner.",
+      "I’ll pass on the liquor, fella.",
+      "None for me. I need my wits about me.",
+      "No thanks.",
+      "I’m good."
+    ],
+    "mild": [
+      "I do tell ya, I’m feelin’ quite at ease over here, mhmm.",
+      "Starting to feel all warm and fuzzy.",
+      "I sure did enjoy that drink. Got me nice and relaxed.",
+      "That whiskey sure was good…"
+    ],
+    "moderate": [
+      "Whew, those drinks were strong.",
+      "I feel like I need some coffee.",
+      "Maybe it’s the liquor, but I’m starting to kinda get how people can enjoy musical theater.",
+      "Feels nice to just rest my eyes a little."
+    ],
+    "heavy": [
+      "Since when did we start getting dealt four cards?",
+      "Hahahaha…just thought of something funny. Anyone got more whiskey?",
+      "I sure is feeling dizzy and fantastical.",
+      "I think…..I forget what I was gonna say.",
+      "I’m itchin’ for a nice nap…so sleepy, so darn drunk.",
+      "I would like to offer uhhh, among the fine folksh at this present here establishery, a ‘cheers!’ as grand as my horse."
+    ],
+    "extreme": [
+      "I love you folks…everyone is so darn beautiful. The world is so lovely!",
+      "I’m sad and angry and I want another shot. Someone buy me more of that fine medicine. I gotta…what was I saying?",
+      "I hereby announce to all fellers at this incredible saloon: I am srunk as dunk!",
+      "So much whiskey…I gotta eat some dadgum food. Les’ go ta’ da taggo bell!",
+      "Buh. So drunk. Can’t play."
+    ]
+  },
+  "dealing_descriptions.json": {
+    "realistic": "The Realistic dealing style requires manually dragging the cards to their proper places, in the proper order. Mistakes like dealing a card to a player out of order, or placing a card in the burn pile when it should go to the community card section, will cause your Blunders meter to rise, gradually increase tensions, and make other players wary of you. How you respond to being called out for mistakes made when dealing also impacts your status at the table. You may choose to automatically correct your error, deny it ever happened, or go on the offensive and make your own accusations.",
+    "hybrid": "The Hybrid dealing style supports the manual, step-by-step actions of the Realistic style, while also offering you the option of clicking on the deck and automatically sending the next card to its proper place. This lets you switch between a slow, possibly more mistake-prone pace, and a style conducive to rapidly dealing cards and playing the game quickly, all without worrying about making a mistake.",
+    "automatic": "The Automatic dealing style is the default style across all other Solitaire Plus poker games. The dealer changes each hand, but all cards are automatically and instantly dealt without any possible errors."
+  }
+}

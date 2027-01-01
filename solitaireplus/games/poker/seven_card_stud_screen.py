@@ -1,5 +1,6 @@
 """Seven-Card Stud table and buy-in screens, sessions and timed NPC turns (moved out of legacy.py)."""
 from solitaireplus.career import correspondence
+from solitaireplus.games.poker.card_art import poker_card_fronts, poker_card_back
 from solitaireplus.games.poker.seven_card_stud_ui import ACTION_BET_RAISE as STUD_ACTION_BET_RAISE
 from solitaireplus.games.poker.seven_card_stud_ui import ACTION_CHECK_CALL as STUD_ACTION_CHECK_CALL
 from solitaireplus.games.poker.seven_card_stud_ui import ACTION_FOLD as STUD_ACTION_FOLD
@@ -189,6 +190,9 @@ def start_seven_card_stud_session(
     seven_card_stud_game.duel_id = duel_id
     seven_card_stud_game.career_session_rated = duel_id is None and state.current_game_mode == "career"
     seven_card_stud_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if duel_id is None and state.current_game_mode == "career" else None
+    from solitaireplus.games.poker.npc_inputs import career_poker_opponent
+    if duel_id is None:
+        opponents = [career_poker_opponent(state, npc) for npc in opponents]
     seven_card_stud_game.start_session(
         opponents,
         starting_stack,
@@ -656,8 +660,8 @@ def loop_draw_seven_card_stud():
         window.game_surface,
         state.game_mouse_pos,
         seven_card_stud_game,
-        table.game.card_fronts,
-        table.game.get_card_back_surface(),
+        poker_card_fronts(table.game),
+        poker_card_back(table.game),
         panels.draw_submenu_background,
         game_portraits.draw_npc_portrait,
         state.player_name,

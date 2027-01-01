@@ -1,5 +1,6 @@
 """King Pong: Arcade Night's card-themed paddle game."""
 from __future__ import annotations
+from solitaireplus.ui.artwork import scale_artwork, quality
 from solitaireplus.app import paths
 
 import os
@@ -128,14 +129,14 @@ class KingPongGame:
         return image
 
     def _scaled_image(self, path, size):
-        key = (path, tuple(size))
+        key = (path, tuple(size), quality())
         if key in self._scaled_cache:
             return self._scaled_cache[key]
         image = self._load_image(path)
         if image is None:
             self._scaled_cache[key] = None
             return None
-        scaled = pygame.transform.smoothscale(image, size)
+        scaled = scale_artwork(image, size)
         self._scaled_cache[key] = scaled
         return scaled
 
@@ -526,7 +527,7 @@ class KingPongGame:
         # Header is deliberately split into logo / scoreboard / rival zones.
         header = pygame.Rect(82, 22, 1202, 132)
         header_surface = pygame.Surface(header.size, pygame.SRCALPHA)
-        header_surface.fill((7, 13, 23, 226))
+        pygame.draw.rect(header_surface, (7, 13, 23, 226), header_surface.get_rect(), border_radius=16)
         surface.blit(header_surface, header.topleft)
         pygame.draw.rect(surface, (229, 195, 101), header, 3, border_radius=16)
 
@@ -597,7 +598,7 @@ class KingPongGame:
         # Main arcade screen.
         field = self.playfield
         field_surface = pygame.Surface(field.size, pygame.SRCALPHA)
-        field_surface.fill((4, 8, 15, 238))
+        pygame.draw.rect(field_surface, (4, 8, 15, 238), field_surface.get_rect(), border_radius=16)
         surface.blit(field_surface, field.topleft)
         pygame.draw.rect(surface, (205, 213, 224), field, 3, border_radius=16)
 
@@ -641,7 +642,7 @@ class KingPongGame:
 
         footer = pygame.Rect(250, 648, 866, 72)
         footer_surface = pygame.Surface(footer.size, pygame.SRCALPHA)
-        footer_surface.fill((7, 13, 23, 220))
+        pygame.draw.rect(footer_surface, (7, 13, 23, 220), footer_surface.get_rect(), border_radius=14)
         surface.blit(footer_surface, footer.topleft)
         pygame.draw.rect(surface, (91, 176, 208), footer, 2, border_radius=14)
 

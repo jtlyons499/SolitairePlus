@@ -15,7 +15,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame
 
-from solitaireplus.app import state_names
+from solitaireplus.app import state_names, performance
 from tests.support import locate
 
 LOOP_FILE = locate.ROOT / "solitaireplus" / "app" / "loop.py"
@@ -84,6 +84,7 @@ def loop_env(frames, screens_module, screens, current_state, to_game=lambda pos:
     env.update({name: getattr(state_names, name) for name in dir(state_names) if name.startswith("STATE_")})
     env.update(
         pygame=fake,
+        performance=performance,
         importlib=types.SimpleNamespace(import_module=lambda name: screens_module),
         SCREENS={name: slug if "." in slug else f"screens:{slug}" for name, slug in screens.items()},
         DRAWN_LATE=set(),

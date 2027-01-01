@@ -1,3 +1,4 @@
+from solitaireplus.ui.artwork import quality, scale_artwork
 from solitaireplus.app import paths
 import pygame
 from pathlib import Path
@@ -78,14 +79,14 @@ def _load_card(card, card_fronts, size=CARD_SIZE):
 
 def _load_portrait(npc, size=(86, 86)):
     path = npc.get("portrait") if isinstance(npc, dict) else None
-    key = (path, size)
+    key = (path, size, quality())
     if key in _portrait_cache:
         return _portrait_cache[key]
     image = None
     if path:
         try:
             image = pygame.image.load(path).convert_alpha()
-            image = pygame.transform.smoothscale(image, size)
+            image = scale_artwork(image, size)
         except (pygame.error, FileNotFoundError):
             image = None
     _portrait_cache[key] = image
@@ -152,7 +153,7 @@ def _draw_column(
         card_rect = pygame.Rect(rect.centerx - CARD_SIZE[0] // 2, rect.y + 8 + index * STACK_OFFSET, *CARD_SIZE)
         face_up = not (
             hidden_to_viewer
-            and index == 3
+            and index >= 3
             and not showdown
         )
         _draw_card(
@@ -311,7 +312,7 @@ def draw_five_o_poker(surface, mouse_pos, game, player_name, draw_submenu_backgr
         for rect in (npc_rect, player_rect): panel(surface, rect, (12, 28, 41, 170), color)
         if index in available: pygame.draw.rect(surface, GOLD, player_rect, 3, border_radius=18)
         _draw_column(surface, game.npc_columns[index], npc_rect, font, card_fronts, card_back_surface, hidden_to_viewer=True, showdown=index < revealed)
-        # Players always know their own hidden fourth card.
+        # Players always know their own hidden cards.
         _draw_column(surface, game.player_columns[index], player_rect, font, card_fronts, card_back_surface, showdown=True)
         tag = {"player": "WIN", "npc": "LOSS", "tie": "TIE"}.get(result, f"COLUMN {index+1}")
         center = (player_rect.centerx, 385)
@@ -340,7 +341,7 @@ def draw_five_o_poker(surface, mouse_pos, game, player_name, draw_submenu_backgr
         line("NEXT CARD", 225, GOLD)
         _draw_card(surface, game.player_drawn_card, pygame.Rect(104, 258, *DRAW_CARD_SIZE), font, card_fronts, card_back_surface)
         wrap(f"Layer {game.placement_round}/5 • Choose a column to strengthen.", 490)
-        wrap("Your fourth cards stay hidden from the opponent.", 550, CREAM)
+        wrap("Your last two cards per column stay hidden.", 535, CREAM)
     elif game.phase == "betting":
         line("ONE BETTING ROUND", 225, GOLD)
         wrap(game.result_text, 260)
@@ -352,13 +353,13 @@ def draw_five_o_poker(surface, mouse_pos, game, player_name, draw_submenu_backgr
     else:
         line(f"Columns: You {game.player_column_wins} / Rival {game.npc_column_wins}", 216, GOLD)
         for index in range(revealed):
-            y = 253 + index*65
+            y = 245 + index*58
             result = game.column_results[index]
             color = {"player": GOLD, "npc": (255, 100, 100), "tie": CREAM}.get(result, WHITE)
             line(f"{index+1}. " + {"player": "Win", "npc": "Loss", "tie": "Tie"}.get(result, ""), y, color)
-            line("You: " + game.get_column_description("player", index), y+20)
-            line("Rival: " + game.get_column_description("npc", index), y+40)
-        if game.hand_complete: wrap(game.result_text, 594, GOLD, upward=True)
+            line("You: " + game.get_column_description("player", index).split(",")[0], y+18)
+            line("Rival: " + game.get_column_description("npc", index).split(",")[0], y+36)
+        if game.hand_complete: wrap(game.result_text, 564, GOLD, upward=True)
     actions = set(game.get_player_actions())
     for action in (ACTION_FOLD, ACTION_CHECK, ACTION_CALL, ACTION_BET):
         if action not in actions: continue
@@ -408,10 +409,9 @@ def draw_five_o_poker(*args, **kwargs):
             if state.holdem_table_chat_enabled:
                 _five_o_variant_qc.add_history_line(game.get_npc_name(), chat_line)
     if surface is not None and game is not None and not getattr(game, "options_open", False):
-        _five_o_variant_qc.draw_status_ribbon(surface, game, pygame.Rect(515, 68, 336, 34))
         _five_o_variant_qc.draw(
             surface, mouse_pos, game, _FIVE_O_CHAT_ANCHOR, post_message=None, five_o=True,
-            history_rect=pygame.Rect(24, 618, 312, 38),
+            history_rect=pygame.Rect(24, 588, 312, 68),
         )
     return result
 

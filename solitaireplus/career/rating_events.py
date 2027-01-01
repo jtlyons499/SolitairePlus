@@ -42,7 +42,7 @@ def settle_competitive_result(ratings, results, states, game_key, opponent, scor
         requested = rewards.get(opponent.get("skill_tier"), 60) if score == 1 else -10 if score == 0 else 0
     actual = apply_rating_change(ratings, game_key, requested)
     npc_actual = update_npc_rating(state, opponent, game_key, -actual)
-    record_result(results, game_key, score, actual)
+    record_result(results, "solitaire_head_to_head" if game_key == "solitaire" else game_key, score, actual)
     record_result(state["rating_results"], game_key, 1 - score, npc_actual)
     return actual
 

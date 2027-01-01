@@ -1,3 +1,4 @@
+from solitaireplus.ui.artwork import quality, scale_artwork
 from solitaireplus.app import paths
 import os
 import math
@@ -48,6 +49,7 @@ _asset_cache = {}
 _font_cache = {}
 _chip_cache = {}
 _horse_cache = {}
+_panel_cache = {}
 
 WHITE = (242, 242, 238)
 CREAM = (238, 222, 178)
@@ -72,13 +74,13 @@ def _font(size, bold=False):
 
 
 def _load_image(path, size=None):
-    key = (path, tuple(size) if size else None)
+    key = (path, tuple(size) if size else None, quality())
     if key in _asset_cache:
         return _asset_cache[key]
     try:
         image = pygame.image.load(path).convert_alpha()
         if size is not None:
-            image = pygame.transform.smoothscale(image, size)
+            image = scale_artwork(image, size)
     except (pygame.error, FileNotFoundError):
         image = None
     _asset_cache[key] = image
@@ -86,9 +88,15 @@ def _load_image(path, size=None):
 
 
 def _draw_translucent_panel(surface, rect, fill=PANEL, border=GOLD, radius=12):
-    layer = pygame.Surface(rect.size, pygame.SRCALPHA)
-    pygame.draw.rect(layer, fill, layer.get_rect(), border_radius=radius)
-    pygame.draw.rect(layer, (*border, 220), layer.get_rect(), 2, border_radius=radius)
+    key = (rect.size, fill, border, radius)
+    layer = _panel_cache.get(key)
+    if layer is None:
+        layer = pygame.Surface(rect.size, pygame.SRCALPHA)
+        pygame.draw.rect(layer, fill, layer.get_rect(), border_radius=radius)
+        pygame.draw.rect(layer, (*border, 220), layer.get_rect(), 2, border_radius=radius)
+        if len(_panel_cache) >= 32:
+            _panel_cache.clear()
+        _panel_cache[key] = layer
     surface.blit(layer, rect.topleft)
 
 
@@ -201,8 +209,9 @@ def _draw_winner_fireworks(surface, game):
 
 
 def _load_chip(value):
-    if value in _chip_cache:
-        return _chip_cache[value]
+    key = (value, quality())
+    if key in _chip_cache:
+        return _chip_cache[key]
     filename = {
         10: "chip_red.png",
         50: "chip_blue.png",
@@ -212,17 +221,18 @@ def _load_chip(value):
     image = None
     if filename:
         image = _load_image(str(paths.asset("poker", filename)), (54, 54))
-    _chip_cache[value] = image
+    _chip_cache[key] = image
     return image
 
 
 def _load_horse(lane):
     lane = max(1, min(6, int(lane)))
-    if lane in _horse_cache:
-        return _horse_cache[lane]
+    key = (lane, quality())
+    if key in _horse_cache:
+        return _horse_cache[key]
     path = str(paths.asset(f"horse_races/horse_{lane}.png"))
     image = _load_image(path, (88, 60))
-    _horse_cache[lane] = image
+    _horse_cache[key] = image
     return image
 
 
@@ -395,7 +405,7 @@ def _draw_betting_controls(surface, mouse_pos, game):
             pygame.draw.circle(surface, (80, 85, 85), rect.center, 25)
         pygame.draw.rect(surface, GOLD if selected else (92, 98, 96), rect, 2, border_radius=9)
         value_text = _font(10, True).render(f"${value}", True, WHITE)
-        surface.blit(value_text, value_text.get_rect(center=(rect.centerx, rect.bottom - 4)))
+        surface.blit(value_text, value_text.get_rect(center=(rect.centerx, rect.bottom - 9)))
 
     _draw_image_button(
         surface,
@@ -438,7 +448,10 @@ def _draw_betting_controls(surface, mouse_pos, game):
 
 
 def _draw_ticket_area(surface, game):
-    title = _font(14, True).render("TICKETS", True, CREAM)
+    title = _font(14, True).render(
+        f"TICKETS (+{len(game.tickets) - 3} more)" if len(game.tickets) > 3 else "TICKETS",
+        True, CREAM,
+    )
     surface.blit(title, (54, 625))
 
     if not game.tickets:
@@ -447,7 +460,7 @@ def _draw_ticket_area(surface, game):
     else:
         x = 54
         y = 648
-        for ticket in game.tickets[:4]:
+        for ticket in game.tickets[:3]:
             status = ""
             if game.stage == "results":
                 status = f"  RETURN ${ticket.get('return', 0):,}" if ticket.get("won") else "  LOST"
@@ -459,9 +472,6 @@ def _draw_ticket_area(surface, game):
             surface.blit(text, (x, y))
             y += 20
 
-        if len(game.tickets) > 4:
-            more = _font(11).render(f"+{len(game.tickets) - 4} more ticket(s)", True, MUTED)
-            surface.blit(more, (54, y))
 
     bankroll = _font(16, True).render(f"Bankroll: ${game.bankroll:,}", True, WHITE)
     session_net = game.get_session_net()

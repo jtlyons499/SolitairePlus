@@ -3,7 +3,8 @@ import ast
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
+from types import SimpleNamespace
 import pygame
 from solitaireplus.app.cosmetic_assets import CosmeticCatalog, SingleDriftCache
 from solitaireplus.games.poker import five_o_ui as five
@@ -43,9 +44,13 @@ class CustomizationFinishTests(unittest.TestCase):
   assignment=next(n for n in ast.walk(function) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='asset_ids' for t in n.targets))
   self.assertEqual(ast.unparse(assignment.value),'get_customize_asset_ids()')
   equip=locate.function_node('equip_customize_item')
-  env=dict(refresh_cosmetic_assets=lambda:None,cosmetic_art_available=lambda asset:False,selected_felt='f_default')
+  env=dict(get_customize_data=Mock(),cosmetic_art_available=Mock(return_value=False),
+           state=SimpleNamespace(selected_felt='f_default'), table=SimpleNamespace(sync_selected_cosmetics=Mock()))
   exec(compile(ast.Module(body=[equip],type_ignores=[]),'equip integration','exec'),env)
-  env['equip_customize_item']('missing');self.assertEqual(env['selected_felt'],'f_default')
+  env['equip_customize_item']('missing');self.assertEqual(env['state'].selected_felt,'f_default')
+  env['get_customize_data'].assert_called_once_with()
+  env['cosmetic_art_available'].assert_called_once_with('missing')
+  env['table'].sync_selected_cosmetics.assert_not_called()
  def test_five_o_controls_clear_all_columns_and_right_edge_is_aligned(self):
   for column in five.FIVE_O_PLAYER_COLUMN_RECTS:
    last=pygame.Rect(column.centerx-five.CARD_SIZE[0]//2,column.y+8+4*five.STACK_OFFSET,*five.CARD_SIZE)

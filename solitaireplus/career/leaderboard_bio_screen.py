@@ -5,6 +5,9 @@ from solitaireplus.career.fans import get_player_public_appeal_display_name
 from solitaireplus.career.fans import get_public_appeal_display_name
 from solitaireplus.npc.personality import personality_summary
 import pygame
+from solitaireplus.career import watchlist
+_follow_rect = pygame.Rect(1000, 185, 240, 40)
+_watch_notice = ""
 from solitaireplus.app import state
 from solitaireplus.app import state_names
 from solitaireplus.career.world_flavor import strongest_rating_status
@@ -31,7 +34,7 @@ def draw_career_leaderboard_bio():
             title,
             title.get_rect(center=(BASE_WIDTH // 2, 130))
         )
-        buttons.draw_button(web_pages.career_subpage_back_rect, "Return to Rankings")
+        buttons.draw_button(web_pages.career_subpage_back_rect, "Return to Star Tracker" if return_to_pr else "Return to Rankings")
         return
 
     entry = state.selected_leaderboard_entry
@@ -48,7 +51,7 @@ def draw_career_leaderboard_bio():
     fans = int(entry.get("fans", 0) or 0)
     appeal_key = entry.get("public_appeal", "steady")
     appeal = (
-        get_player_public_appeal_display_name(state.career_fan_trend, state.career_fans)
+        get_player_public_appeal_display_name(state.career_fan_trend, state.career_fans, state.career_day)
         if entry.get("is_player")
         else get_public_appeal_display_name(appeal_key)
     )
@@ -179,13 +182,21 @@ def draw_career_leaderboard_bio():
             placeholder.get_rect(center=portrait_panel_rect.center)
         )
 
+    if not is_player and entry.get("id"):
+        buttons.draw_button(_follow_rect, "Unfollow NPC" if entry["id"] in watchlist.ids(state) else "Follow NPC", font=fonts.difficulty_detail_font)
+        if _watch_notice:
+            notice = fonts.difficulty_detail_font.render(_watch_notice, True, (90,60,30))
+            window.game_surface.blit(notice, notice.get_rect(midright=(1240, 170)))
     if not is_player:
         draw_npc_traits(window.game_surface, entry.get("npc") or entry,
                         pygame.Rect(218, 550, 930, 153), fonts.difficulty_detail_font)
-    buttons.draw_button(web_pages.career_subpage_back_rect, "Return to Rankings")
+    buttons.draw_button(web_pages.career_subpage_back_rect, "Return to Star Tracker" if return_to_pr else "Return to Rankings")
 
+
+return_to_pr = False
 
 def handle_event(event):
+    global return_to_pr, _watch_notice
     """Old main-loop event branch for STATE_CAREER_LEADERBOARD_BIO."""
 
     if (
@@ -194,6 +205,15 @@ def handle_event(event):
             and event.button == 1
     ):
 
+        entry = state.selected_leaderboard_entry or {}
+        if _follow_rect.collidepoint(state.game_mouse_pos) and watchlist.toggle(state, entry):
+            from solitaireplus.career import career_saving
+            try:
+                saved = career_saving.auto_save_career(accept_recovery=True)
+            except OSError:
+                saved = False
+            _watch_notice = "" if saved else "Changed in memory; save before quitting."
+            return
         if web_pages.career_subpage_back_rect.collidepoint(
                 state.game_mouse_pos
         ):
@@ -201,7 +221,12 @@ def handle_event(event):
                 "button_click"
             )
 
-            state.current_state = state_names.STATE_CAREER_LEADERBOARDS
+            if return_to_pr:
+                from solitaireplus.career import public_relations_screen
+                public_relations_screen.resume_star()
+            state.current_state = state_names.STATE_CAREER_PR if return_to_pr else state_names.STATE_CAREER_LEADERBOARDS
+            return_to_pr = False
+            _watch_notice = ""
 
 
 def draw():

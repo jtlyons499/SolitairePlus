@@ -97,7 +97,7 @@ HOW_TO_PLAY_CONTENT = {
             "",
             "Different difficulty levels in game may limit stock passes, hints, and undo history.",
             "",
-            "Random deals are currently the standard. Verified Solvable deals are temporarily disabled while that generator is being rebuilt.",
+            "Random deals are the default. Verified Solvable is optional for supported Klondike modes. It does not apply to Impossible, 3 Draw or All or Nothing.",
             "",
             "Career challenges may use special rules such as No Undo, No Hints, or All or Nothing.",
         ],
@@ -113,14 +113,15 @@ HOW_TO_PLAY_CONTENT = {
             "",
             "Play regular rounds and challenge rounds to improve your career rating. Don\'t want to play a challenge round? Days in the calendar can be skipped without consequence!",
             "",
-            "Work side jobs to earn bonus cash. Higher-paying jobs are unlocked by improving your rating; employers respect results.",
+            "Work side jobs to earn bonus cash. Higher-paying jobs are unlocked by improving your global rating, as are new places to live!",
             "",
-            "Overall is the rounded average of your seven game ratings. Wins and losses change only the game you played. Overall determines your main international ranking and job eligibility.",
+            "Global rating is the average of three rating categories: strategy, poker, and casino. You can see what games are rated or unrated on selection screens.",
             "",
-            "Rivals age on their own birthdays. Young competitors develop toward varied peaks; veterans decline gently. New prospects enter every few months, with rare prodigies capable of challenging the leaders.",
+            "Rivals age each year. Young competitors typically (but not always) improve, while veterans decline slowly. New prospects enter every few months, including rare prodigies with high ceilings.",
         ],
     },
 }
+
 
 HELP_NAVIGATION = {
     "solitaire": {
@@ -211,6 +212,14 @@ HELP_NAVIGATION = {
             ("career_head_to_head", "Head-to-Head"),
         ],
     },
+
+    "debug": {
+        "name": "Tools",
+        "pages": [
+            ("debug_tools", "Debug Menu"),
+            ("launch_npc_editor", "Launch NPC Editor"),
+        ],
+    },
 }
 
 HELP_CONTENT = {
@@ -237,26 +246,28 @@ HELP_CONTENT = {
     "holdem_basics": {
         "title": "Texas Hold'em: Basics",
         "lines": [
-            "Each player receives two private hole cards.",
+            "Each player receives two private hole cards (starting cards).",
             "",
-            "Five community cards are dealt across the flop, turn, and river. Make the best five-card poker hand using any combination of your hole cards and the board.",
+            "Five community cards are dealt across the flop, turn, and river. These cards are available to all players. Make the best five-card poker hand using any combination of your hole cards and the board.",
             "",
             "The dealer button, small blind, and big blind rotate around the table. Heads-up play uses the standard dealer/small-blind exception.",
             "",
-            "Hold'em uses no-limit betting, so legal raises may range from the minimum raise up to all-in.",
+            "Hold'em uses no-limit betting, so legal raises may range from the minimum raise amount up to going all-in.",
         ],
     },
 
     "holdem_controls": {
         "title": "Texas Hold'em: Controls",
         "lines": [
-            "FOLD leaves the current hand.",
+            "FOLD removes yourself from the current hand.",
             "",
-            "CHECK/CALL checks when no wager is owed or calls the current amount when facing a bet.",
+            "CHECK/CALL checks when no wager is owed, or calls the current amount when facing a bet.",
             "",
             "BET/RAISE uses the slider, preset buttons, or manual amount field. When raising, the displayed amount is the total raise-to amount.",
             "",
             "The Game Log records betting and showdown details, while Chat shows table conversation. Options controls table speed, auto-deal, and table chat.",
+            "",
+            "Quick Chat allows the user to interact with the NPCs at the table. Some Quick Chat messages influence future NPC behavior.",
             "",
             "All-ins and side pots are handled automatically.",
         ],
@@ -267,7 +278,7 @@ HELP_CONTENT = {
         "lines": [
             "Each player receives five private cards.",
             "",
-            "After the first betting round, players may discard cards and draw replacements once. A second betting round follows before showdown.",
+            "After the first betting round, players may discard cards and draw replacements one time. A second betting round follows before showdown.",
             "",
             "Players may also stand pat and keep all five cards.",
             "",
@@ -293,7 +304,7 @@ HELP_CONTENT = {
         "lines": [
             "Seven-Card Stud has no community cards and no dealer blinds.",
             "",
-            "Each live player antes. Third Street begins with two cards face-down and one face-up. The lowest exposed card posts the bring-in.",
+            "Each active player antes. Third Street begins with two cards face-down and one face-up. The lowest exposed card posts the bring-in.",
             "",
             "Fourth, Fifth, and Sixth Streets are dealt face-up. Seventh Street is dealt face-down.",
             "",
@@ -371,7 +382,7 @@ HELP_CONTENT = {
     "score_four_basics": {
         "title": "Score-Four: Basics",
         "lines": [
-            "Use all four numbers to make 24.",
+            "Use all four numbers to make 24. You may have heard of a game very similar to this...called 24.",
             "",
             "Combine numbers using addition, subtraction, multiplication, and division.",
         ],
@@ -380,20 +391,26 @@ HELP_CONTENT = {
     "score_four_strategy": {
         "title": "Score-Four: Strategy",
         "lines": [
-            "Look for useful intermediate values such as 6, 8, 12, and 24.",
+            "Look for useful intermediate values that will lead to 24 such as 6, 8, and 12.",
             "",
-            "Division can create fractions, and fractions may be necessary to solve some puzzles.",
+            "The last step in a solution often comes down to patterns like 6x4, 8x3, 12x2.",
+            "",
+            "Division can create fractions, and fractions may be necessary to solve some puzzles, though there are very few of these.",
+            "",
+            "Some examples: 3, 8, 1, 1 - solved with (3 x 8) x (1 x 1), or 3, 3, 1, 7 - solved with (7 x 3) + (3 x 1). Of course, some combinations have multiple solutions.",
+            "",
+            "Feeling stuck? Score-Four has a Hint button, available every 30 seconds, that will reveal one step upon each use. This is not available in competitive Score-Four modes."
         ],
     },
 
     "roulette_basics": {
         "title": "Roulette: Basics",
         "lines": [
-            "Place one or more bets before spinning the wheel.",
+            "Place one or more bets before spinning the wheel. Where the ball is resting when the wheel has stopped determines the outcome",
             "",
-            "The American roulette wheel contains 0, 00, and the numbers 1 through 36.",
+            "The American roulette wheel contains 0, 00, and the numbers 1 through 36. Numbers are associated with alternating colors of red and black.",
             "",
-            "You may place chips on individual numbers or use outside bets such as Red, Black, Odd, Even, 1-18, and 19-36.",
+            "You may place chips on individual numbers or use broader bets such as Red, Black, Odd, Even, 1-18, and 19-36.",
             "",
             "Dozen bets cover 1-12, 13-24, or 25-36. Column bets cover one of the three vertical number columns.",
             "",
@@ -523,7 +540,7 @@ HELP_CONTENT = {
             "",
             "Each player begins with five face-up cards in a row. On each turn, draw one card and place it on one of the five columns.",
             "",
-            "Every column must receive one card in the current layer before any column can receive another. The fourth card in each five-card hand is hidden from the opponent; the fifth is face up.",
+            "Every column must receive one card in the current layer before any column can receive another. The fourth and fifth cards in each five-card hand are hidden from the opponent.",
             "",
             "After both players have five complete poker hands, there is one betting round. Compare corresponding columns using normal poker hand rankings.",
             "",
@@ -536,7 +553,7 @@ HELP_CONTENT = {
         "lines": [
             "During construction, your newly drawn card appears in the center. Click any highlighted column that has not yet received a card in the current layer.",
             "",
-            "Your opponent places one card after each of your placements. Their fourth card in every column stays face down until showdown.",
+            "Your opponent places one card after each of your placements. Their fourth and fifth cards in every column stay face down until showdown.",
             "",
             "The project version uses one compact fixed-wager betting round: CHECK or BET when action begins, then CALL or FOLD if your opponent bets.",
             "",
@@ -622,7 +639,20 @@ HELP_CONTENT = {
             "",
             "Both racers are trying to move all 52 cards to their foundations. Your opponent's progress appears in the race HUD while you play the real Solitaire board.",
             "",
-            "Race deals are independently shuffled Draw-1 layouts with checked winning paths. Wins, losses and forfeits change Solitaire ratings. Normal Verified Solvable remains disabled.",
+            "Race deals are independently shuffled Draw-1 layouts with checked winning paths. Wins, losses and forfeits change Solitaire ratings. Verified Solvable is optional for supported ordinary Klondike modes.",
+        ],
+    },
+
+    "debug_tools": {
+        "title": "Debug Menu",
+        "lines": [
+            "Press F10 to activate the debug menu.",
+            "",
+            "This menu provides quick access to games, events, and progression/career modifications.",
+            "",
+            "Modify cash, fans, XP, rating, etc. to play around or test specific features and unlocks.",
+            "",
+            "The NPC Editor button beneath this tab launches a standalone tool for users to add new NPCs and modify existing ones.",
         ],
     },
 }

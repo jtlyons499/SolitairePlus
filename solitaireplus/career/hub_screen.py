@@ -8,12 +8,14 @@ from solitaireplus.career.time_warp import advance_months
 from solitaireplus.career.ratings import apply_rating_change
 from solitaireplus.career.case_opening import award_earned_trophies
 from solitaireplus.career.hub_controls import CareerHubControls
+from solitaireplus.career import career_records
 from solitaireplus.career.fans import clamp_player_fans
 import copy
 from solitaireplus.career.asset_images import get_career_hub_image
 from solitaireplus.games.solitaire import head_to_head_screen
 from solitaireplus.career.case_opening import purchase as purchase_loot_case
 import pygame
+from solitaireplus.ui.layout_text import draw_pair, render_fitted, wrapped_lines
 from solitaireplus.career.event_progress import restore_event_progress
 from solitaireplus.games.cryptid.collection import reward_battle
 from solitaireplus.profile import save_data
@@ -425,22 +427,6 @@ def begin_career_profile_switch():
     state.profile_delete_slot = None
     state.current_state = state_names.STATE_PROFILE_SELECT
 
-career_fast_skip_yes_rect = pygame.Rect(
-    505,
-    438,
-    160,
-    48
-)
-
-career_fast_skip_no_rect = pygame.Rect(
-    700,
-    438,
-    160,
-    48
-)
-
-
-
 def draw_playoffs_intro():
     from solitaireplus.career import poker_playoffs as p
     details = p.intro_details(state.career_poker_playoffs, state.career_year, state.career_month)
@@ -624,7 +610,7 @@ def _draw_event_warp():
     label("Choose the next available event. No rewards for skipped days.", 373, 125, f=small)
     for index, row in enumerate(controls.event_warp_rows):
         key, name, status, target = row
-        top = 150 + index * 44
+        top = 150 + index * 41
         label(name, 373, top, f=font)
         if target is None:
             label(status or "Not scheduled in next 3 months", 373, top + 21, (100, 105, 100), small)
@@ -736,6 +722,23 @@ def handle_playoffs_result(event):
             and career_hub_controls.playoffs_result_continue.collidepoint(state.game_mouse_pos)):
         sounds.audio.play_sound('button_click')
         career_hub_controls.playoffs_result = None
+
+
+# Completed-day history is append-only during play and replaced on save load.
+# Retain the list itself so a replacement cannot reuse its identity.
+_history_source = None
+_history_key = None
+_history_month = {}
+
+
+def _hub_completed_days(history, year, month):
+    global _history_source, _history_key, _history_month
+    key = (len(history), year, month)
+    if history is not _history_source or key != _history_key:
+        _history_month = calendar.completed_days_for_month(history, year, month)
+        _history_source = history
+        _history_key = key
+    return _history_month
 
 
 def draw_career_hub():
@@ -949,84 +952,21 @@ def draw_career_hub():
 
     # Name
 
-    name_surface = fonts.option_label_font.render(
-        state.player_name,
-        True,
-        (
-            0,
-            0,
-            0
-        )
+    name_surface = render_fitted(fonts.option_label_font, state.player_name, (0, 0, 0), 284, 30)
+    window.game_surface.blit(name_surface, name_surface.get_rect(center=(160, 272)))
+
+    # Shared right edge for progression values. Preserve the prestige glow.
+    prestige_color = (255, 222, 55) if state.career_prestige else (0, 0, 0)
+    draw_pair(window.game_surface, fonts.option_value_font, "Prestige:",
+              f"{state.career_prestige:,}", pygame.Rect(18, 290, 284, 24), 90,
+              color=prestige_color, shadow_color=(140, 100, 0) if state.career_prestige else None)
+    draw_pair(window.game_surface, fonts.option_value_font, "Level:",
+              f"{state.player_level:,}", pygame.Rect(18, 314, 284, 24), 90)
+    xp_value = f"{state.player_xp:,} / " + (
+        f"{state.player_xp_to_next:,}" if state.player_xp_to_next is not None else "MAX"
     )
-
-    name_rect = name_surface.get_rect(
-        center=(
-            160,
-            272
-        )
-    )
-
-    window.game_surface.blit(
-        name_surface,
-        name_rect
-    )
-
-    # Prestige / Level / XP
-    prestige_label = f"Prestige: {state.career_prestige}"
-    if state.career_prestige:
-        shadow = fonts.option_value_font.render(prestige_label, True, (140, 100, 0))
-        for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, 1)):
-            window.game_surface.blit(shadow, (18 + dx, 292 + dy))
-        prestige_color = (255, 222, 55)
-    else:
-        prestige_color = (0, 0, 0)
-    window.game_surface.blit(fonts.option_value_font.render(prestige_label, True, prestige_color), (18, 292))
-
-    level_surface = fonts.option_value_font.render(
-        f"Level: {state.player_level}",
-        True,
-        (
-            0,
-            0,
-            0
-        )
-    )
-
-    window.game_surface.blit(
-        level_surface,
-        (
-            18,
-            316
-        )
-    )
-
-    if state.player_xp_to_next is not None:
-        xp_text = (
-            f"XP: {state.player_xp:,} / "
-            f"{state.player_xp_to_next:,}"
-        )
-    else:
-        xp_text = (
-            f"XP: {state.player_xp:,} / MAX"
-        )
-
-    xp_surface = fonts.option_value_font.render(
-        xp_text,
-        True,
-        (
-            0,
-            0,
-            0
-        )
-    )
-
-    window.game_surface.blit(
-        xp_surface,
-        (
-            18,
-            340
-        )
-    )
+    draw_pair(window.game_surface, fonts.option_value_font, "XP:", xp_value,
+              pygame.Rect(18, 338, 284, 24), 90)
 
     # Career progress panel
 
@@ -1080,90 +1020,27 @@ def draw_career_hub():
         career_heading_rect
     )
 
+    leaderboard_rows = leaderboard_engine.get_career_leaderboard()
+    player_rank = next((i for i, row in enumerate(leaderboard_rows, 1)
+                        if row.get("is_player")), None)
     career_lines = [
-        f"Global Rating: {state.career_rating:,}",
-        f"Global Rank: #{leaderboard_engine.get_player_leaderboard_rank()}",
-        f"Cash: ${state.career_cash:,}",
-        f"Career Day: {state.career_day:,}",
-        f"Residence: {career_names.get_career_residence_name()}",
-        f"Fans: {state.career_fans:,}",
-        f"Side Job: {career_names.get_career_job_name()}",
+        ("Global Rating:", f"{state.career_rating:,}", "icon_rating.png"),
+        ("Global Rank:", f"#{player_rank}", "icon_leaderboard.png"),
+        ("Cash:", f"${state.career_cash:,}", "icon_cash.png"),
+        ("Career Day:", f"{state.career_day:,}", "icon_day.png"),
+        ("Residence:", career_names.get_career_residence_name(), "icon_residence.png"),
+        ("Fans:", f"{state.career_fans:,}", "icon_fans.png"),
+        ("Side Job:", career_names.get_career_job_name(), "icon_job.png"),
     ]
-
-    career_stat_icons = {
-        0: "icon_rating.png",
-        1: "icon_leaderboard.png",
-        2: "icon_cash.png",
-        3: "icon_day.png",
-        4: "icon_residence.png",
-        5: "icon_fans.png",
-        6: "icon_job.png",
-    }
-
-    for index, line_text in enumerate(
-            career_lines
-    ):
-
-        line_y = (
-                career_panel_rect.y
-                + 58
-                + index * 25
-        )
-
-        icon_filename = (
-            career_stat_icons.get(
-                index
-            )
-        )
-
-        text_x = (
-                career_panel_rect.x + 18
-        )
-
-        if icon_filename:
-
-            icon = (
-                get_career_hub_image(
-                    icon_filename,
-                    (
-                        24,
-                        24
-                    )
-                )
-            )
-
-            if icon is not None:
-                window.game_surface.blit(
-                    icon,
-                    (
-                        career_panel_rect.x + 10,
-                        line_y - 2
-                    )
-                )
-
-                text_x = (
-                        career_panel_rect.x + 40
-                )
-
-        line_surface = (
-            fonts.difficulty_detail_font.render(
-                line_text,
-                True,
-                (
-                    0,
-                    0,
-                    0
-                )
-            )
-        )
-
-        window.game_surface.blit(
-            line_surface,
-            (
-                text_x,
-                line_y
-            )
-        )
+    for index, (label, value, icon_filename) in enumerate(career_lines):
+        line_y = career_panel_rect.y + 56 + index * 25
+        icon = get_career_hub_image(icon_filename, (24, 24))
+        if icon is not None:
+            window.game_surface.blit(icon, (career_panel_rect.x + 10, line_y))
+        # Reserve the same label and icon columns even with missing artwork.
+        draw_pair(window.game_surface, fonts.difficulty_detail_font, label, value,
+                  pygame.Rect(career_panel_rect.x + 40, line_y, career_panel_rect.width - 52, 24),
+                  label_width=111)
 
     prestige.refresh(state)
 
@@ -1174,16 +1051,14 @@ def draw_career_hub():
     heading = fonts.option_value_font.render("STATISTICS", True, (0, 0, 0))
     window.game_surface.blit(heading, heading.get_rect(center=(stats_panel_rect.centerx, stats_panel_rect.y + 16)))
     stats_lines = [
-        f"Rounds Won: {state.career_rounds_won:,}",
-        f"Challenges Won: {state.career_challenges_won:,}",
-        f"Total Moves: {state.career_total_moves:,}",
+        ("Rounds Won:", f"{state.career_rounds_won:,}"),
+        ("Challenges Won:", f"{state.career_challenges_won:,}"),
+        ("Total Moves:", f"{state.career_total_moves:,}"),
     ]
-    for index, text in enumerate(stats_lines):
-        line = fonts.difficulty_detail_font.render(text, True, (0, 0, 0))
-        # Large career totals must stay inside the sidebar.
-        if line.get_width() > 290:
-            line = pygame.transform.smoothscale(line, (290, line.get_height()))
-        window.game_surface.blit(line, (15, stats_panel_rect.y + 29 + index * 19))
+    for index, (label, value) in enumerate(stats_lines):
+        draw_pair(window.game_surface, fonts.difficulty_detail_font, label, value,
+                  pygame.Rect(stats_panel_rect.x + 15, stats_panel_rect.y + 29 + index * 19,
+                              stats_panel_rect.width - 30, 19), label_width=135)
 
     games_rect = career_hub_controls.games_panel_rect
     pygame.draw.rect(window.game_surface, (255, 255, 255), games_rect)
@@ -1337,7 +1212,7 @@ def draw_career_hub():
 
     # One history scan per frame, rather than one per visible past day.
     history_by_day = (
-        calendar.completed_days_for_month(
+        _hub_completed_days(
             state.career_completed_days, state.career_year, state.career_month
         )
         if any(entry["day_number"] < state.career_day_of_month
@@ -1530,19 +1405,20 @@ def draw_career_hub():
         # still supports the existing select + toolbar flow.
         if not is_current_day and not is_past_day:
             fast_skip_rect = pygame.Rect(
-                cell_rect.right - 34,
-                cell_rect.bottom - 30,
-                24,
-                20
+                cell_rect.right - 44,
+                cell_rect.bottom - 36,
+                34,
+                26
             )
+            fast_skip_hitbox = fast_skip_rect.inflate(8, 6).clip(cell_rect.inflate(-4, -4))
             career_hub_controls.register_fast_skip(
                 entry["day_number"],
-                fast_skip_rect
+                fast_skip_hitbox
             )
 
             hovered_fast = (
                 state.game_mouse_pos is not None
-                and fast_skip_rect.collidepoint(state.game_mouse_pos)
+                and fast_skip_hitbox.collidepoint(state.game_mouse_pos)
             )
             pygame.draw.rect(
                 window.game_surface,
@@ -1559,7 +1435,7 @@ def draw_career_hub():
             )
 
             triangle_y = fast_skip_rect.centery
-            for triangle_x in (fast_skip_rect.x + 6, fast_skip_rect.x + 12):
+            for triangle_x in (fast_skip_rect.centerx - 6, fast_skip_rect.centerx):
                 pygame.draw.polygon(
                     window.game_surface,
                     (35, 90, 150),
@@ -1682,7 +1558,7 @@ def draw_career_hub():
                 activity_type
                 == night.CAREER_ACTIVITY_CHALLENGE
         ):
-            line_1 = "Action Challenge:" if entry.get("challenge_id") == "dead_mans_hand" else "Challenge Round:"
+            line_1 = "Action Event:" if entry.get("challenge_id") in ("dead_mans_hand","wild_west_holdem") else "Challenge Round:"
 
             line_2 = entry.get(
                 "challenge_name",
@@ -1829,7 +1705,7 @@ def draw_career_hub():
                     activity_type
                     == night.CAREER_ACTIVITY_CHALLENGE
             ):
-                action_text = "Play DMH" if entry.get("challenge_id") == "dead_mans_hand" else "Play Challenge"
+                action_text = "Play DMH" if entry.get("challenge_id") == "dead_mans_hand" else "Play Wild West" if entry.get("challenge_id") == "wild_west_holdem" else "Play Challenge"
 
 
             elif (
@@ -1958,9 +1834,7 @@ def draw_career_hub():
         )
 
     leaderboard_preview = (
-        leaderboard_engine.get_career_leaderboard()[
-            :10
-        ]
+        leaderboard_rows[:10]
     )
 
     for index, entry in enumerate(
@@ -2122,26 +1996,14 @@ def draw_career_hub():
             )
         )
 
-        headline_rect = pygame.Rect(
-            news_rect.x + 12,
-            preview_y,
-            news_rect.width - 24,
-            70
-        )
-
-        ui_text.draw_wrapped_text(
-            headline,
-            fonts.difficulty_detail_font,
-            (
-                0,
-                0,
-                0
-            ),
-            headline_rect,
-            line_spacing=3
-        )
-
-        preview_y += 72
+        headline_font = fonts.difficulty_detail_font
+        line_step = headline_font.get_linesize() + 3
+        headline_lines = wrapped_lines(headline_font, headline, news_rect.width - 24, 4)
+        for line in headline_lines:
+            image = render_fitted(headline_font, line, (0, 0, 0), news_rect.width - 24, line_step)
+            window.game_surface.blit(image, (news_rect.x + 12, preview_y))
+            preview_y += line_step
+        preview_y += 6
 
         # ----------------------------------------------
         # Date
@@ -2169,59 +2031,17 @@ def draw_career_hub():
             )
         )
 
-        preview_y += 34
+        preview_y += date_surface.get_height() + 12
+        body_font = fonts.ui_small_font
+        body_step = body_font.get_linesize() + 2
+        available = max(0, state.career_news_rect.top - 8 - preview_y)
+        max_lines = min(4, available // body_step)
+        for line in wrapped_lines(body_font, item.get("body", ""), news_rect.width - 24, max_lines):
+            image = render_fitted(body_font, line, (40, 40, 40), news_rect.width - 24, body_step)
+            window.game_surface.blit(image, (news_rect.x + 12, preview_y))
+            preview_y += body_step
 
-        # ----------------------------------------------
-        # Body preview
-        # ----------------------------------------------
-
-        body_preview = (
-            item.get(
-                "body",
-                ""
-            )
-        )
-
-        ui_text.draw_wrapped_text_limited(
-            body_preview,
-            fonts.ui_small_font,
-            (
-                40,
-                40,
-                40
-            ),
-            pygame.Rect(
-                news_rect.x + 12,
-                preview_y,
-                news_rect.width - 24,
-                100
-            ),
-            max_lines=4,
-            line_spacing=2
-        )
-
-    buttons.draw_button(
-        state.career_news_rect,
-        "View Newspaper"
-    )
-
-    ui_text.draw_wrapped_text_limited(
-        body_preview,
-        fonts.ui_small_font,
-        (
-            40,
-            40,
-            40
-        ),
-        pygame.Rect(
-            news_rect.x + 12,
-            preview_y,
-            news_rect.width - 24,
-            100
-        ),
-        max_lines=4,
-        line_spacing=2
-    )
+    buttons.draw_button(state.career_news_rect, "View Newspaper")
 
     # ==================================================
     # BOTTOM WEBSITE LINKS
@@ -2267,6 +2087,8 @@ def draw_career_hub():
         font=fonts.difficulty_detail_font
     )
 
+    buttons.draw_button(state.career_pr_rect, "Visit PublicRelations.ug", font=fonts.difficulty_detail_font)
+
     career_hub_controls.draw_time_warp(window.game_surface,date_header_rect,buttons.draw_button,career_hub_controls.font)
 
     career_hub_controls.draw_toolbar(
@@ -2277,75 +2099,6 @@ def draw_career_hub():
         state.career_back_rect,
         "Exit Career"
     )
-
-    # ==================================================
-    # FAST-SKIP CONFIRMATION
-    # ==================================================
-
-    if career_hub_controls.confirm_skip_day is not None:
-        confirm_day = career_hub_controls.confirm_skip_day
-        confirm_entry = get_career_day_entry(confirm_day)
-        if confirm_entry is not None:
-            weekday = calendar.CAREER_WEEKDAY_NAMES[
-                confirm_entry.get("weekday_index", 0)
-            ]
-            day_label = get_ordinal_day(confirm_day)
-        else:
-            weekday = "that day"
-            day_label = str(confirm_day)
-
-        overlay = pygame.Surface(
-            (BASE_WIDTH, BASE_HEIGHT),
-            pygame.SRCALPHA
-        )
-        overlay.fill((0, 0, 0, 118))
-        window.game_surface.blit(overlay, (0, 0))
-
-        confirm_rect = pygame.Rect(390, 300, 586, 230)
-        pygame.draw.rect(
-            window.game_surface,
-            (248, 248, 244),
-            confirm_rect,
-            border_radius=12
-        )
-        pygame.draw.rect(
-            window.game_surface,
-            (35, 90, 150),
-            confirm_rect,
-            3,
-            border_radius=12
-        )
-
-        confirm_title = fonts.option_label_font.render(
-            f"Skip ahead to {weekday} the {day_label}?",
-            True,
-            (20, 30, 38)
-        )
-        window.game_surface.blit(
-            confirm_title,
-            confirm_title.get_rect(center=(confirm_rect.centerx, 345))
-        )
-
-        confirm_detail = fonts.difficulty_detail_font.render(
-            "All earlier days will be marked skipped and grant no rewards.",
-            True,
-            (70, 78, 84)
-        )
-        window.game_surface.blit(
-            confirm_detail,
-            confirm_detail.get_rect(center=(confirm_rect.centerx, 390))
-        )
-
-        buttons.draw_button(
-            career_fast_skip_yes_rect,
-            "Yes, Skip Ahead",
-            font=fonts.difficulty_detail_font
-        )
-        buttons.draw_button(
-            career_fast_skip_no_rect,
-            "Cancel",
-            font=fonts.difficulty_detail_font
-        )
 
 
 
@@ -2369,6 +2122,10 @@ def start_sign_autographs_event():
 
 def handle_event(event):
     """Old main-loop event branch for STATE_CAREER_HUB."""
+    if career_hub_controls.records_open:
+        if career_records.handle_event(event, state.game_mouse_pos):
+            career_hub_controls.records_open = False
+        return
     if state.career_inbox_open:
         _handle_inbox(event)
         return
@@ -2398,18 +2155,6 @@ def handle_event(event):
             and event.button == 1
     ):
 
-        if career_hub_controls.confirm_skip_day is not None:
-            if career_fast_skip_yes_rect.collidepoint(state.game_mouse_pos):
-                sounds.audio.play_sound("button_click")
-                target_day = career_hub_controls.confirm_skip_day
-                career_hub_controls.selected_day = target_day
-                career_hub_controls.clear_skip_confirmation()
-                skip_to_selected_career_day()
-            elif career_fast_skip_no_rect.collidepoint(state.game_mouse_pos):
-                sounds.audio.play_sound("button_click")
-                career_hub_controls.clear_skip_confirmation()
-            return
-
         if state.game_mouse_pos is not None and MAIL_RECT.collidepoint(state.game_mouse_pos):
             sounds.audio.play_sound("button_click")
             _open_inbox()
@@ -2424,6 +2169,7 @@ def handle_event(event):
         ))
         if fast_skip_day is not None:
             sounds.audio.play_sound("button_click")
+            skip_to_selected_career_day()
             return
 
         hub_action = career_hub_controls.get_action(state.game_mouse_pos)
@@ -2431,8 +2177,8 @@ def handle_event(event):
             sounds.audio.play_sound("button_click")
             if hub_action.startswith("warp:"):
                 time_warp_career(int(hub_action.split(":")[1]))
-            elif hub_action == "skip_to_day":
-                skip_to_selected_career_day()
+            elif hub_action == "career_records":
+                career_hub_controls.records_open = True
             elif hub_action == "save":
                 career_saving.save_career_from_hub()
             elif hub_action == "switch":
@@ -2525,6 +2271,11 @@ def handle_event(event):
                         )
                     )
 
+                    if state.pending_career_challenge_id == "wild_west_holdem":
+                        from solitaireplus.games.poker import wild_west_career
+                        wild_west_career.start()
+                        return
+
                     if state.pending_career_challenge_id == "dead_mans_hand":
                         from solitaireplus.games.dead_mans_hand import game_screen
                         state.current_game_mode = "career"
@@ -2613,6 +2364,10 @@ def handle_event(event):
                         else:
                             state.current_state = state_names.STATE_CAREER_EVENT
 
+        elif state.career_pr_rect.collidepoint(state.game_mouse_pos):
+            sounds.audio.play_sound("button_click")
+            state.current_state = state_names.STATE_CAREER_PR
+
         elif state.career_jobs_rect.collidepoint(
                 state.game_mouse_pos
         ):
@@ -2638,6 +2393,8 @@ def handle_event(event):
                 "button_click"
             )
 
+            from solitaireplus.career import leaderboards_screen
+            leaderboards_screen.reset_view()
             state.current_state = state_names.STATE_CAREER_LEADERBOARDS
 
         elif state.career_news_rect.collidepoint(
@@ -2673,6 +2430,9 @@ def handle_event(event):
 def draw():
     """Old draw-chain branch for STATE_CAREER_HUB."""
 
+    if career_hub_controls.records_open:
+        career_records.draw(window.game_surface, state, ui_text.get_font)
+        return
     draw_career_hub()
     if state.career_inbox_open:
         _draw_inbox()

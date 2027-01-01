@@ -1,4 +1,6 @@
 """Wooden menu buttons and plain buttons (moved out of main.py)."""
+from solitaireplus.ui.artwork import scale_artwork, quality
+from solitaireplus.ui.typefaces import button_label
 import pygame
 from solitaireplus.app.lazy import lazy
 assets = lazy("solitaireplus.app.assets")
@@ -25,11 +27,11 @@ def clear_scaled_images():
 
 def scaled_image(image, size):
     """pygame.transform.smoothscale(image, size), computed once per image and size."""
-    key = (id(image), tuple(size))
+    key = (id(image), tuple(size), quality())
     entry = _scaled_images.get(key)
     if entry is not None and entry[0] is image:
         return entry[1]
-    scaled = pygame.transform.smoothscale(image, size)
+    scaled = scale_artwork(image, size)
     if len(_scaled_images) >= SCALED_IMAGE_LIMIT:
         _scaled_images.pop(next(iter(_scaled_images)))   # drop the oldest
     _scaled_images[key] = (image, scaled)
@@ -79,15 +81,7 @@ def draw_button(
         2
     )
 
-    label = font.render(
-        text,
-        True,
-        (
-            255,
-            255,
-            255
-        )
-    )
+    label = button_label(font, text, rect.size)
 
     label_rect = label.get_rect(
         center=rect.center
@@ -103,7 +97,9 @@ def draw_menu_button(
         text,
         mouse_pos,
         selected=False,
-        font=None
+        font=None,
+        left_padding=None,
+        prefix=None
 ):
     if font is None:
         font = fonts.menu_font
@@ -137,21 +133,21 @@ def draw_menu_button(
         rect.topleft
     )
 
-    label = font.render(
-        text,
-        True,
-        (
-            255,
-            255,
-            255
-        )
-    )
-
-    label_rect = label.get_rect(
-        center=rect.center
-    )
+    if left_padding is None:
+        label = button_label(font, text, rect.size)
+        label_rect = label.get_rect(center=rect.center)
+    else:
+        x = rect.left + left_padding
+        if prefix is not None:
+            symbol = button_label(font, prefix, (24, rect.height))
+            window.game_surface.blit(symbol, symbol.get_rect(center=(x + 10, rect.centery)))
+            x += 30
+        label = button_label(font, text, (max(13, rect.right - x), rect.height))
+        label_rect = label.get_rect(midleft=(x, rect.centery))
 
     window.game_surface.blit(
         label,
         label_rect
     )
+
+# Batch 12.0.2

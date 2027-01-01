@@ -531,6 +531,12 @@ class RouletteGame:
                     bet["value"]
                 ).title()
 
+            if bet["type"] == "dozen":
+                return {1: "1st 12", 2: "2nd 12", 3: "3rd 12"}.get(bet["value"], "Dozen")
+
+            if bet["type"] == "column":
+                return f"Column {bet['value']}"
+
             if bet["type"] == "range":
 
                 if bet["value"] == "low":

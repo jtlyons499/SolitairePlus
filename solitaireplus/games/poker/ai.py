@@ -894,6 +894,8 @@ def decide_poker_action(personality, context, rng=None):
     # Diagnostic-only metadata used by debug tools and future UI tuning.
     decision["wealth_pressure"] = _clamp(float(enriched.get("wealth_pressure", 0.0)))
     decision["wealth_ratio"] = max(0.0, float(enriched.get("wealth_ratio", 1.0)))
+    if "career_wealth_pressure" in enriched:
+        decision["career_wealth_pressure"] = enriched["career_wealth_pressure"]
     return decision
 
 
@@ -979,6 +981,24 @@ def _decide_trait_action(
             0.005,
             0.34
         )
+
+    # Career affordability is separate from chips won at this table. Keep
+    # strong value hands and disciplined personalities largely unchanged.
+    career_risk = max(-1.0, min(1.0, float(context.get("career_wealth_pressure", 0.0))))
+    if career_risk:
+        temperament = _clamp(0.20 + 0.55 * t["aggressiveness"]
+                             + 0.20 * t["escalation"] - 0.25 * t["caution"], .08, .95)
+        strength = float(context.get("hand_strength", 0.0))
+        risk = career_risk * temperament * opening_tempo_factor(context, profile, strength)
+        if risk < 0:
+            risk *= 1.0 - _clamp((strength - .55) / .35)
+        profile["open_base"] = _clamp(profile["open_base"] + .09 * risk, .005, .80)
+        profile["raise_chance"] = _clamp(profile["raise_chance"] + .16 * risk, .02, .95)
+        profile["raise_threshold"] = _clamp(profile["raise_threshold"] - .06 * risk, .20, .92)
+        profile["call_margin"] -= .025 * risk
+        profile["bet_min"] = _clamp(profile["bet_min"] * (1 + .12 * risk), .10, 1.10)
+        profile["bet_max"] = _clamp(profile["bet_max"] * (1 + .25 * risk), .25, 1.55)
+        profile["bluff_chance"] = _clamp(profile["bluff_chance"] + .035 * risk * (1 - .72 * t["selectivity"]), .005, .34)
 
     # Player quick-chat can temporarily tilt, calm, or make an NPC skeptical.
     # These are intentionally small session-local deltas that every poker
@@ -1134,13 +1154,12 @@ def _decide_trait_action(
     )
     noise_width *= 1.0 - .45*strategy.get("weight", 0)
 
-    perceived_strength = _clamp(
-        strength
-        + rng.uniform(
-            -noise_width,
-            noise_width
-        )
-    )
+    noise_sample = rng.uniform(-noise_width, noise_width)
+    increase = context.get("wild_west_impairment", 0.)
+    if increase > 0:
+        from solitaireplus.games.poker.wild_west_drinking import appraisal_noise
+        noise_sample = appraisal_noise(noise_sample,noise_width,skill_factor,increase)
+    perceived_strength = _clamp(strength + noise_sample)
 
     # One classification for every variant (strategy.EARLY_STREETS): the single
     # betting round of Five-O and Blind Man's Bluff is a final round, not an early one.

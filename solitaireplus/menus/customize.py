@@ -1,4 +1,6 @@
 """Customize screen: backgrounds, felts, card backs, titles, cursors (moved out of legacy.py)."""
+from solitaireplus.ui.artwork import cached_artwork
+from solitaireplus.games.poker.card_art import poker_card_fronts, poker_card_back
 from solitaireplus.profile.achievements import ACHIEVEMENT_DEFINITIONS
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from solitaireplus.app.settings import FELTS
@@ -145,34 +147,34 @@ def draw_preview():
     })
     s = window.game_surface
     background = assets.menu_background_surfaces[selected[CUSTOMIZE_BACKGROUNDS]]
-    s.blit(background, (0,0))
+    s.blit(cached_artwork(background), (0,0))
     if _ui_state._preview_view == 'full' and category == CUSTOMIZE_BACKGROUNDS:
         # Leave the entire image unobstructed. Escape or click returns to the catalog.
         return
     if _ui_state._preview_view == 'full' and category == CUSTOMIZE_FELTS:
-        s.blit(buttons.scaled_image(assets.felt_surfaces[asset_id], s.get_size()), (0,0))
+        s.blit(cached_artwork(assets.felt_surfaces[asset_id], s.get_size()), (0,0))
         return
     title = assets.title_surfaces.get(selected[CUSTOMIZE_TITLES])
     if title is not None:
-        s.blit(title, (0,0))
+        s.blit(cached_artwork(title), (0,0))
     if _ui_state._preview_view == 'scene':
         # Same table dimensions and elliptical felt mask as singleplayer Hold'em.
         outer = pygame.Rect(233, 105, 900, 460)
         inner = outer.inflate(-30,-30)
         pygame.draw.ellipse(s, (75,48,30), outer)
-        felt = assets.felt_surfaces[selected[CUSTOMIZE_FELTS]]
+        felt = cached_artwork(assets.felt_surfaces[selected[CUSTOMIZE_FELTS]])
         layer = _preview_felt(felt, inner.size)
         s.blit(layer, inner.topleft)
         pygame.draw.ellipse(s, (255,255,255), inner, 2)
-        cards = list(table.game.card_fronts.values())
+        cards = list(poker_card_fronts(table.game).values())
         for index, image in enumerate(cards[:5]):
-            s.blit(buttons.scaled_image(image,(72,101)), (483+80*index, 265))
-        back = table.game.get_card_back_surface()
+            s.blit(pygame.transform.smoothscale(image,(72,101)), (483+80*index, 265))
+        back = poker_card_back(table.game)
         for x,y in [(420,155),(850,155),(310,330),(980,330)]:
             for offset in (0,35):
-                s.blit(buttons.scaled_image(back,(54,76)), (x+offset,y))
+                s.blit(pygame.transform.smoothscale(back,(54,76)), (x+offset,y))
         for index, image in enumerate(cards[5:7]):
-            s.blit(buttons.scaled_image(image,(84,118)), (590+90*index, 445))
+            s.blit(pygame.transform.smoothscale(image,(84,118)), (590+90*index, 445))
         preview_label('POT  $500', (683,235), 28)
     preview_label(getattr(state,'player_name','Player'), (683,620), 36)
     cursor = cursors.cursor_runtime_surfaces.get(selected[CUSTOMIZE_CURSORS])
@@ -229,11 +231,13 @@ def refresh_cosmetic_assets():
 def cosmetic_art_available(asset_id):
     catalog = {CUSTOMIZE_BACKGROUNDS: assets.background_catalog,
                CUSTOMIZE_FELTS: assets.felt_catalog, CUSTOMIZE_TITLES: assets.title_catalog}.get(state.customize_category)
-    return catalog.available(asset_id) if catalog is not None else True
+    return catalog.available(asset_id) if catalog is not None else asset_id in cursors.cursor_runtime_surfaces
 
 
 def get_customize_data():
     refresh_cosmetic_assets()
+    from solitaireplus.profile.cosmetics import merge_wild_west_ownership
+    merge_wild_west_ownership(state.unlocked_menu_backgrounds,state.unlocked_titles,cursors.unlocked_cursors)
     if state.current_game_mode in ("career", "head_to_head") or state.current_profile_slot is not None:
         unlock_ratings(state.career_ratings, (MENU_BACKGROUNDS, FELTS, TITLES),
                        (state.unlocked_menu_backgrounds, state.unlocked_felts, state.unlocked_titles))
@@ -308,7 +312,7 @@ def get_customize_page_count():
 
 def equip_customize_item(asset_id):
 
-    refresh_cosmetic_assets()
+    get_customize_data()
     if not cosmetic_art_available(asset_id):
         return
 

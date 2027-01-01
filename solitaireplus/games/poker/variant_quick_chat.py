@@ -28,8 +28,9 @@ def _panel(surface, rect, fill=(12, 16, 20, 238), border=(145, 154, 164), radius
     layer = pygame.Surface(rect.size, pygame.SRCALPHA)
     pygame.draw.rect(layer, fill, layer.get_rect(), border_radius=radius)
     gloss = pygame.Rect(3, 3, max(1, rect.width - 6), max(7, rect.height // 2 - 3))
-    pygame.draw.rect(layer, (255, 255, 255, 18), gloss, border_radius=max(4, radius - 2))
-    pygame.draw.rect(layer, (*border, 245), layer.get_rect(), width, border_radius=radius)
+    gloss_fill = tuple(min(255, c + 14) for c in fill[:3]) + (255,) if len(fill) == 4 and fill[3] == 255 else (255, 255, 255, 18)
+    pygame.draw.rect(layer, gloss_fill, gloss, border_radius=max(4, radius - 2))
+    pygame.draw.rect(layer, (*border, 255 if len(fill) == 4 and fill[3] == 255 else 245), layer.get_rect(), width, border_radius=radius)
     surface.blit(layer, rect.topleft)
 
 
@@ -56,6 +57,29 @@ def _fit(font, text, max_width, color=WHITE):
     return font.render(clipped.rstrip() + "…", True, color)
 
 
+def _wrap_history(font, text, width):
+    """Wrap at words, splitting oversized words without dropping characters."""
+    lines = []
+    current = ""
+    for word in str(text).split():
+        candidate = (current + " " + word).strip()
+        if font.size(candidate)[0] <= width:
+            current = candidate
+            continue
+        if current:
+            lines.append(current)
+        current = word
+        while len(current) > 1 and font.size(current)[0] > width:
+            end = len(current) - 1
+            while end > 1 and font.size(current[:end])[0] > width:
+                end -= 1
+            lines.append(current[:end])
+            current = current[end:]
+    if current:
+        lines.append(current)
+    return lines
+
+
 class VariantQuickChatController:
     def __init__(self, game_id):
         self.game_id = game_id
@@ -65,6 +89,11 @@ class VariantQuickChatController:
         self.target_key = None
         self.pending = []
         self.local_history = []
+        self.history_rect = None
+        self.history_offset = 0
+        self._history_rows = []
+        self._history_key = None
+        self._history_visible = 1
         self.button_rect = pygame.Rect(0, 0, 110, 28)
         self.popup_rect = pygame.Rect(0, 0, 330, 100)
         self._option_rects = []
@@ -94,6 +123,10 @@ class VariantQuickChatController:
         self.target_key = None
         self.pending.clear()
         self.local_history.clear()
+        self.history_rect = None
+        self.history_offset = 0
+        self._history_key = None
+        self._history_rows = []
 
     def add_history_line(self, speaker, message):
         """Add a line (an NPC's table talk) to the compact local history."""
@@ -156,7 +189,7 @@ class VariantQuickChatController:
             _button(surface, self.button_rect, "QUICK CHAT", mouse_pos, selected=self.open)
 
         if options and self.open:
-            _panel(surface, self.popup_rect, (10, 14, 18, 246), (165, 173, 183), radius=12)
+            _panel(surface, self.popup_rect, (10, 14, 18, 255), (165, 173, 183), radius=12)
             if self.target_key:
                 for (npc_index, name), rect in self._target_rects:
                     _button(surface, rect, name, mouse_pos)
@@ -164,17 +197,55 @@ class VariantQuickChatController:
                 for (key, label), rect in self._option_rects:
                     _button(surface, rect, label, mouse_pos)
 
+        self.history_rect = None
         if five_o and self.local_history:
-            # Variants without a normal chat tab get a compact local history
-            # strip. The caller can place it around that game's controls.
             chat_rect = history_rect or pygame.Rect(24, 618, 312, 38)
             _panel(surface, chat_rect, (8, 13, 18, 218), (104, 118, 130), radius=8, width=1)
-            font = _font(11)
-            y = chat_rect.y + 3
-            for line in self.local_history[-2:]:
-                rendered = _fit(font, line, chat_rect.width - 12, MUTED)
-                surface.blit(rendered, (chat_rect.x + 6, y))
-                y += 16
+            expanded = self.game_id in ("blind_mans_bluff", "five_o_poker")
+            if not expanded:
+                for i, line in enumerate(self.local_history[-2:]):
+                    surface.blit(_fit(_font(11), line, chat_rect.width - 12, MUTED), (chat_rect.x + 6, chat_rect.y + 3 + i * 16))
+                return
+            self.history_rect = chat_rect.copy()
+            font = ui_text.get_font("arial", 18, bold=False, sysfont=True)
+            step = max(20, font.get_linesize())
+            inner = chat_rect.inflate(-12, -8)
+            width = max(1, inner.width - 9)
+            key = (tuple(self.local_history), width, id(font))
+            if key != self._history_key:
+                previous = self._history_key
+                if self.history_offset and previous and previous[1:] == key[1:]:
+                    # Preserve the visible history when new messages arrive.
+                    before, after = previous[0], key[0]
+                    overlap = next((n for n in range(min(len(before), len(after)), 0, -1) if before[-n:] == after[:n]), 0)
+                    self.history_offset += sum(len(_wrap_history(font, line, width)) for line in after[overlap:])
+                self._history_rows = [(font.render(row, True, GOLD if line.startswith("You:") else WHITE)) for line in self.local_history for row in _wrap_history(font, line, width)]
+                self._history_key = key
+            total = len(self._history_rows)
+            visible = max(1, inner.height // step)
+            self._history_visible = visible
+            self.history_offset = min(self.history_offset, max(0, total - visible))
+            end = total - self.history_offset
+            start = max(0, end - visible)
+            old_clip = surface.get_clip()
+            surface.set_clip(old_clip.clip(inner))
+            try:
+                for i, rendered in enumerate(self._history_rows[start:end]):
+                    surface.blit(rendered, (inner.x, inner.y + i * step))
+                if total > visible:
+                    h = max(8, int(inner.height * visible / total))
+                    y = inner.y + int((inner.height - h) * start / (total - visible))
+                    pygame.draw.rect(surface, (115, 130, 140), (inner.right - 4, y, 4, h), border_radius=2)
+            finally:
+                surface.set_clip(old_clip)
+
+    def handle_history_wheel(self, mouse_pos, delta):
+        if self.history_rect is None or mouse_pos is None or not self.history_rect.collidepoint(mouse_pos):
+            return False
+        if self.open and self.popup_rect.collidepoint(mouse_pos):
+            return False
+        self.history_offset = max(0, min(max(0, len(self._history_rows) - self._history_visible), self.history_offset + int(delta) * 2))
+        return True
 
     def handle_click(self, mouse_pos, post_message=None):
         if self.adapter is None or mouse_pos is None:

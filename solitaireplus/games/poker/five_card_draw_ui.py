@@ -1264,21 +1264,13 @@ def handle_five_card_draw_panel_click(mouse_pos):
 
 
 def scroll_five_card_draw_panel(wheel_y, game):
-    visible = 3
-
     if _ui.draw_active_tab == "chat":
-        max_scroll = max(
-            0,
-            len(_ui.draw_chat_history) - visible
-        )
-
-        _ui.draw_chat_scroll = max(
-            0,
-            min(
-                _ui.draw_chat_scroll + wheel_y,
-                max_scroll
-            )
-        )
+        font = get_draw_fonts()["small"]
+        rows = log_rows(font, _ui.draw_chat_history, DRAW_LOG_TEXT_WIDTH - 10)
+        step = font.get_linesize()
+        layout = (DRAW_LOG_RECT.height - 50 - 4, step, step, font.get_height())
+        _ui.draw_chat_scroll = max(0, min(_ui.draw_chat_scroll + wheel_y,
+                                             max_log_scroll(rows, *layout)))
 
     else:
         # The log scrolls by rows: a long line wraps onto several (log_rows). The
@@ -1766,25 +1758,21 @@ def draw_log_panel(surface, game):
 
     try:
         if _ui.draw_active_tab == "chat":
-            lines = _ui.draw_chat_history
-            end = max(0, len(lines) - _ui.draw_chat_scroll)
-            start = max(0, end - 4)
-
-            for line in lines[start:end]:
-                rendered = render_text_fit(
-                    str(line),
-                    fonts["tiny"],
-                    (220, 225, 220),
-                    DRAW_LOG_TEXT_WIDTH,
-                    minimum_size=11
-                )
-
-                surface.blit(
-                    rendered,
-                    (DRAW_LOG_RECT.x + 14, y)
-                )
-
-                y += 19
+            font = fonts["small"]
+            rows = log_rows(font, _ui.draw_chat_history, DRAW_LOG_TEXT_WIDTH - 10)
+            step = font.get_linesize()
+            layout = (DRAW_LOG_RECT.height - 50 - 4, step, step, font.get_height())
+            maximum = max_log_scroll(rows, *layout)
+            scroll = max(0, min(_ui.draw_chat_scroll, maximum))
+            if layout[0] > 0:
+                track = pygame.Rect(DRAW_LOG_RECT.right - 10, y, 5, layout[0])
+                thumb_height = min(track.height, max(12, round(track.height * (len(rows) - maximum) / len(rows)) if maximum else track.height))
+                thumb_y = track.y + round((track.height - thumb_height) * (1 - scroll / maximum) if maximum else 0)
+                pygame.draw.rect(surface, (45, 59, 62), track, border_radius=2)
+                pygame.draw.rect(surface, (155, 173, 175), pygame.Rect(track.x, thumb_y, track.width, thumb_height), border_radius=2)
+            for text, offset in visible_log_rows(rows, scroll, *layout):
+                surface.blit(font.render(text, True, (232, 234, 230)),
+                             (DRAW_LOG_RECT.x + 14, y + offset))
 
         else:
             # A long line wraps onto several rows at the log font size; the newest

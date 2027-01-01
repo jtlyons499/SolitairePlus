@@ -1,4 +1,5 @@
 """Faro table screen (moved out of legacy.py)."""
+from solitaireplus.games.poker.card_art import poker_card_fronts, poker_card_back
 from solitaireplus.career import correspondence
 from solitaireplus.games.casino.faro_ui import ACTION_BET_RANK_PREFIX as FARO_ACTION_BET_RANK_PREFIX
 from solitaireplus.games.casino.faro_ui import ACTION_CHIP_10 as FARO_ACTION_CHIP_10
@@ -181,6 +182,6 @@ def draw():
         fonts.options_title_font,
         fonts.option_label_font,
         fonts.difficulty_detail_font,
-        card_fronts=table.game.card_fronts,
-        card_back_surface=table.game.get_card_back_surface(),
+        card_fronts=poker_card_fronts(table.game),
+        card_back_surface=poker_card_back(table.game),
     )

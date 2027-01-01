@@ -1,4 +1,6 @@
 """Interactive Yukon and Stalactites table, sharing the classic reward pipeline."""
+from solitaireplus.games.poker.card_art import card_face_source, poker_card_back
+from solitaireplus.ui.artwork import quality, scale_artwork
 import pygame
 from solitaireplus.games.solitaire.variants import VariantBoard, pause_round, resume_round
 from solitaireplus.app import state, state_names, paths
@@ -23,7 +25,12 @@ NO=pygame.Rect(695,400,135,50)
 def start(variant,step=1):
     g=table.game
     g.clear_challenge(); g.set_difficulty('normal')
-    g.variant_board=VariantBoard(variant,step)
+    from solitaireplus.games.solitaire.assist import DEAL_MODE_VERIFIED
+    if g.deal_mode == DEAL_MODE_VERIFIED:
+        from solitaireplus.games.solitaire.verified_variants import build_board
+        g.variant_board=build_board(variant,step)
+    else:
+        g.variant_board=VariantBoard(variant,step)
     g.variant_selection=None; g.variant_hint=None; g.variant_prompt=None; g.variant_drag=None
     g.variant_press=None; g.variant_last_click=None; g.variant_hint_notice=""
     g.round_won=False; g.round_summary=None; g.victory_animation=None
@@ -71,7 +78,7 @@ _scaled_cards = {}
 def draw_card(surface,game,card,rect):
     if card is None:
         pygame.draw.rect(surface,(160,177,159),rect,2,border_radius=6); return
-    image=game.card_fronts[game.get_card_image_key(card)] if card.face_up else game.get_card_back_surface()
+    image=card_face_source(game, game.get_card_image_key(card)) if card.face_up else poker_card_back(game)
     key=(id(image),rect.size)
     if key not in _scaled_cards:
         if len(_scaled_cards)>=256: _scaled_cards.clear()
@@ -87,6 +94,8 @@ def draw():
     elapsed = g.round_summary['elapsed_seconds'] if g.round_won and g.round_summary else g.get_elapsed_seconds()
     text(s,f'Moves: {b.moves}   Time: {elapsed//60:02}:{elapsed%60:02}',(930,8),26)
     text(s,'FOUNDATIONS',(760,25),23)
+    if getattr(b,'verified_deal',False):
+        text(s,'VERIFIED SOLVABLE',(20,52),20)
     if b.variant=='stalactites': text(s,'RESERVE',(95,219),23)
     entries=layout(b)
     drag=g.variant_drag
@@ -128,11 +137,11 @@ def draw():
 
 _images={}
 def asset_image(name,size):
-    key=(name,size)
+    key=(name,size,quality())
     if key not in _images:
         path=paths.asset(name)
         if not path.is_file(): return None
-        try: _images[key]=pygame.transform.smoothscale(pygame.image.load(str(path)).convert_alpha(),size)
+        try: _images[key]=scale_artwork(pygame.image.load(str(path)).convert_alpha(),size)
         except (pygame.error,OSError): return None
     return _images[key]
 

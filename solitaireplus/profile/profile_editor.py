@@ -2,6 +2,7 @@
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 import pygame
 from solitaireplus.profile.saves import save_profile
+from solitaireplus.profile.cosmetics import available_avatar_tops
 from solitaireplus.app import state
 from solitaireplus.app import state_names
 from solitaireplus.app.lazy import lazy
@@ -297,7 +298,7 @@ def draw_profile_screen():
         )
 
         panel = pygame.Surface(rect.size, pygame.SRCALPHA)
-        panel.fill((18, 52, 38, 220))
+        pygame.draw.rect(panel, (18, 52, 38, 220), panel.get_rect(), border_radius=6)
         window.game_surface.blit(panel, rect.topleft)
 
         pygame.draw.rect(
@@ -331,7 +332,7 @@ def draw_profile_screen():
         window.game_surface.blit(label_surface, (rect.x, rect.y - 27))
 
         panel = pygame.Surface(rect.size, pygame.SRCALPHA)
-        panel.fill((18, 52, 38, 220))
+        pygame.draw.rect(panel, (18, 52, 38, 220), panel.get_rect(), border_radius=6)
         window.game_surface.blit(panel, rect.topleft)
         pygame.draw.rect(
             window.game_surface,
@@ -419,7 +420,7 @@ def draw_profile_screen():
         (profile_bio_rect.x, profile_bio_rect.y - 27)
     )
     bio_panel = pygame.Surface(profile_bio_rect.size, pygame.SRCALPHA)
-    bio_panel.fill((18, 52, 38, 220))
+    pygame.draw.rect(bio_panel, (18, 52, 38, 220), bio_panel.get_rect(), border_radius=6)
     window.game_surface.blit(bio_panel, profile_bio_rect.topleft)
     pygame.draw.rect(
         window.game_surface,
@@ -455,7 +456,7 @@ def draw_profile_screen():
 
     avatar_panel = pygame.Rect(1110, 155, 220, 350)
     avatar_panel_surface = pygame.Surface(avatar_panel.size, pygame.SRCALPHA)
-    avatar_panel_surface.fill((16, 40, 31, 200))
+    pygame.draw.rect(avatar_panel_surface, (16, 40, 31, 200), avatar_panel_surface.get_rect(), border_radius=10)
     window.game_surface.blit(avatar_panel_surface, avatar_panel.topleft)
     pygame.draw.rect(
         window.game_surface,
@@ -480,7 +481,7 @@ def draw_profile_screen():
         ("Eyes", state.selected_avatar_eyes, assets.avatar_eye_options),
         ("Hair", state.selected_avatar_hair, assets.avatar_hair_options),
         ("Glasses", state.selected_avatar_glasses, assets.avatar_glasses_options),
-        ("Top", state.selected_avatar_top, assets.avatar_top_options),
+        ("Top", state.selected_avatar_top, available_avatar_tops(assets.avatar_top_options)),
     ]
 
     for index, (label_text, current_value, options) in enumerate(avatar_selector_rows):
@@ -510,6 +511,15 @@ def draw_profile_screen():
             value_surface.get_rect(center=(1250, y + 20))
         )
 
+    # Show progression requirements without allowing a locked top to be equipped.
+    from solitaireplus.games.poker.wild_west_progression import COSMETICS,ProgressionStore,owned_cosmetics
+    owned=owned_cosmetics(ProgressionStore().summary()['xp'])
+    for j,(key,(level,kind,label,_)) in enumerate((item for item in COSMETICS.items() if item[1][1]=="avatar_top")):
+        status=("Equipped" if state.selected_avatar_top==key else "Owned" if key in owned else f"WW Lv {level}") if key in assets.avatar_tops else ("Missing PNG" if key in owned else f"WW Lv {level}")
+        line=fonts.difficulty_detail_font.render(f"{label}: {status}",True,(218,201,154))
+        if line.get_width()>214:
+            line=pygame.transform.smoothscale(line,(214,line.get_height()))
+        window.game_surface.blit(line,(1113,508+j*20))
     # ==================================================
     # Dropdown overlays
     # ==================================================
@@ -771,7 +781,7 @@ def handle_event(event):
             elif part_index == 4:
                 state.selected_avatar_top = cycle_option(
                     state.selected_avatar_top,
-                    assets.avatar_top_options,
+                    available_avatar_tops(assets.avatar_top_options),
                     state.direction
                 )
 

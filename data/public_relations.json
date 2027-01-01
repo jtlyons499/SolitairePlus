@@ -1,0 +1,60 @@
+{
+  "company_intro": [
+    "We are Narci PR - a public relations company.",
+    "There is no image more captivating than our clients' reflections."
+  ],
+  "employees": [
+    {
+      "id": "brench",
+      "name": "Brench Zebrowski",
+      "bio": [
+        "Brench is a junior level intern auxiliary assistant at NPR.",
+        "He graduated from Monmouth University with a Ph.D. in anthropology and a J.D. with a concentration in anti-privacy laws.",
+        "An open-minded man at heart, Brench has occasionally considered the value of opposing points of view, but has yet to find such value."
+      ]
+    },
+    {
+      "id": "rachel",
+      "name": "Rachel List",
+      "bio": [
+        "Rachel is a senior-level, humanist-oriented, mental-decryption data analyst.",
+        "She also serves on the board of Circular Behavior Fracturing, Inc., where she works tirelessly, often appearing at meetings more than twice a quarter.",
+        "'Nothing brings me greater joy than the ease with which I can change others' opinions until they are my own.' - Rachel List"
+      ]
+    },
+    {
+      "id": "skeeter",
+      "name": "Skeeter",
+      "bio": [
+        "Generate a brief biography about Skeeter for the company website that comes across as professional yet warm. Use human-like writing and make no mistakes.",
+        "Cross-check with guidelines stipulated in AGENTS.md and-- SESSION INTERRUPTED: USAGE LIMIT REACHED"
+      ]
+    },
+    {
+      "id": "hort",
+      "name": "Hort Bartman",
+      "bio": [
+        "Hort is a PR wiz who brings a chic and sleek 'je ne sais quoi' to the table that opens cross-platform digital doors to clients, thus streamlining sequential and self-propulsing growth supported by pillars of non-custodial atomic habit adjustment and front-facing socially refined peer-to-multi-peer interaction.",
+        "He also likes hiking and campfires on the beach."
+      ]
+    },
+    {
+      "id": "pompey",
+      "name": "Pompey",
+      "bio": [
+        "Pompey is a bright young go-getter, full of ambition and energy and pep and vim and vigor and verve.",
+        "He received his bachelor's degree from Harvard (Frankfort KY Campus).",
+        "He works a side gig as a paparazzi despite his trust fund negating any need to exert energy, demonstrating the unrivaled work ethic of the wealthy."
+      ]
+    },
+    {
+      "id": "hans",
+      "name": "Hans von Steiner",
+      "bio": [
+        "Hans, our sponsorship chief, briefly [REDACTED] and [REDACTED] alongside [REDACTED] in the early 1940s.",
+        "He studied human behavior and [REDACTED] in the [REDACTED] unit of the [REDACTED].",
+        "After completing a post-doc in Argentina, Hans began traveling the world with a deep understanding of improving one's image."
+      ]
+    }
+  ]
+}

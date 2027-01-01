@@ -38,7 +38,7 @@ from solitaireplus.games.silver_spring_rpg.menu_panel import panel as rpg_panel
 
 FREE_PLAY_GAME_IDS = (
     "solitaire", "yukon", "stalactites",
-    "texas_holdem", "five_card_draw", "seven_card_stud",
+    "texas_holdem", "wild_west_holdem", "five_card_draw", "seven_card_stud",
     "score_four", "blackjack", "roulette",
     "silver_spring_rpg", "dead_mans_hand", "cryptid_creatures",
 )
@@ -166,6 +166,17 @@ def start_free_play_game(game_id):
         state.current_state = state_names.STATE_TEXAS_HOLDEM_BUY_IN
         return True
 
+    if game_id == "wild_west_holdem":
+        from solitaireplus.games.poker import wild_west_screen
+        try:
+            return wild_west_screen.start()
+        except Exception:
+            # Revert the Free Play snapshot if table initialization fails;
+            # do not leave a partially entered run or altered Career state.
+            finish_free_play_sandbox()
+            state.current_state = state_names.STATE_FREE_PLAY_SELECT
+            raise
+
     if game_id == "five_card_draw":
         state.current_state = state_names.STATE_FIVE_CARD_DRAW_BUY_IN
         return True
@@ -188,7 +199,7 @@ def start_free_play_game(game_id):
 
     if game_id == "blind_mans_bluff":
         state.blind_mans_bluff_session_net = 0
-        if blind_mans_bluff_screen.start_blind_mans_bluff_session():
+        if blind_mans_bluff_screen.open_bluff_setup():
             return True
         finish_free_play_sandbox()
         return False
@@ -242,7 +253,7 @@ def draw_free_play_select():
         )
 
         label = "Dead Man's Hand" if game_id == "dead_mans_hand" else night.FREE_PLAY_GAME_NAMES.get(game_id, game_id)
-        label = {"solitaire": "Klondike Solitaire", "yukon": "Yukon Solitaire", "stalactites": "Stalactites Solitaire", "silver_spring_rpg": "Silver Spring RPG"}.get(game_id, label)
+        label = {"solitaire": "Klondike Solitaire", "yukon": "Yukon Solitaire", "stalactites": "Stalactites Solitaire", "silver_spring_rpg": "Silver Spring RPG", "wild_west_holdem": "Wild West Hold'em"}.get(game_id, label)
         label_surface = fonts.option_label_font.render(
             label, True, (255, 255, 255)
         )

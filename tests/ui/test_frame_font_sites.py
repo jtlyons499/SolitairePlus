@@ -255,7 +255,20 @@ class LegacyFontSiteTests(unittest.TestCase):
         for name, draw in self.screens().items():
             with self.subTest(screen=name):
                 self.setUp()
-                self.assert_fonts_built_once(draw)
+                if name == 'draw_career_leaderboards':
+                    # The leaderboard uses preloaded shared fonts, not lazy per-screen fonts.
+                    from solitaireplus.career import leaderboards_screen
+                    font, sysfont = FontCounter(pygame.font.Font), FontCounter(pygame.font.SysFont)
+                    with patch('pygame.font.Font', font), patch('pygame.font.SysFont', sysfont), \
+                            patch.object(leaderboards_screen, 'render_fitted', wraps=leaderboards_screen.render_fitted) as fitted:
+                        draw()
+                        self.assertGreater(fitted.call_count, 0)
+                        fitted.reset_mock()
+                        draw()
+                        self.assertGreater(fitted.call_count, 0)
+                    self.assertEqual(font.calls + sysfont.calls, [])
+                else:
+                    self.assert_fonts_built_once(draw)
 
     def test_shared_fonts_draw_the_same_pixels_as_fresh_ones(self):
         """A frame drawn with cached fonts (after another frame used them) matches the old way,

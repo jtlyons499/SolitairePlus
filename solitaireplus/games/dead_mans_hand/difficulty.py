@@ -1,9 +1,10 @@
 """Single-player tuning; shared multiplayer weapon definitions stay untouched."""
 PRESETS = {
-    "Easy": (1., 1., 1., 1., 1000, 1000),
-    "Medium": (.85, 1.25, 1., 1., 1500, 2000),
-    "Hard": (.8, 1.5, 1.5, .75, 5000, 5000),
-    "Nightmare": (.8, 2., 2., .5, 10000, 10000),
+    # Player speed, enemy speed, damage, magazine, defeat penalty, victory reward.
+    "Easy": (1., 1., 1., 1., 1000, 3000),
+    "Medium": (.85, 1.25, 1., 1., 1500, 4000),
+    "Hard": (.8, 1.5, 1.5, .75, 5000, 15000),
+    "Nightmare": (.8, 2., 2., .5, 15000, 50000),
 }
 
 def tuning(game):
@@ -13,7 +14,13 @@ def magazine(game, base):
     return max(1, int(base * tuning(game)[3]))
 
 def payout(name, won):
-    return PRESETS[name][5] if won else -PRESETS[name][4]
+    # No entry fee: settle exactly one full reward or defeat penalty.
+    defeat_penalty, victory_reward = PRESETS[name][4:]
+    return victory_reward if won else -defeat_penalty
+
+
+def cash_text(change):
+    return f"{'+' if change >= 0 else '-'}${abs(change):,}"
 
 
 def choose_weather(roll):

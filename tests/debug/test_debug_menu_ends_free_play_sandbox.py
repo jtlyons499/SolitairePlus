@@ -7,7 +7,8 @@ real profile. Every debug jump to a career screen must restore the real Career s
 
 The same holds for every debug launch of a game or night (arcade machines, casino and poker
 games, the Solitaire challenges...): their exits reach the career event select, whose Return
-saves the Career. Only the menu's own controls (Close, Add Cash...) keep the sandbox running.
+saves the Career. Only the menu's own controls keep the sandbox running; profile amount controls
+are deliberately blocked while a Free Play sandbox is active.
 """
 import os
 import tempfile
@@ -192,17 +193,48 @@ class DebugMenuEndsFreePlaySandboxTests(unittest.TestCase):
         self.assertIs(self.state.career_event_entry, entry)
         self.assertEqual(self.state.career_cash, REAL_CASH)
 
-    def test_close_and_add_cash_keep_the_sandbox_running(self):
+    def test_close_and_blocked_profile_cash_control_keep_the_sandbox_running(self):
         self.start_free_play_cash_game()
         stake = self.free_play_select.FREE_PLAY_STARTING_CASH
         self.choose_debug_action(self.menu.ACTION_ADD_CASH)
-        self.assertEqual(self.state.career_cash, stake + 5000)
+        self.assertEqual(self.state.career_cash, stake)
+        self.assertIsNone(self.menu_screen._modal.amount)
+        self.assertFalse(self.saved_cash)
         self.assertIsNotNone(self.state.free_play_snapshot)
         self.state.current_state = self.state.debug_previous_state
         self.choose_debug_action(self.menu.ACTION_CLOSE)
         self.assertEqual(self.state.current_state, self.state_names.STATE_ROULETTE)
         self.assertEqual(self.state.current_game_mode, "free")
         self.assertIsNotNone(self.state.free_play_snapshot)
+
+    def test_profile_cash_amount_modal_confirms_and_cancels(self):
+        # The explicit profile control remains usable outside a sandbox.
+        self.choose_debug_action(self.menu.ACTION_ADD_CASH)
+        self.assertIsNotNone(self.menu_screen._modal.amount)
+        self.menu_screen.handle_event(pygame.event.Event(
+            pygame.KEYDOWN, key=pygame.K_9, unicode="9", mod=0))
+        self.menu_screen.handle_event(pygame.event.Event(
+            pygame.KEYDOWN, key=pygame.K_RETURN, unicode="\r", mod=0))
+        self.assertIsNone(self.menu_screen._modal.amount)
+        self.assertEqual(self.state.career_cash, 9)
+        self.choose_debug_action(self.menu.ACTION_ADD_CASH, from_hotkey=False)
+        self.menu_screen.handle_event(pygame.event.Event(
+            pygame.KEYDOWN, key=pygame.K_ESCAPE, unicode="", mod=0))
+        self.assertIsNone(self.menu_screen._modal.amount)
+        self.assertEqual(self.state.career_cash, 9)
+
+    def test_dmh_debug_practice_does_not_fund_real_profile(self):
+        for action in (self.menu.ACTION_DEAD_MANS_HAND, self.menu.ACTION_DEAD_MANS_HAND_DEBUG):
+            with self.subTest(action=action):
+                self.reset_to_career()
+                self.state.career_cash = 0
+                self.choose_debug_action(action)
+                self.assertEqual(self.state.current_state, self.state_names.STATE_DEAD_MANS_HAND)
+                self.assertFalse(self.dead_mans_hand_screen.dead_mans_hand_game.singleplayer_career)
+                self.assertEqual(self.state.career_cash, 0)
+                self.career_saving.auto_save_career()
+                self.assertTrue(self.saved_cash)
+                self.assertEqual(set(self.saved_cash), {0})
 
     def test_every_debug_launch_ends_the_sandbox(self):
         # Games and nights too, not only the career jumps: arcade machines, horse races, Five-O,
@@ -306,7 +338,7 @@ class DebugMenuEndsFreePlaySandboxTests(unittest.TestCase):
         free_play_select, menu = self.free_play_select, self.menu
         self.start_free_play_cash_game()
         # (the category is toggled twice: open, then closed again)
-        for action in (menu.ACTION_ZERO_CASH, menu.ACTION_ADD_RATING, menu.ACTION_ADD_XP,
+        for action in (menu.ACTION_ADD_CASH, menu.ACTION_ADD_RATING, menu.ACTION_ADD_XP,
                        self.menu.ACTION_MINIGAME_CATEGORY_CASINO, self.menu.ACTION_MINIGAME_CATEGORY_CASINO):
             with self.subTest(action=action):
                 self.choose_debug_action(action)
@@ -314,7 +346,9 @@ class DebugMenuEndsFreePlaySandboxTests(unittest.TestCase):
                 self.assertIsNotNone(self.state.free_play_snapshot)
                 self.assertEqual(self.state.current_game_mode, "free")
                 self.state.current_state = self.state.debug_previous_state
-        self.assertEqual(self.state.career_cash, 0)   # Zero Cash emptied the sandbox, not the Career
+        self.assertEqual(self.state.career_cash, free_play_select.FREE_PLAY_STARTING_CASH)
+        self.assertIsNone(self.menu_screen._modal.amount)
+        self.assertFalse(self.saved_cash)
         free_play_select.finish_free_play_sandbox()
         self.assertEqual(self.state.career_cash, REAL_CASH)
 

@@ -1,4 +1,6 @@
 """Blackjack table and bet screens (moved out of legacy.py)."""
+from solitaireplus.games.poker.card_art import fixed_card_face, fixed_card_back
+from solitaireplus.ui.artwork import cached_artwork
 from solitaireplus.career import correspondence
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from solitaireplus.games.casino.blackjack import BlackjackGame
@@ -173,7 +175,7 @@ def _draw_blackjack_dealer_identity(rect):
 
 def _draw_blackjack_background():
     from solitaireplus.games.casino.blackjack_presentation import draw_background
-    draw_background(window.game_surface, assets.menu_background_surfaces.get(state.selected_menu_background), assets.felt_surfaces.get(state.selected_felt))
+    draw_background(window.game_surface, cached_artwork(assets.menu_background_surfaces.get(state.selected_menu_background)), cached_artwork(assets.felt_surfaces.get(state.selected_felt)))
 
 
 def _draw_blackjack_button(rect, label, mouse, font=None, selected=False):
@@ -325,18 +327,18 @@ def draw_blackjack():
 
             if flip_progress is None or flip_progress <= 0.0:
                 window.game_surface.blit(
-                    table.game.get_card_back_surface(),
+                    fixed_card_back(table.game),
                     (x, y)
                 )
                 continue
 
             if flip_progress < 1.0:
                 if flip_progress < 0.5:
-                    image = table.game.get_card_back_surface()
+                    image = fixed_card_back(table.game)
                     scale_progress = 1.0 - flip_progress * 2.0
                 else:
                     card_key = get_card_key(card)
-                    image = table.game.card_fronts[card_key]
+                    image = fixed_card_face(table.game, card_key)
                     scale_progress = (flip_progress - 0.5) * 2.0
 
                 original_width = image.get_width()
@@ -357,7 +359,7 @@ def draw_blackjack():
 
         card_key = get_card_key(card)
         window.game_surface.blit(
-            table.game.card_fronts[card_key],
+            fixed_card_face(table.game, card_key),
             (x, y)
         )
 
@@ -432,7 +434,7 @@ def draw_blackjack():
                     continue
                 x, y = position
                 card_key = get_card_key(card)
-                window.game_surface.blit(table.game.card_fronts[card_key], (x, y))
+                window.game_surface.blit(fixed_card_face(table.game, card_key), (x, y))
 
             value = blackjack_game.get_hand_value_at(hand_index)
             wager = blackjack_game.player_hand_bets[hand_index]
@@ -498,7 +500,7 @@ def draw_blackjack():
             x, y = position
             card_key = get_card_key(card)
             window.game_surface.blit(
-                table.game.card_fronts[card_key],
+                fixed_card_face(table.game, card_key),
                 (x, y)
             )
 

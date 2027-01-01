@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 DEFAULTS = {
+    "ui_font_style": "classic",
     "auto_update_check": True,
     "music_mode": None,          # None = keep the game's built-in default
     "music_volume": None,
@@ -22,6 +23,7 @@ DEFAULTS = {
     "double_click_mode": None,
     "window_size": None,         # [width, height]
     "fullscreen": None,
+    "poker_artwork_quality": "original",
 }
 MUSIC_MODES = {"instrumental", "ambient", "off"}
 DOUBLE_CLICK_MODES = {"foundation", "foundation_and_tableau"}
@@ -35,6 +37,8 @@ def settings_path() -> Path:
 
 def _clean(raw: dict) -> dict:
     values = dict(DEFAULTS)
+    if raw.get("ui_font_style") in ("classic", "clean", "retro"):
+        values["ui_font_style"] = raw["ui_font_style"]
     if isinstance(raw.get("auto_update_check"), bool):
         values["auto_update_check"] = raw["auto_update_check"]
     if raw.get("music_mode") in MUSIC_MODES:
@@ -49,6 +53,8 @@ def _clean(raw: dict) -> dict:
         values["window_size"] = size
     if isinstance(raw.get("fullscreen"), bool):
         values["fullscreen"] = raw["fullscreen"]
+    if raw.get("poker_artwork_quality") in ("crusty", "original"):
+        values["poker_artwork_quality"] = raw["poker_artwork_quality"]
     return values
 
 

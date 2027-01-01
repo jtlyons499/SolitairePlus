@@ -1,5 +1,6 @@
 """Persistent career inbox. Message IDs provide idempotent system delivery."""
 from solitaireplus.career import email_templates as copy
+from solitaireplus.career import mail_subscriptions
 
 PRESTIGE_ID = "prestige_1_unlocks"
 
@@ -39,6 +40,10 @@ def normalize(raw):
         if labels and row.get("replyable"): row["reply_labels"] = labels
         artwork = copy.artwork_name(item.get("artwork"))
         if artwork: row["artwork"] = artwork
+        if item.get("deleted") and row.get("duel_status") != "started":
+            row["deleted"] = True
+            row["read"] = True
+            if row.get("duel_status") == "pending": row["duel_status"] = "declined"
         result.append(row)
     return result
 
@@ -67,5 +72,22 @@ def prestige_unlocks(s):
         return False
     return deliver_template(s, PRESTIGE_ID, copy.render_message("prestige", PRESTIGE_ID))
 
+def visible(s, unread_only=False):
+    return [m for m in getattr(s, "career_inbox", []) if not m.get("deleted") and mail_subscriptions.visible(m, getattr(s, "career_mail_subscriptions", None)) and (not unread_only or not m["read"])]
+
+
+def delete(s, key):
+    """Retain delivery IDs and duel history while hiding the message."""
+    for m in getattr(s, "career_inbox", []):
+        if m["id"] != key or m.get("deleted") or m.get("duel_status") == "started":
+            continue
+        if m.get("duel_status") == "pending":
+            m["duel_status"] = "declined"
+        m["deleted"] = True
+        m["read"] = True
+        return True
+    return False
+
+
 def unread(s):
-    return sum(not m["read"] for m in getattr(s, "career_inbox", []))
+    return sum(not m["read"] for m in visible(s))

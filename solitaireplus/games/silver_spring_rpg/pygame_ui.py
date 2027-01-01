@@ -1,3 +1,4 @@
+from solitaireplus.ui.artwork import scale_artwork
 import sys
 import time
 
@@ -456,7 +457,7 @@ class PygameUI:
                 if sh > max_h:
                     scale = max_h / float(ih)
                     sw, sh = int(iw * scale), int(ih * scale)
-                self.location_art = pygame.transform.smoothscale(img, (max(1, sw), max(1, sh)))
+                self.location_art = scale_artwork(img, (max(1, sw), max(1, sh)))
                 ax = self.left_rect.x + (self.left_rect.width - sw) // 2
                 ay = self.btn_rect.y - sh - margin
                 self.location_art_rect = pygame.Rect(ax, ay, sw, sh)
@@ -510,7 +511,7 @@ class PygameUI:
             sy = box_h / float(ih)
             scale = max(sx, sy)  # cover = choose the *larger* scale
             sw, sh = max(1, int(iw * scale)), max(1, int(ih * scale))
-            img = pygame.transform.smoothscale(img, (sw, sh))
+            img = scale_artwork(img, (sw, sh))
 
             # crop centered to box size
             ox = (sw - box_w) // 2 if sw > box_w else 0

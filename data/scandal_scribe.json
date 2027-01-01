@@ -1,0 +1,46 @@
+{
+  "employees": [
+    {
+      "id": "vanessa",
+      "name": "Vanessa Plum",
+      "bio": [
+        "Vanessa is a senior editor at The Scandal Scribe who endeavors to ensure that each and every publication adheres to our rigorous standards for respect, integrity, and truth.",
+        "She graduated from the University of Phoenix with a degree in Personal Detail Distribution, which is where she began her journalistic studies as a major contributor to the school's Yik Yak page."
+      ]
+    },
+    {
+      "id": "crop",
+      "name": "Crop Kilkenny",
+      "bio": [
+        "Crop is a talented writer who has dreamed, since he was a small boy, of sharing all the great conversations he overheard others having.",
+        "His love for asking people 'guess what I just heard?' has flourished into a thriving career as an investigative journalist."
+      ]
+    },
+    {
+      "id": "brump",
+      "name": "Brump Yawp",
+      "bio": [
+        "Brump Yawp is an intern at the Scribe, specializing in screenshot uploading and prompt management.",
+        "She is known around the office for her ability to get the scoop that others cannot, like the selfless hero portrayed by Jake Gyllenhaal in Nightcrawler."
+      ]
+    },
+    {
+      "id": "yank",
+      "name": "Yank Irving",
+      "bio": [
+        "Little is known about our lead writer, the brilliant and prolix Yank.",
+        "While we have not physically met or even seen Yank, the brilliant articles he sends via email generate thrice the attention of Amber Alerts.",
+        "Yank's IP addresses have been linked to India, Taiwan, Russia, and the Canary Islands, demonstrating dedication on an international scale."
+      ]
+    },
+    {
+      "id": "max",
+      "name": "Max Lipton",
+      "bio": [
+        "Max jumped out onto the journalism scene when she began writing news articles in the form of avant-garde poetry for the spiritually wholesome literary activist network: Poets for Peace.",
+        "She lives in a penthouse in New York City, where she claims the residence's four balconies deliver unto her the creative powers of earth, wind, air, and fire.",
+        "Max has an affinity for old movies, playing the lute, and working for companies that do not require drug tests."
+      ]
+    }
+  ]
+}

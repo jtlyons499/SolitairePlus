@@ -22,6 +22,10 @@ def load_npcs(path=NPC_FILE):
     ) as file:
 
         roster = json.load(file)
+        import sys
+        if not getattr(sys, "frozen", False) and Path(path).name in ("npcs.json", "npc_prospects.json"):
+            from solitaireplus.npc.custom_roster import merge
+            roster = merge(roster, Path(path).name)
         for npc in roster:
             npc["personality_traits"] = get_npc_traits(npc)
         return roster

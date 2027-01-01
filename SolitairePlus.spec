@@ -39,6 +39,41 @@ def optional(path):
 
 icon_file = optional(project / 'assets' / 'app_icon.ico')
 
+# Keep loose resources fresh and exclude working files from player builds.
+# The dialogue review is an authoring archive, not a runtime book.
+CONTENT_ROOTS = [
+    (str(project / 'assets'), 'assets'),
+    (str(project / 'data'), 'data'),
+    (str(project / 'solitaireplus' / 'games' / 'poker' / 'wild_west_dialogue'),
+     'solitaireplus/games/poker/wild_west_dialogue'),
+]
+CONTENT_SUFFIXES = {'.png', '.jpg', '.jpeg', '.bmp', '.webp', '.gif', '.ico',
+                    '.ttf', '.otf', '.wav', '.mp3', '.ogg', '.flac', '.mid',
+                    '.json', '.txt'}
+PRIVATE_PARTS = {'saves', 'profiles', 'backups', 'logs', 'credentials', 'secrets',
+                 '__pycache__', '_audit', 'docs', 'tests', 'temp', 'tmp'}
+
+def content_files(roots):
+    result = []
+    for folder, destination in roots:
+        root = Path(folder)
+        for path in sorted(root.rglob('*')):
+            parts = path.relative_to(root).parts
+            if any(part.startswith('.') or part.lower() in PRIVATE_PARTS
+                   or 'backup' in part.lower() for part in parts):
+                continue
+            if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+                continue
+            if path.suffix.lower() not in CONTENT_SUFFIXES:
+                continue
+            if path.name.lower() == 'wild_west_dialogue_review.json':
+                continue
+            if path.stem.lower() in {'wild_west_progression', 'profile', 'save', 'settings',
+                                     'credentials', 'secrets', 'tokens', 'private_key'}:
+                continue
+            result.append((str(path), str(Path(destination).joinpath(*parts[:-1]))))
+    return result
+
 
 # ----------------------------------------------------------------------------- game
 game = Analysis(
@@ -46,11 +81,9 @@ game = Analysis(
     pathex=[str(project)],
     binaries=[],
     datas=[
-        (str(project / 'assets'), 'assets'),
-        (str(project / 'data'), 'data'),
         # Loose, so a release that only changes the version number does not change the exe.
         (str(project / 'version.py'), '.'),
-    ] + mp_files,
+    ] + content_files(CONTENT_ROOTS) + mp_files,
     # Modules (mostly standard library) that only the loose multiplayer/*.py files use.
     # PyInstaller cannot see those imports. If the frozen self-test fails with
     # "No module named X", add X here (see docs/TESTING.md).

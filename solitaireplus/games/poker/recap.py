@@ -4,6 +4,7 @@ from solitaireplus.games.poker.core import collected_uncontested
 from solitaireplus.ui import text as ui_text
 
 OPEN = pygame.Rect(278, 580, 150, 26)
+WILD_WEST_OPEN = pygame.Rect(1010, 721, 250, 24)
 CLOSE = pygame.Rect(898, 652, 198, 48)
 PREV = pygame.Rect(272, 652, 160, 48)
 NEXT = pygame.Rect(444, 652, 160, 48)
@@ -162,6 +163,10 @@ def recap_display_lines(game):
     return [row for page in recap_pages(game) for row in page]
 
 
+def recap_open_rect(game):
+    return WILD_WEST_OPEN if getattr(game, "wild_west_mode", False) else OPEN
+
+
 def get_recap_action(mouse, game):
     if not game.hand_complete or mouse is None:
         return None
@@ -170,7 +175,7 @@ def get_recap_action(mouse, game):
             if rect.collidepoint(mouse):
                 return name
         return 'recap_block'
-    if OPEN.collidepoint(mouse):
+    if recap_open_rect(game).collidepoint(mouse):
         return 'recap_open'
     return None
 
@@ -196,10 +201,10 @@ def draw_recap(surface, mouse, game):
         hover = enabled and mouse is not None and rect.collidepoint(mouse)
         pygame.draw.rect(surface, (52,100,78) if hover else (29,57,49), rect, border_radius=8)
         pygame.draw.rect(surface, (232,195,105) if enabled else (95,110,105), rect, 2, border_radius=8)
-        text = ui_text.get_font(None, 24 if rect == OPEN else 29).render(value, True, (245,240,221) if enabled else (130,145,139))
+        text = ui_text.get_font(None, 24 if rect in (OPEN,WILD_WEST_OPEN) else 29).render(value, True, (245,240,221) if enabled else (130,145,139))
         surface.blit(text, text.get_rect(center=rect.center))
     if not getattr(game, 'recap_open', False):
-        button(OPEN, 'Payout details')
+        button(recap_open_rect(game), 'Payout details')
         return
     overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
     overlay.fill((0,0,0,195));surface.blit(overlay,(0,0))

@@ -19,6 +19,7 @@ Mouse positions: while an event is handled, state.game_mouse_pos is that event's
 (state.mouse_pos), so a key press does not drop the hover highlight.
 """
 import importlib
+from solitaireplus.app import performance
 import pygame
 from solitaireplus.menus.achievements_screen import draw_achievement_popup
 from solitaireplus.app import state, state_names
@@ -59,6 +60,7 @@ SCREENS = {
     state_names.STATE_FIVE_CARD_DRAW: "solitaireplus.games.poker.five_card_draw_screen:five_card_draw",
     state_names.STATE_TEXAS_HOLDEM_BUY_IN: "solitaireplus.games.poker.holdem_screen:texas_holdem_buy_in",
     state_names.STATE_TEXAS_HOLDEM: "solitaireplus.games.poker.holdem_screen:texas_holdem",
+    state_names.STATE_WILD_WEST_HOLDEM: "solitaireplus.games.poker.wild_west_screen",
     state_names.STATE_BLACKJACK_BET: "solitaireplus.games.casino.blackjack_screen:blackjack_bet",
     state_names.STATE_BLACKJACK: "solitaireplus.games.casino.blackjack_screen:blackjack",
     state_names.STATE_ROULETTE: "solitaireplus.games.casino.roulette_screen",
@@ -72,6 +74,7 @@ SCREENS = {
     state_names.STATE_ACHIEVEMENTS: "solitaireplus.menus.achievements_screen",
     state_names.STATE_HOW_TO_PLAY: "solitaireplus.menus.help_screen",
     state_names.STATE_CAREER_JOBS: "solitaireplus.career.jobs_screen",
+    state_names.STATE_CAREER_PR: "solitaireplus.career.public_relations_screen",
     state_names.STATE_CAREER_LEADERBOARD_BIO: "solitaireplus.career.leaderboard_bio_screen",
     state_names.STATE_CAREER_LEADERBOARDS: "solitaireplus.career.leaderboards_screen",
     state_names.STATE_CAREER_NEWS: "solitaireplus.career.news_screen",
@@ -164,7 +167,8 @@ def typing_in_a_text_field():
                     or state.profile_hometown_active or state.profile_bio_active)
     if state.current_state == state_names.STATE_TEXAS_HOLDEM_BUY_IN:
         return bool(getattr(state, "holdem_setup_editing", False))
-    if state.current_state == state_names.STATE_TEXAS_HOLDEM:
+    if state.current_state in (state_names.STATE_TEXAS_HOLDEM,
+                               state_names.STATE_WILD_WEST_HOLDEM):
         return bool(state.holdem_manual_bet_active)
     if state.current_state == state_names.STATE_FIVE_CARD_DRAW:
         return bool(five_card_draw_ui.five_card_draw_manual_bet_active())
@@ -213,7 +217,18 @@ def run():
     last_pointer_event = None   # position of the last mouse event, not clamped to the picture
     pointer_in_window = True
 
+    from solitaireplus.career import playtime
+    playtime_activity = False
+    profiler = performance.Profiler()
     while state.running:
+        profiler.begin(state.current_state)
+        playtime_game = None
+        if state.current_state == state_names.STATE_PLAYING:
+            from solitaireplus.games.solitaire import table
+            board = getattr(table.game, 'variant_board', None)
+            playtime_game = getattr(board, 'variant', None) or 'klondike'
+        playtime.tick(state, pygame.key.get_focused() and pygame.display.get_active(), playtime_activity, game=playtime_game)
+        playtime_activity = False
 
         # A screen change made outside the event loop (per-frame updates, draw chains).
         entered_state = run_screen_hooks(entered_state)
@@ -241,7 +256,13 @@ def run():
         )
         sounds.audio.update()
 
+        profiler.mark("services")
         for event in pygame.event.get():
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_F9:
+                profiler.toggle()
+                continue
+            if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION, pygame.MOUSEWHEEL):
+                playtime_activity = True
 
             if event.type == pygame.QUIT:
                 state.running = False
@@ -320,6 +341,7 @@ def run():
 
             entered_state = run_screen_hooks(entered_state)
 
+        profiler.mark("events")
         loop_post_event_updates()
 
         # Drawing uses where the mouse is this frame, not the last event's position (which is
@@ -337,14 +359,17 @@ def run():
         if state.mouse_pos is not None:
             state.menu_mouse_pos = state.mouse_pos
 
+        profiler.mark("pre_draw")
         # First draw chain: per-frame update, then draw.
         screen = screen_for(state.current_state)
         if screen is not None:
             if getattr(screen, "update", None) is not None:
                 screen.update(pygame.time.get_ticks())
+            profiler.mark("update")
             if getattr(screen, "draw", None) is not None and not getattr(screen, "DRAWS_LATE", False):
                 screen.draw()
 
+        profiler.mark("draw")
         # Second draw chain (looks at current_state again): timed poker turns, and the screens
         # that are drawn late (debug menus, level-up, Solitaire).
         screen = screen_for(state.current_state)
@@ -367,7 +392,11 @@ def run():
                 fonts.difficulty_detail_font,
             )
 
+        profiler.mark("late_and_overlays")
+        profiler.overlay(window.game_surface)
+        profiler.mark("diagnostics")
         window.present()
+        profiler.mark("present")
 
 
 
@@ -375,8 +404,11 @@ def run():
         state.frame_dt = window.clock.tick(
             window.FPS
         ) / 1000.0
+        profiler.mark("limiter")
+        profiler.end(state.current_state)
 
 
 
+    profiler.stop()
     options_screen.app_settings.flush()
     pygame.quit()

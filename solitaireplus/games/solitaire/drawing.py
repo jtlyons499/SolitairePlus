@@ -2,6 +2,8 @@
 table: challenge notice, stock, waste, foundations, tableau and dragged cards (a mixin of
 rules.Game).
 """
+from solitaireplus.games.poker.card_art import fixed_card_face, fixed_card_back, card_face_source, poker_card_back
+from solitaireplus.ui.artwork import quality, cached_artwork
 import pygame
 
 from solitaireplus.app import paths
@@ -62,9 +64,7 @@ class DrawingMixin:
 
                 # First half shows the back shrinking.
                 if progress < 0.5:
-                    image = (
-                        self.get_card_back_surface()
-                    )
+                    image = poker_card_back(self)
 
                     width_percent = (
                             1.0
@@ -79,7 +79,7 @@ class DrawingMixin:
                         )
                     )
 
-                    image = self.card_fronts[key]
+                    image = card_face_source(self, key)
 
                     width_percent = (
                             (progress - 0.5)
@@ -95,7 +95,7 @@ class DrawingMixin:
                 )
 
                 animated_image = (
-                    pygame.transform.scale(
+                    (pygame.transform.scale if quality() == "crusty" else pygame.transform.smoothscale)(
                         image,
                         (
                             animated_width,
@@ -131,11 +131,11 @@ class DrawingMixin:
                 card
             )
 
-            image = self.card_fronts[key]
+            image = fixed_card_face(self, key)
 
         else:
             image = (
-                self.get_card_back_surface()
+                fixed_card_back(self)
             )
 
         self.screen.blit(
@@ -170,13 +170,11 @@ class DrawingMixin:
                 card
             )
 
-            image = self.card_fronts[
-                key
-            ]
+            image = fixed_card_face(self, key)
 
         else:
             image = (
-                self.get_card_back_surface()
+                fixed_card_back(self)
             )
 
         self.screen.blit(
@@ -215,10 +213,20 @@ class DrawingMixin:
 
         return f"{card.rank}{suit_letter}"
 
+    @property
+    def felt_surface(self):
+        return cached_artwork(getattr(self, "_felt_surface", None))
+
+    @felt_surface.setter
+    def felt_surface(self, surface):
+        self._felt_surface = surface
+
     def set_felt_surface(self, felt_surface):
         self.felt_surface = felt_surface
 
     def load_card_images(self):
+        self._native_card_fronts = {}
+        self._native_card_backs = {}
         ranks = [
             "A", "2", "3", "4", "5", "6", "7",
             "8", "9", "10", "J", "Q", "K"
@@ -236,6 +244,8 @@ class DrawingMixin:
                 image = pygame.image.load(
                     path
                 ).convert_alpha()
+
+                self._native_card_fronts[key] = image
 
                 # Optional safety resize in case
                 # your files are not exactly 100x140
@@ -274,6 +284,7 @@ class DrawingMixin:
                 path
             ).convert_alpha()
 
+            self._native_card_backs[back_id] = image
             image = pygame.transform.scale(
                 image,
                 (
@@ -408,7 +419,7 @@ class DrawingMixin:
     def draw_stock(self):
         if self.stock:
             self.screen.blit(
-                self.get_card_back_surface(),
+                fixed_card_back(self),
                 (
                     self.stock_rect.x,
                     self.stock_rect.y

@@ -1,4 +1,5 @@
 """Free Play launch panel for the isolated Silver Spring RPG."""
+from solitaireplus.ui.artwork import scale_artwork
 from solitaireplus.games.silver_spring_rpg import launcher
 
 
@@ -30,7 +31,7 @@ class RPGPanel:
         if self.art is None:
             try:
                 image = pygame.image.load(str(paths.asset("silver_spring_rpg", "img", "intro.png"))).convert()
-                self.art = pygame.transform.smoothscale(image, (min(1050, int(image.get_width()*420/image.get_height())), 420))
+                self.art = scale_artwork(image, (min(1050, int(image.get_width()*420/image.get_height())), 420))
             except (OSError, pygame.error):
                 self.art = False
         if self.art is not False:

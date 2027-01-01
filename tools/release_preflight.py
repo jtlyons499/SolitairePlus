@@ -30,7 +30,39 @@ for catalog in (MENU_BACKGROUNDS,FELTS,TITLES):
     for key,item in catalog.items():
         name=item.get('path')
         if name and not (ROOT/name).is_file(): missing.append(name)
-report={'images_checked':checked,'errors':errors,'optional_cosmetics_missing':sorted(set(missing))}
+# Validate the canonical dialogue books using the same runtime contract.
+from check_wild_west_dialogue import audit
+dialogue_errors, dialogue_warnings, dialogue_placeholders = audit(ROOT)
+errors.extend('Wild West dialogue: '+item for item in dialogue_errors)
+# Verify every intended progression reward and the shipped rocket audio.
+# Missing optional artwork/audio is visible, but the runtime remains usable.
+from solitaireplus.games.poker.wild_west_progression import COSMETICS
+reward_dirs = {
+    'background':'assets/ui/menu_ui/backgrounds',
+    'title':'assets/ui/menu_ui/titles',
+    'cursor':'assets/ui/cursors',
+    'avatar_top':'assets/ui/profile/avatar/tops',
+}
+for _, kind, _, filename in COSMETICS.values():
+    name = f'{reward_dirs[kind]}/{filename}'
+    if not (ROOT/name).is_file(): missing.append(name)
+rocket_missing=[]
+for name in ('rocket_shot.wav','rocket_kill.wav'):
+    path=ROOT/'assets/wild_west/sfx'/name
+    if not path.is_file():
+        rocket_missing.append(str(path.relative_to(ROOT)))
+    elif pygame.mixer.get_init():
+        try: pygame.mixer.Sound(str(path))
+        except (pygame.error,OSError) as exc: errors.append(str(path.relative_to(ROOT))+': '+str(exc))
+    else:
+        errors.append('Audio mixer unavailable; cannot validate '+str(path.relative_to(ROOT)))
+report={'images_checked':checked,'errors':errors,'optional_cosmetics_missing':sorted(set(missing)),
+        'rocket_audio_missing':rocket_missing,'dialogue_warnings':dialogue_warnings,
+        'dialogue_placeholders':dialogue_placeholders}
+for name in rocket_missing: print('Optional rocket audio missing: '+name)
+for name in sorted(set(missing)): print('Optional cosmetic missing: '+name)
+for item in dialogue_warnings: print('Dialogue warning: '+item)
+for item in dialogue_placeholders: print('Dialogue placeholder: '+item)
 (ROOT/'release_preflight.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 print(f"Images checked: {checked}; errors: {len(errors)}; optional cosmetics missing: {len(set(missing))}")
 for error in errors: print(error)

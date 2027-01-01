@@ -6,7 +6,7 @@ from solitaireplus.ui import text as ui_text
 
 _EFFECTS = WeakKeyDictionary()
 POT = (683, 326)
-SEATS = ((800, 560), (430, 320), (803, 290), (1176, 320))
+from solitaireplus.games.poker.bluff_layout import chip_centers
 
 
 def chip(surface, center, color=(220,181,77), radius=10):
@@ -68,7 +68,8 @@ def draw_bluff_effects(surface,game,now=None):
         age=now-start
         if age < 0:
             continue
-        seat=SEATS[min(event['seat'],len(SEATS)-1)]
+        seats = chip_centers(len(game.npcs))
+        seat = seats[event['seat']]
         source,target=(seat,POT) if event['kind']=='wager' else (POT,seat)
         t=min(1,age/520);t=1-(1-t)**3
         if age<600:

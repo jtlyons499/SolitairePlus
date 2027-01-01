@@ -1,4 +1,5 @@
 """The slowly drifting main-menu background (moved out of main.py)."""
+from solitaireplus.ui.artwork import cached_artwork
 import math
 import pygame
 from solitaireplus.games.solitaire.rules import BASE_WIDTH, BASE_HEIGHT
@@ -115,7 +116,7 @@ def _prescaled_drift_frame(background, draw_x, draw_y):
 def draw_drifting_menu_background():
 
     background = assets.menu_background_drift_cache.get(
-        state.selected_menu_background, assets.menu_background_surfaces[state.selected_menu_background],
+        state.selected_menu_background, cached_artwork(assets.menu_background_surfaces[state.selected_menu_background]),
         (assets.drift_width * MENU_DRIFT_SCALE, assets.drift_height * MENU_DRIFT_SCALE)
     )
 

@@ -1,251 +1,120 @@
-from solitaireplus.app import paths
+from solitaireplus.app import paths, state
+import copy
+import re
 import json
 import math
 import random
-from pathlib import Path
-
 import pygame
 
-
-AUTOGRAPH_CANVAS_RECT = pygame.Rect(333, 185, 700, 370)
+AUTOGRAPH_CANVAS_RECT = pygame.Rect(333, 444, 700, 132)
 AUTOGRAPH_CLEAR_RECT = pygame.Rect(390, 590, 210, 46)
 AUTOGRAPH_SUBMIT_RECT = pygame.Rect(766, 590, 210, 46)
+MESSAGE_RECTS = [pygame.Rect(333, 225 + i * 47, 700, 42) for i in range(4)]
+DATA_PATH = paths.data("autograph_events.json")
+
+DEFAULT_REQUESTER_NAMES = ("Alex", "Sophie", "James", "Olivia", "Morgan", "Charlie", "Max", "Emily", "Jordan", "Taylor", "Sam", "Riley")
 
 
-# Normalized continuous doodles. These are deliberately simple enough to trace
-# with a mouse, but visually different enough that the event does not feel like
-# the same autograph every time the event appears.
-AUTOGRAPH_SHAPES_PATH = paths.data("autograph_shapes.json")
-
-
-def _load_autograph_templates():
-    try:
-        with AUTOGRAPH_SHAPES_PATH.open("r", encoding="utf-8") as file:
-            raw = json.load(file)
-    except (OSError, json.JSONDecodeError):
-        raw = []
-
-    templates = []
-    for entry in raw if isinstance(raw, list) else []:
-        if not isinstance(entry, dict):
-            continue
-        points = entry.get("points")
-        if not isinstance(points, list) or len(points) < 2:
-            continue
-
-        cleaned_points = []
-        valid = True
-        for point in points:
-            if not isinstance(point, (list, tuple)) or len(point) != 2:
-                valid = False
-                break
-            try:
-                x = max(0.0, min(1.0, float(point[0])))
-                y = max(0.0, min(1.0, float(point[1])))
-            except (TypeError, ValueError):
-                valid = False
-                break
-            cleaned_points.append((x, y))
-
-        if not valid:
-            continue
-
-        templates.append({
-            "id": str(entry.get("id") or f"shape_{len(templates) + 1}"),
-            "name": str(entry.get("name") or "Autograph"),
-            "points": tuple(cleaned_points),
-        })
-
-    if not templates:
-        templates = [{
-            "id": "star",
-            "name": "Star",
-            "points": (
-                (0.50, 0.08), (0.61, 0.39), (0.94, 0.39),
-                (0.67, 0.58), (0.77, 0.90), (0.50, 0.70),
-                (0.23, 0.90), (0.33, 0.58), (0.06, 0.39),
-                (0.39, 0.39), (0.50, 0.08),
-            ),
-        }]
-
-    return tuple(templates)
-
-
-AUTOGRAPH_TEMPLATES = _load_autograph_templates()
-
-
-def _point_segment_distance(point, start, end):
-    px, py = point
-    ax, ay = start
-    bx, by = end
-    dx = bx - ax
-    dy = by - ay
-    length_sq = dx * dx + dy * dy
-    if length_sq <= 1e-9:
-        return math.hypot(px - ax, py - ay)
-    t = ((px - ax) * dx + (py - ay) * dy) / length_sq
-    t = max(0.0, min(1.0, t))
-    nearest_x = ax + t * dx
-    nearest_y = ay + t * dy
-    return math.hypot(px - nearest_x, py - nearest_y)
-
-
-def _distance_to_polyline(point, polyline):
-    if not polyline:
-        return float("inf")
-    if len(polyline) == 1:
-        return math.hypot(point[0] - polyline[0][0], point[1] - polyline[0][1])
-    return min(
-        _point_segment_distance(point, polyline[index], polyline[index + 1])
-        for index in range(len(polyline) - 1)
-    )
-
-
-def _sample_polyline(polyline, samples_per_segment=10):
-    if len(polyline) < 2:
-        return list(polyline)
-    points = []
-    for index in range(len(polyline) - 1):
-        ax, ay = polyline[index]
-        bx, by = polyline[index + 1]
-        for step in range(samples_per_segment):
-            t = step / float(samples_per_segment)
-            points.append((ax + (bx - ax) * t, ay + (by - ay) * t))
-    points.append(polyline[-1])
-    return points
+def resolve_fan_text(text, variables):
+    return re.sub(r"\{(fan_name|player|fan_type)\}", lambda match: variables[match.group(1)], str(text))
 
 
 class AutographEvent:
     def __init__(self):
         self.templates = []
         self.index = 0
-        self.trace_points = []
-        self.drawing = False
         self.scores = []
-        self.feedback = "Hold the mouse button and trace the pale line."
         self.complete = False
+        self.feedback = ""
+        self.awaiting_reaction = False
+        self.selected = None
+        self.strokes = []
+        self.drawing = False
 
     def start(self):
-        self.templates = random.sample(
-            list(AUTOGRAPH_TEMPLATES),
-            1,
-        )
-        self.index = 0
-        self.trace_points = []
-        self.drawing = False
-        self.scores = []
-        self.feedback = "Hold the mouse button and trace the pale line."
-        self.complete = False
+        self.__init__()
+        with DATA_PATH.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+            fans = data["fans"]
+        valid = [f for f in fans if isinstance(f, dict) and isinstance(f.get("messages"), list) and len(f["messages"]) == 4 and all(isinstance(m, dict) and isinstance(m.get("text"), str) and isinstance(m.get("score"), (int, float)) for m in f["messages"])]
+        if not valid:
+            raise ValueError("autograph_events.json requires at least one fan with four messages")
+        selected = random.sample(valid, min(len(valid), 2))
+        raw_names = data.get("requester_names", [])
+        names = list(dict.fromkeys(n.strip() for n in raw_names if isinstance(n, str) and n.strip())) if isinstance(raw_names, list) else []
+        if len(names) < len(selected):
+            names = list(dict.fromkeys(names + list(DEFAULT_REQUESTER_NAMES)))
+        for template, name in zip(selected, random.sample(names, len(selected))):
+            fan = copy.deepcopy(template)
+            variables = {"fan_name": name, "player": str(state.player_name or "Carder"), "fan_type": str(fan.get("name", "Fan"))}
+            fan["name"] = f"{variables['fan_type']} {name}"
+            fan["request"] = resolve_fan_text(fan.get("request", ""), variables)
+            for message in fan["messages"]:
+                for field in ("text", "reaction"):
+                    message[field] = resolve_fan_text(message.get(field, ""), variables)
+            self.templates.append(fan)
+        self.feedback = "Choose a message and sign below."
 
     @property
     def current_template(self):
-        if 0 <= self.index < len(self.templates):
-            return self.templates[self.index]
-        return None
+        return self.templates[self.index] if self.index < len(self.templates) else None
 
-    def get_target_points(self):
-        template = self.current_template
-        if template is None:
-            return []
-        inset = AUTOGRAPH_CANVAS_RECT.inflate(-90, -70)
-        return [
-            (
-                inset.x + int(x * inset.width),
-                inset.y + int(y * inset.height),
-            )
-            for x, y in template["points"]
-        ]
+    def choose_message(self, index):
+        if not self.complete and not self.awaiting_reaction and 0 <= index < 4:
+            self.selected = index
 
     def begin_trace(self, position):
-        if self.complete or position is None:
+        if self.complete or self.awaiting_reaction or not AUTOGRAPH_CANVAS_RECT.inflate(-8,-8).collidepoint(position):
             return False
-        if not AUTOGRAPH_CANVAS_RECT.collidepoint(position):
-            return False
-        self.trace_points = [position]
+        self.strokes.append([position])
         self.drawing = True
-        self.feedback = "Keep tracing..."
         return True
 
     def add_trace_point(self, position):
-        if not self.drawing or self.complete or position is None:
+        if not self.drawing:
             return False
-        if not AUTOGRAPH_CANVAS_RECT.inflate(12, 12).collidepoint(position):
+        if not AUTOGRAPH_CANVAS_RECT.inflate(-8,-8).collidepoint(position):
+            self.end_trace()
             return False
-        if not self.trace_points:
-            self.trace_points.append(position)
-            return True
-        last = self.trace_points[-1]
-        if math.hypot(position[0] - last[0], position[1] - last[1]) >= 3.0:
-            self.trace_points.append(position)
+        if math.dist(self.strokes[-1][-1], position) >= 2:
+            self.strokes[-1].append(position)
         return True
 
     def end_trace(self):
-        was_drawing = self.drawing
         self.drawing = False
-        return was_drawing
 
     def clear_trace(self):
-        self.trace_points = []
+        self.strokes = []
         self.drawing = False
-        self.feedback = "Cleared. Try the autograph again."
 
-    def current_accuracy(self):
-        target = self.get_target_points()
-        trace = self.trace_points
-        if len(target) < 2 or len(trace) < 2:
-            return 0.0
-
-        tolerance = 24.0
-        target_samples = _sample_polyline(target, 12)
-        trace_samples = trace[::max(1, len(trace) // 160)]
-
-        coverage_hits = sum(
-            1 for point in target_samples
-            if _distance_to_polyline(point, trace) <= tolerance
-        )
-        coverage = coverage_hits / max(1, len(target_samples))
-
-        precision_hits = sum(
-            1 for point in trace_samples
-            if _distance_to_polyline(point, target) <= tolerance
-        )
-        precision = precision_hits / max(1, len(trace_samples))
-
-        # Coverage matters more than simply staying near one small part of the line.
-        score = (coverage * 0.72 + precision * 0.28) * 100.0
-
-        # Very short traces should not score highly even if they happen to sit on-line.
-        if len(trace) < 15:
-            score *= len(trace) / 15.0
-
-        return max(0.0, min(100.0, score))
+    def has_signature(self):
+        points = [p for stroke in self.strokes for p in stroke]
+        return len(points) >= 2 and (max(p[0] for p in points)-min(p[0] for p in points) >= 25 or max(p[1] for p in points)-min(p[1] for p in points) >= 25) and sum(math.dist(a,b) for stroke in self.strokes for a,b in zip(stroke,stroke[1:])) >= 35
 
     def submit_current(self):
-        if self.complete:
+        if self.complete or self.awaiting_reaction or self.current_template is None:
             return None
-
-        score = self.current_accuracy()
+        if self.selected is None or not self.has_signature():
+            self.feedback = "Select a message and draw a signature before submitting."
+            return None
+        message = self.current_template["messages"][self.selected]
+        score = max(0, min(100, float(message["score"])))
         self.scores.append(score)
-
-        if score >= 90:
-            self.feedback = f"Excellent autograph: {score:.0f}% accuracy."
-        elif score >= 75:
-            self.feedback = f"Good autograph: {score:.0f}% accuracy."
-        elif score >= 55:
-            self.feedback = f"Recognizable autograph: {score:.0f}% accuracy."
-        else:
-            self.feedback = f"That one got away from you: {score:.0f}% accuracy."
-
-        self.index += 1
-        self.trace_points = []
+        self.feedback = str(message.get("reaction", ""))
+        self.awaiting_reaction = True
         self.drawing = False
-
-        if self.index >= len(self.templates):
-            self.complete = True
-
         return score
 
+    def acknowledge_reaction(self):
+        if not self.awaiting_reaction:
+            return False
+        self.awaiting_reaction = False
+        self.index += 1
+        self.complete = self.index >= len(self.templates)
+        self.selected = None
+        self.clear_trace()
+        self.feedback = "Choose a message and sign below."
+        return True
+
     def average_accuracy(self):
-        if not self.scores:
-            return 0.0
-        return sum(self.scores) / len(self.scores)
+        return sum(self.scores) / len(self.scores) if self.scores else 0.0

@@ -8,7 +8,9 @@ solitaireplus/, through tests/support/locate.py) for them:
   street) and B (bet $50 and print the table);
 * Score Four F6 (complete the training);
 * the Customize screen's 'DEBUG +100 XP' button (debug_xp_rect).
-The only function keys the game binds are F10 (the debug menu) and F11 (fullscreen).
+The approved function-key bindings also include F8 (Wild West diagnostics),
+F9 (profiler), and F10 to close its own debug subpanels. The exact allowlist
+keeps removed Solitaire shortcuts and unapproved new bindings out.
 """
 import ast
 import re
@@ -22,7 +24,14 @@ HOLDEM_FILES = ('solitaireplus/games/poker/holdem_screen.py', 'solitaireplus/gam
     f'solitaireplus/games/poker/holdem_ui_{topic}.py'
     for topic in ('state', 'widgets', 'options', 'pot', 'cards', 'log', 'controls', 'hud'))
 FUNCTION_KEY = re.compile(r'^K_F\d+$')
-ALLOWED_FUNCTION_KEYS = {('solitaireplus/app/loop.py', 'K_F10'), ('solitaireplus/app/loop.py', 'K_F11')}
+ALLOWED_FUNCTION_KEYS = {
+    ('solitaireplus/app/loop.py', 'K_F9'),
+    ('solitaireplus/app/loop.py', 'K_F10'),
+    ('solitaireplus/app/loop.py', 'K_F11'),
+    ('solitaireplus/games/poker/wild_west_screen.py', 'K_F8'),
+    ('solitaireplus/debug/menu_screen.py', 'K_F10'),
+    ('solitaireplus/debug/scribe_tools.py', 'K_F10'),
+}
 
 
 def relative(path):
@@ -37,7 +46,11 @@ class NoStrayDebugHotkeys(unittest.TestCase):
                          'a removed debug hotkey or button is still in the game source')
 
     def test_no_solitaire_f7_or_f8(self):
-        self.assert_not_in_source('K_F7', 'K_F8')
+        self.assert_not_in_source('K_F7')
+        for path, tree in locate.trees():
+            if relative(path) != 'solitaireplus/games/poker/wild_west_screen.py':
+                self.assertFalse(any(isinstance(node, ast.Attribute) and node.attr == 'K_F8'
+                                     for node in ast.walk(tree)), relative(path))
 
     def test_no_holdem_f7_space_or_b(self):
         self.assert_not_in_source('K_F7', 'debug_setup_holdem_heads_up')
@@ -61,7 +74,7 @@ class NoStrayDebugHotkeys(unittest.TestCase):
     def test_no_score_four_f6(self):
         self.assert_not_in_source('K_F6')
 
-    def test_only_f10_and_f11_are_bound(self):
+    def test_only_approved_function_keys_are_bound(self):
         bound = set()
         for path, tree in locate.trees():
             for node in ast.walk(tree):

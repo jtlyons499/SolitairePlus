@@ -414,7 +414,7 @@ def draw_arcade_night_select():
     for index, (label, value) in enumerate(counter_data):
         rect = pygame.Rect(counter_x + index * (counter_width + counter_gap), 112, counter_width, 54)
         panel = pygame.Surface(rect.size, pygame.SRCALPHA)
-        panel.fill((7, 14, 24, 222))
+        pygame.draw.rect(panel, (7, 14, 24, 222), panel.get_rect(), border_radius=9)
         window.game_surface.blit(panel, rect.topleft)
         pygame.draw.rect(window.game_surface, (92, 184, 218), rect, 2, border_radius=9)
         label_surface = fonts.difficulty_detail_font.render(label, True, (179, 191, 203))
@@ -460,7 +460,7 @@ def draw_arcade_night_select():
 
         fill = (22, 31, 44, 238) if not hovered else (31, 57, 68, 242)
         card_surface = pygame.Surface(rect.size, pygame.SRCALPHA)
-        card_surface.fill(fill)
+        pygame.draw.rect(card_surface, fill, card_surface.get_rect(), border_radius=12)
         window.game_surface.blit(card_surface, rect.topleft)
         border = (247, 213, 115) if hovered else (198, 207, 219)
         pygame.draw.rect(window.game_surface, border, rect, 3 if hovered else 2, border_radius=12)
@@ -542,7 +542,7 @@ def draw_arcade_night_select():
             midbottom=(career_event_end_rect.centerx, career_event_end_rect.y - 8)
         ).inflate(20, 12)
         panel = pygame.Surface(tooltip_rect.size, pygame.SRCALPHA)
-        panel.fill((8, 14, 23, 235))
+        pygame.draw.rect(panel, (8, 14, 23, 235), panel.get_rect(), border_radius=8)
         window.game_surface.blit(panel, tooltip_rect.topleft)
         pygame.draw.rect(window.game_surface, (228, 198, 108), tooltip_rect, 2, border_radius=8)
         window.game_surface.blit(tooltip_surface, tooltip_surface.get_rect(center=tooltip_rect.center))
@@ -551,7 +551,7 @@ def draw_arcade_night_select():
         message_surface = fonts.difficulty_detail_font.render(state.arcade_status_message, True, (251, 244, 217))
         backdrop = message_surface.get_rect(center=(BASE_WIDTH // 2, 540)).inflate(24, 12)
         pane = pygame.Surface(backdrop.size, pygame.SRCALPHA)
-        pane.fill((8, 14, 24, 230))
+        pygame.draw.rect(pane, (8, 14, 24, 230), pane.get_rect(), border_radius=8)
         window.game_surface.blit(pane, backdrop.topleft)
         pygame.draw.rect(window.game_surface, (226, 194, 104), backdrop, 2, border_radius=8)
         window.game_surface.blit(message_surface, message_surface.get_rect(center=backdrop.center))
@@ -738,7 +738,7 @@ def _draw_career_event_select():
         tooltip_surface = fonts.difficulty_detail_font.render(tooltip_text, True, (245, 245, 245))
         tooltip_rect = tooltip_surface.get_rect(midbottom=(career_event_end_rect.centerx, career_event_end_rect.y - 10)).inflate(22, 14)
         panel = pygame.Surface(tooltip_rect.size, pygame.SRCALPHA)
-        panel.fill((12, 18, 16, 235))
+        pygame.draw.rect(panel, (12, 18, 16, 235), panel.get_rect(), border_radius=7)
         window.game_surface.blit(panel, tooltip_rect.topleft)
         pygame.draw.rect(window.game_surface, (228, 200, 115), tooltip_rect, 2, border_radius=7)
         window.game_surface.blit(tooltip_surface, tooltip_surface.get_rect(center=tooltip_rect.center))
@@ -747,7 +747,7 @@ def _draw_career_event_select():
         message_surface = fonts.difficulty_detail_font.render(state.arcade_status_message, True, (251, 244, 217))
         backdrop = message_surface.get_rect(center=(BASE_WIDTH // 2, 714)).inflate(28, 16)
         pane = pygame.Surface(backdrop.size, pygame.SRCALPHA)
-        pane.fill((14, 19, 32, 228))
+        pygame.draw.rect(pane, (14, 19, 32, 228), pane.get_rect(), border_radius=9)
         window.game_surface.blit(pane, backdrop.topleft)
         pygame.draw.rect(window.game_surface, (226, 194, 104), backdrop, 2, border_radius=9)
         window.game_surface.blit(message_surface, message_surface.get_rect(center=backdrop.center))
@@ -861,7 +861,7 @@ def handle_event(event):
                         print("Not enough cash to enter Five-O Poker.")
 
                 elif game_id == "blind_mans_bluff":
-                    if not blind_mans_bluff_screen.start_blind_mans_bluff_session():
+                    if not blind_mans_bluff_screen.open_bluff_setup():
                         print("Not enough cash to enter Blind Man's Bluff.")
 
                 elif game_id == "texas_holdem":

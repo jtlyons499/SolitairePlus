@@ -27,6 +27,8 @@ ROOT=Path(__file__).resolve().parents[3]
 def main_functions(names,env):
     nodes=locate.function_nodes(*names)
     assert len(nodes)==len(names)
+    from solitaireplus.app import performance
+    env.setdefault("performance", performance)
     locate.namespace(env,nodes)
     exec(compile(ast.Module(body=nodes,type_ignores=[]),'main orchestration','exec'),env)
     return env

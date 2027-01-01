@@ -165,139 +165,59 @@ class ScoreFourGame:
         self.start_npc_timer()
         return True
 
-    def get_hint_step(self, _reset_depth=0):
+    def _preferred_hint(self, values):
+        """Rank complete paths, keeping exact arithmetic and all legal moves."""
+        from functools import lru_cache
 
-        active_indices = [
-            index
-            for index, value in enumerate(
-                self.values
-            )
-            if value is not None
-        ]
-
-        for first_index in active_indices:
-
-            for second_index in active_indices:
-
-                if first_index == second_index:
-                    continue
-
-                first_value = self.values[
-                    first_index
-                ]
-
-                second_value = self.values[
-                    second_index
-                ]
-
-                possibilities = [
-                    (
-                        "+",
-                        first_value + second_value,
-                        "adding"
-                    ),
-                    (
-                        "-",
-                        first_value - second_value,
-                        "subtracting"
-                    ),
-                    (
-                        "*",
-                        first_value * second_value,
-                        "multiplying"
-                    ),
-                ]
-
-                if second_value != 0:
-                    possibilities.append(
-                        (
-                            "/",
-                            first_value / second_value,
-                            "dividing"
-                        )
-                    )
-
-                for (
-                        operator,
-                        result,
-                        verb
-                ) in possibilities:
-
-                    remaining = []
-
-                    for index, value in enumerate(
-                            self.values
-                    ):
-
-                        if value is None:
-                            continue
-
-                        if index in (
-                                first_index,
-                                second_index
-                        ):
-                            continue
-
-                        remaining.append(
-                            value
-                        )
-
-                    remaining.append(
-                        result
-                    )
-
-                    solution = self.solve_numbers(
-                        remaining
-                    )
-
-                    if solution is None:
+        @lru_cache(maxsize=None)
+        def search(remaining, limit):
+            if len(remaining) == 1:
+                return ((0, 0, 0, 0, 0), None) if remaining[0] == self.target else None
+            best = None
+            for i, left in enumerate(remaining):
+                for j, right in enumerate(remaining):
+                    if i == j:
                         continue
+                    operations = [("+", left + right), ("-", left - right),
+                                  ("*", left * right)]
+                    if right:
+                        operations.append(("/", left / right))
+                    for op, result in operations:
+                        tier = (3 if result.denominator != 1 else
+                                2 if result < 0 else 1 if result == 0 else 0)
+                        if tier > limit:
+                            continue
+                        rest = tuple(sorted([v for k, v in enumerate(remaining)
+                                             if k not in (i, j)] + [result]))
+                        tail = search(rest, limit)
+                        if tail is None:
+                            continue
+                        # Fewer fractions, negatives, zeros, divisions and subtractions.
+                        cost = tuple(a + b for a, b in zip(tail[0],
+                            (int(tier == 3), int(result < 0), int(result == 0),
+                             int(op == "/"), int(op == "-"))))
+                        if best is None or cost < best[0]:
+                            best = (cost, (left, right, op))
+            return best
 
-                    first_text = (
-                        str(first_value.numerator)
-                        if first_value.denominator == 1
-                        else (
-                            f"{first_value.numerator}/"
-                            f"{first_value.denominator}"
-                        )
-                    )
+        for limit in range(4):
+            found = search(tuple(sorted(Fraction(v) for v in values)), limit)
+            if found is not None:
+                return found[1]
+        return None
 
-                    second_text = (
-                        str(second_value.numerator)
-                        if second_value.denominator == 1
-                        else (
-                            f"{second_value.numerator}/"
-                            f"{second_value.denominator}"
-                        )
-                    )
-
-                    if operator == "+":
-                        return (
-                            f"Try adding "
-                            f"{first_text} and "
-                            f"{second_text}."
-                        )
-
-                    if operator == "-":
-                        return (
-                            f"Try subtracting "
-                            f"{second_text} from "
-                            f"{first_text}."
-                        )
-
-                    if operator == "*":
-                        return (
-                            f"Try multiplying "
-                            f"{first_text} by "
-                            f"{second_text}."
-                        )
-
-                    if operator == "/":
-                        return (
-                            f"Try dividing "
-                            f"{first_text} by "
-                            f"{second_text}."
-                        )
+    def get_hint_step(self, _reset_depth=0):
+        active = [value for value in self.values if value is not None]
+        move = self._preferred_hint(active)
+        if move is not None:
+            left, right, operator = move
+            if operator == "+":
+                return f"Try adding {left} and {right}."
+            if operator == "-":
+                return f"Try subtracting {right} from {left}."
+            if operator == "*":
+                return f"Try multiplying {left} by {right}."
+            return f"Try dividing {left} by {right}."
 
         active = [value for value in self.values if value is not None]
         no_hint = f"No hint: these cards can't make {self.target}."

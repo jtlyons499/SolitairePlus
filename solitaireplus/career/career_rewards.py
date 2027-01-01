@@ -10,7 +10,8 @@ from solitaireplus.career.fans import fan_gain_from_cash_win
 from solitaireplus.career.fans import fan_gain_from_rating_win
 from solitaireplus.career.fans import fan_loss_from_bad_result
 from solitaireplus.career.world_flavor import rating_milestone_stories
-from solitaireplus.career.fans import record_fan_trend
+from solitaireplus.career.fans import record_fan_trend, adjusted_player_fan_gain, get_player_public_appeal_trait
+from solitaireplus.career import reputation
 from solitaireplus.career.rating_events import settle_competitive_result
 from solitaireplus.career.rating_events import settle_house_result
 from solitaireplus.career.rating_events import settle_poker_session
@@ -120,6 +121,10 @@ def award_career_fans(amount, reason=""):
     except (TypeError, ValueError):
         return 0
 
+    day = state.career_day
+    old_trait = get_player_public_appeal_trait(state.career_fan_trend, current_day=day)
+    base_amount = amount
+    amount = adjusted_player_fan_gain(amount, old_trait, reason)
     before = int(state.career_fans)
     state.career_fans = clamp_player_fans(before + amount)
     prestige.refresh(state)
@@ -131,8 +136,12 @@ def award_career_fans(amount, reason=""):
         state.career_fan_trend,
         actual,
         reason=state.career_last_fan_reason,
-        day=game_globals.game_namespace().get("career_day"),
+        day=day,
+        appeal_change=base_amount if actual > 0 else actual,
     )
+
+    if actual and not str(reason).lower().startswith("debug"):
+        reputation.react(state, old_trait, actual, news_screen.add_career_news)
 
     if actual > 0:
         milestone_labels = (

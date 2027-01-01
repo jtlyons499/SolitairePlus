@@ -35,6 +35,28 @@ def wealth_pressure(stack, starting_stack):
     return max(0.0, min(1.0, (ratio - 1.15) / 1.35))
 
 
+def career_wealth_pressure(balance, buy_in):
+    """Signed risk tolerance: neutral at 10x, cautious at 2x, bold at 100x."""
+    if balance is None:
+        return 0.0
+    ratio = max(0, balance) / max(1, buy_in)
+    return max(-1.0, min(1.0, (ratio - 10.0) / (8.0 if ratio < 10 else 90.0)))
+
+
+def career_poker_opponent(state, npc):
+    """Copy a career seat with its wallet snapshot; never debit or seed wallets."""
+    if (getattr(state, "current_game_mode", None) != "career"
+            or getattr(state, "free_play_snapshot", None) is not None
+            or getattr(state, "guest_mode", False)):
+        return npc
+    from solitaireplus.career.correspondence import integer
+    wallet = (getattr(state, "career_mail_state", {}) or {}).get("duel_wallets", {})
+    ratings = npc.get("career_ratings", {}) or {}
+    initial = max(1000, min(1000000, integer(ratings.get("overall"), 1000) * 10))
+    balance = max(0, integer(wallet.get(str(npc.get("id")), initial), initial))
+    return dict(npc, _poker_career_balance=balance)
+
+
 def soft_bet_cap(starting_stack, fraction, wealth, wealth_boost, minimum_bet, maximum_total):
     """The NPC's soft (AI, not rules) cap on its total wager this round.
 
@@ -90,6 +112,9 @@ def npc_decision_inputs(*, npc, seat, rating_game_key, stack, starting_stack, ha
         "player_tendencies": player_model.snapshot() if player_model is not None else {},
         "player_active": player_active,
     }
+    if "_poker_career_balance" in npc:
+        inputs["career_wealth_pressure"] = career_wealth_pressure(
+            npc["_poker_career_balance"], starting_stack) * wealth_scale
     inputs.update(grudge_memory.context(npc, seat, opponents, last_raiser, hand_number))
     return inputs
 

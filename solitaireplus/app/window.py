@@ -247,13 +247,16 @@ def _finish_pending_resize():
     state.window_pending_size = None
 
 
-def open_window(caption="Solitaire", size=None):
+def open_window(caption="Solitaire", size=None, *, hidden=False):
     # Set the custom Solitaire+ window icon.
     pygame.display.set_icon(
         pygame.image.load(str(paths.asset("app_icon.png")))
     )
 
-    state.screen = pygame.display.set_mode((BASE_WIDTH, BASE_HEIGHT), pygame.RESIZABLE)
+    global _show_on_present
+    _show_on_present = hidden
+    flags = pygame.RESIZABLE | (pygame.HIDDEN if hidden else 0)
+    state.screen = pygame.display.set_mode((BASE_WIDTH, BASE_HEIGHT), flags)
     pygame.display.set_caption(caption)
     size = clamp_window_size(size, usable_area())
     state.WINDOW_WIDTH, state.WINDOW_HEIGHT = size
@@ -349,6 +352,28 @@ def get_events():
     return [translate_event(event, rect) for event in pygame.event.get()]
 
 
+_show_on_present = False
+
+
+def _scale_picture(screen, rect):
+    # For a full-window picture with matching pixel formats, avoid copying
+    # an intermediate scaled frame to the display. Keep smooth filtering.
+    if (rect.topleft == (0, 0) and rect.size == screen.get_size()
+            and screen.get_bitsize() == game_surface.get_bitsize()
+            and screen.get_masks() == game_surface.get_masks()
+            and screen.get_pitch() == screen.get_width() * screen.get_bytesize()):
+        try:
+            pygame.transform.smoothscale(game_surface, rect.size, screen)
+            return
+        except (pygame.error, ValueError):
+            pass
+    frame = _scaled_frame["surface"]
+    if frame is None or frame.get_size() != rect.size:
+        frame = _scaled_frame["surface"] = pygame.Surface(rect.size)
+    pygame.transform.smoothscale(game_surface, rect.size, frame)
+    screen.blit(frame, rect)
+
+
 def present():
     """Show the frame: scale the 1366x768 picture to fill the window (16:9, centred)."""
     _finish_pending_resize()
@@ -358,11 +383,7 @@ def present():
     if rect.size == (BASE_WIDTH, BASE_HEIGHT):
         state.screen.blit(game_surface, rect)
     else:
-        frame = _scaled_frame["surface"]
-        if frame is None or frame.get_size() != rect.size:
-            frame = _scaled_frame["surface"] = pygame.Surface(rect.size)
-        pygame.transform.smoothscale(game_surface, rect.size, frame)
-        state.screen.blit(frame, rect)
+        _scale_picture(state.screen, rect)
     width, height = state.screen.get_size()
     for bar in (pygame.Rect(0, 0, width, rect.top),                       # black bars, if any
                 pygame.Rect(0, rect.bottom, width, height - rect.bottom),
@@ -377,3 +398,13 @@ def present():
         state.screen.blit(state.cursor_image, (mouse_x, mouse_y))
 
     pygame.display.flip()
+    global _show_on_present
+    if _show_on_present:
+        native_window = _sdl_window()
+        if native_window is not None:
+            native_window.show()
+        else:
+            # Fallback for pygame builds without the Window wrapper.
+            state.screen = pygame.display.set_mode(state.screen.get_size(), pygame.RESIZABLE)
+        _show_on_present = False
+        present()

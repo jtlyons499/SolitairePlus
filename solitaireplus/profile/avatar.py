@@ -15,6 +15,10 @@ def load_avatar_bank(folder, root=AVATAR_ROOT):
         match = pattern.fullmatch(path.name)
         if match and int(match.group(1)) > 0:
             paths.append((int(match.group(1)), path.name, path))
+        elif folder=="tops":
+            from solitaireplus.games.poker.wild_west_progression import COSMETICS
+            if path.stem.lower() in COSMETICS and COSMETICS[path.stem.lower()][1]=="avatar_top":
+                paths.append((10000+COSMETICS[path.stem.lower()][0],path.name,path))
     bank = {}
     for number, name, path in sorted(paths):
         try:
@@ -27,5 +31,6 @@ def load_avatar_bank(folder, root=AVATAR_ROOT):
     return bank
 
 def avatar_options(bank, allow_none=False):
-    identities = sorted(bank, key=lambda identity: (int(identity.rsplit('_',1)[1]), identity))
+    from solitaireplus.games.poker.wild_west_progression import COSMETICS
+    identities = sorted(bank, key=lambda identity: (int(identity.rsplit('_',1)[1]) if identity.rsplit('_',1)[1].isdigit() else 10000+COSMETICS.get(identity,(99,))[0], identity))
     return ([None] if allow_none else []) + identities

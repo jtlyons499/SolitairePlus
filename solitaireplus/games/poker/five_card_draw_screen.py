@@ -1,5 +1,6 @@
 """Five-Card Draw table and buy-in screens, sessions and timed NPC turns (moved out of legacy.py)."""
 from solitaireplus.career import correspondence
+from solitaireplus.games.poker.card_art import poker_card_fronts, poker_card_back
 from solitaireplus.games.poker.five_card_draw_ui import ACTION_BET_RAISE as DRAW_ACTION_BET_RAISE
 from solitaireplus.games.poker.five_card_draw_ui import ACTION_CHECK_CALL as DRAW_ACTION_CHECK_CALL
 from solitaireplus.games.poker.five_card_draw_ui import ACTION_DRAW as DRAW_ACTION_DRAW
@@ -202,6 +203,9 @@ def start_five_card_draw_session(
     five_card_draw_game.duel_id = duel_id
     five_card_draw_game.career_session_rated = duel_id is None and state.current_game_mode == "career"
     five_card_draw_game.learning_store = game_globals.game_namespace().get("career_poker_learning") if duel_id is None and state.current_game_mode == "career" else None
+    from solitaireplus.games.poker.npc_inputs import career_poker_opponent
+    if duel_id is None:
+        opponents = [career_poker_opponent(state, npc) for npc in opponents]
     five_card_draw_game.start_session(
         opponents,
         starting_stack,
@@ -766,8 +770,8 @@ def loop_draw_five_card_draw():
         window.game_surface,
         state.game_mouse_pos,
         five_card_draw_game,
-        table.game.card_fronts,
-        table.game.get_card_back_surface(),
+        poker_card_fronts(table.game),
+        poker_card_back(table.game),
         panels.draw_submenu_background,
         game_portraits.draw_npc_portrait,
         state.player_name,

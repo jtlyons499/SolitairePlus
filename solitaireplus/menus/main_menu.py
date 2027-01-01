@@ -1,4 +1,5 @@
 """Main menu, the update banner and the multiplayer launcher button (moved out of legacy.py)."""
+from solitaireplus.ui.artwork import cached_artwork
 from solitaireplus.games.solitaire.rules import BASE_HEIGHT
 from solitaireplus.games.solitaire.rules import BASE_WIDTH
 from version import __version__ as BUILD_VERSION
@@ -21,8 +22,6 @@ assets = lazy("solitaireplus.app.assets")
 
 
 multiplayer_launcher = MultiplayerLauncher()
-
-
 # ==================================================
 # MAIN MENU UI
 # ==================================================
@@ -83,7 +82,7 @@ def draw_main_menu():
     )
 
     window.game_surface.blit(
-        assets.floating_logo,
+        cached_artwork(assets.floating_logo),
         (70, 690 + bob_y)
     )
 
@@ -96,7 +95,7 @@ def draw_main_menu():
     ]
 
     window.game_surface.blit(
-        title_image,
+        cached_artwork(title_image),
         (0, 0)
     )
 
@@ -130,7 +129,7 @@ def draw_main_menu():
 
     buttons.draw_menu_button(
         how_to_play_rect,
-        "Help",
+        "Resources",
         state.menu_mouse_pos
     )
 
@@ -225,6 +224,9 @@ def handle_event(event):
                 "button_click"
             )
 
+            from solitaireplus.menus import help_screen
+            for category in help_screen.help_expanded_categories:
+                help_screen.help_expanded_categories[category] = False
             state.current_state = state_names.STATE_HOW_TO_PLAY
 
         elif options_rect.collidepoint(
