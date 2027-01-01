@@ -4,6 +4,8 @@ All notable changes to Solitaire+ are recorded here. The newest version is at th
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-01
+
 ### Added — Wild West Hold'em
 
 #### Table setup and dealing
