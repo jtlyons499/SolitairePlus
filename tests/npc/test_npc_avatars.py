@@ -253,7 +253,10 @@ class ArtistRendererTests(unittest.TestCase):
         node = locate.function_node("get_npc_portrait_surface")
         calls = []
         expected = pygame.Surface((72, 72))
-        env = {"pygame": pygame, "npc_icon_cache": {},
+        from collections import OrderedDict
+        from solitaireplus.ui.artwork import quality, scale_portrait
+        env = {"pygame": pygame, "npc_icon_cache": OrderedDict(),
+               "Path": Path, "quality": quality, "scale_portrait": scale_portrait,
                "draw_layered_portrait": lambda npc, size: calls.append(npc["id"]) or expected}
         exec(compile(ast.Module(body=[node], type_ignores=[]), "main portrait integration", "exec"), env)
         path = png(self.folder.name, "base", (25, 175, 75, 255))
@@ -263,6 +266,7 @@ class ArtistRendererTests(unittest.TestCase):
         self.assertTrue(all(abs(actual - source) <= 3 for actual, source in
                             zip(tuple(image.get_at((30, 30)))[:3], (25, 175, 75))))
         self.assertEqual(calls, [])
+        self.assertIs(env["get_npc_portrait_surface"](npc, 72), image)
         npc["portrait"] = str(Path(self.folder.name) / "not_installed.png")
         self.assertIs(env["get_npc_portrait_surface"](npc, 72), expected)
         self.assertEqual(calls, [npc["id"]])

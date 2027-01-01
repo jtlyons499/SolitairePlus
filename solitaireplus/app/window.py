@@ -253,8 +253,7 @@ def open_window(caption="Solitaire", size=None, *, hidden=False):
         pygame.image.load(str(paths.asset("app_icon.png")))
     )
 
-    global _show_on_present
-    _show_on_present = hidden
+    _runtime_state._show_on_present = hidden
     flags = pygame.RESIZABLE | (pygame.HIDDEN if hidden else 0)
     state.screen = pygame.display.set_mode((BASE_WIDTH, BASE_HEIGHT), flags)
     pygame.display.set_caption(caption)
@@ -352,7 +351,10 @@ def get_events():
     return [translate_event(event, rect) for event in pygame.event.get()]
 
 
-_show_on_present = False
+from types import SimpleNamespace as _RuntimeNamespace
+
+_runtime_state = _RuntimeNamespace()
+_runtime_state._show_on_present = False
 
 
 def _scale_picture(screen, rect):
@@ -398,13 +400,12 @@ def present():
         state.screen.blit(state.cursor_image, (mouse_x, mouse_y))
 
     pygame.display.flip()
-    global _show_on_present
-    if _show_on_present:
+    if _runtime_state._show_on_present:
         native_window = _sdl_window()
         if native_window is not None:
             native_window.show()
         else:
             # Fallback for pygame builds without the Window wrapper.
             state.screen = pygame.display.set_mode(state.screen.get_size(), pygame.RESIZABLE)
-        _show_on_present = False
+        _runtime_state._show_on_present = False
         present()

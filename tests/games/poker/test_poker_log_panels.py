@@ -852,19 +852,25 @@ class FiveORevealTalkTests(unittest.TestCase):
         self.assertFalse(game.hand_complete)
         self.assertEqual(quick_chat_options_for_game(adapt_quick_chat_game(game, "five_o_poker")), ())
 
-        surface = pygame.Surface((1366, 768))
+        surface = RecordingSurface((1366, 768))
         fonts = [pygame.font.Font(None, size) for size in (40, 28, 22)]
         fitted, buttons = [], []
-        real_fit, real_button = variant_quick_chat._fit, variant_quick_chat._button
-        with mock.patch.object(variant_quick_chat, "_fit",
-                               lambda font, text, width, color=variant_quick_chat.WHITE:
-                               fitted.append(text) or real_fit(font, text, width, color)), \
+        real_wrap, real_button = variant_quick_chat._wrap_history, variant_quick_chat._button
+        with mock.patch.object(variant_quick_chat, "_wrap_history",
+                               lambda font, text, width:
+                               fitted.append(text) or real_wrap(font, text, width)), \
                 mock.patch.object(variant_quick_chat, "_button",
                                   lambda surface, rect, label, *args, **kwargs:
                                   buttons.append(label) or real_button(surface, rect, label, *args, **kwargs)):
             five_o_ui.draw_five_o_poker(surface, None, game, "Player",
                                         lambda **_kwargs: surface.fill((0, 0, 0)), *fonts)
-        self.assertIn(f"{game.get_npc_name()}: {line}", fitted)
+        expected = f"{game.get_npc_name()}: {line}"
+        self.assertIn(expected, fitted)
+        chat = variant_quick_chat.controller_for("five_o_poker")
+        self.assertIn(expected, chat.local_history)
+        self.assertIsNotNone(chat.history_rect)
+        self.assertTrue(any(image is row and chat.history_rect.colliderect(rect)
+                            for image, rect, _clip in surface.blits for row in chat._history_rows))
         # No options, so no Quick Chat button.
         self.assertNotIn("QUICK CHAT", buttons)
 

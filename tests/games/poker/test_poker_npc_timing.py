@@ -490,7 +490,7 @@ class ScreenDelayTests(unittest.TestCase):
     def drawing_stubs(self):
         return {
             "window": SimpleNamespace(game_surface=None),
-            "table": SimpleNamespace(game=SimpleNamespace(card_fronts=None, get_card_back_surface=lambda: None)),
+            "table": SimpleNamespace(game=SimpleNamespace(card_fronts={}, _native_card_fronts={}, get_card_back_surface=lambda: None)),
             "panels": SimpleNamespace(draw_submenu_background=None),
             "fonts": SimpleNamespace(options_title_font=None, option_label_font=None, difficulty_detail_font=None),
         }

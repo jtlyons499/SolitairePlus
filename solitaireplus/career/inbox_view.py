@@ -179,10 +179,10 @@ def _select(m):
 
 
 def open_inbox(selected=None):
-    global _ui_state
     inbox.welcome(state)
     duels.expire(state)
-    _ui_state = _new_ui()
+    vars(_ui_state).clear()
+    vars(_ui_state).update(vars(_new_ui()))
     state.career_inbox_open = True
     state.career_inbox_page = 0
     state.career_inbox_selected = None

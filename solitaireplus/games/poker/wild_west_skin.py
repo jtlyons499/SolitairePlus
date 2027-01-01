@@ -3,25 +3,26 @@ from functools import lru_cache
 from pathlib import Path
 import pygame
 from solitaireplus.app import paths
-_FONTS=None
+from types import SimpleNamespace as _RuntimeNamespace
+
+_runtime_state = _RuntimeNamespace()
+_runtime_state._FONTS=None
 def _clear_fonts():
-    global _FONTS
-    _FONTS=None
+    _runtime_state._FONTS=None
 
 def saloon_fonts():
     """Use sturdy UI sans for small type; serif only for section headings."""
-    global _FONTS
     if not pygame.font.get_init(): pygame.font.init()
-    if _FONTS is None:
+    if _runtime_state._FONTS is None:
         pygame.register_quit(_clear_fonts)
-        _FONTS={
+        _runtime_state._FONTS={
             "title": pygame.font.SysFont("georgia",34,bold=True),
             "setup_title": pygame.font.SysFont("georgia",30,bold=True),
             "name": pygame.font.SysFont("segoeui",20,bold=True),
             "small": pygame.font.SysFont("segoeui",17),
             "tiny": pygame.font.SysFont("segoeui",15),
         }
-    return _FONTS
+    return _runtime_state._FONTS
 from solitaireplus.games.poker.holdem_ui_widgets import draw_modern_button
 
 @lru_cache(maxsize=1)

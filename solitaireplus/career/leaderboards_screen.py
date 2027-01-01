@@ -19,24 +19,26 @@ fonts = lazy("solitaireplus.app.fonts")
 buttons = lazy("solitaireplus.ui.buttons")
 
 
-_query = ""
-_focus = False
-_followed = False
+from types import SimpleNamespace as _RuntimeNamespace
+
+_runtime_state = _RuntimeNamespace()
+_runtime_state._query = ""
+_runtime_state._focus = False
+_runtime_state._followed = False
 _search_rect = pygame.Rect(205, 164, 250, 32)
 _clear_rect = pygame.Rect(459, 164, 42, 32)
 _watch_rect = pygame.Rect(875, 164, 285, 32)
 
 
 def reset_view():
-    global _query, _focus, _followed
-    _query = ""
-    _focus = _followed = False
+    _runtime_state._query = ""
+    _runtime_state._focus = _runtime_state._followed = False
     state.career_leaderboard_page = 0
 
 
 def filtered_rows(rating_key):
     return watchlist.filter_rows(leaderboard_engine.get_career_leaderboard(rating_key),
-                                 _query, set(watchlist.ids(state)) if _followed else None)
+                                 _runtime_state._query, set(watchlist.ids(state)) if _runtime_state._followed else None)
 
 
 def get_career_leaderboard_total_pages(
@@ -210,18 +212,18 @@ def draw_career_leaderboards():
     leaderboard = filtered_rows(state.career_leaderboard_rating_key)
     state.career_leaderboard_page = min(state.career_leaderboard_page, max(0, (len(leaderboard)-1)//20))
     pygame.draw.rect(window.game_surface, (255,255,255), _search_rect, border_radius=4)
-    pygame.draw.rect(window.game_surface, (48,91,75) if _focus else (110,120,130), _search_rect, 2, border_radius=4)
+    pygame.draw.rect(window.game_surface, (48,91,75) if _runtime_state._focus else (110,120,130), _search_rect, 2, border_radius=4)
     font = fonts.difficulty_detail_font
-    shown = _query
+    shown = _runtime_state._query
     while shown and font.size(shown)[0] > _search_rect.width-22:
         shown = shown[1:]
-    label = shown or ("" if _focus else "Search players...")
+    label = shown or ("" if _runtime_state._focus else "Search players...")
     window.game_surface.blit(font.render(label, True, (25,35,48) if shown else (110,120,130)), (_search_rect.x+8, _search_rect.y+5))
-    if _focus and pygame.time.get_ticks()%1000 < 500:
+    if _runtime_state._focus and pygame.time.get_ticks()%1000 < 500:
         x = _search_rect.x+8+font.size(shown)[0]
         pygame.draw.line(window.game_surface,(25,35,48),(x,_search_rect.y+5),(x,_search_rect.bottom-5),2)
     buttons.draw_button(_clear_rect, "X", font=font)
-    buttons.draw_button(_watch_rect, "Following only" if _followed else "All players / Watchlist", font=font)
+    buttons.draw_button(_watch_rect, "Following only" if _runtime_state._followed else "All players / Watchlist", font=font)
     if not leaderboard:
         msg = font.render("No matching players.", True, (70,70,70))
         window.game_surface.blit(msg, msg.get_rect(center=(BASE_WIDTH//2, 350)))
@@ -558,30 +560,29 @@ def draw_career_leaderboards():
 
 def handle_event(event):
     """Old main-loop event branch for STATE_CAREER_LEADERBOARDS."""
-    global _query, _focus, _followed
-    if _focus and event.type == pygame.KEYDOWN:
+    if _runtime_state._focus and event.type == pygame.KEYDOWN:
         if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_ESCAPE):
-            _focus = False
+            _runtime_state._focus = False
         elif event.key == pygame.K_BACKSPACE:
-            _query = _query[:-1]
+            _runtime_state._query = _runtime_state._query[:-1]
             state.career_leaderboard_page = 0
-        elif getattr(event, "unicode", "").isprintable() and len(_query) < 60:
-            _query += event.unicode
+        elif getattr(event, "unicode", "").isprintable() and len(_runtime_state._query) < 60:
+            _runtime_state._query += event.unicode
             state.career_leaderboard_page = 0
         return
     if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
         pos = state.game_mouse_pos
         if pos is None:
             return
-        _focus = _search_rect.collidepoint(pos)
-        if _focus:
+        _runtime_state._focus = _search_rect.collidepoint(pos)
+        if _runtime_state._focus:
             return
         if _clear_rect.collidepoint(pos):
-            _query = ""
+            _runtime_state._query = ""
             state.career_leaderboard_page = 0
             return
         if _watch_rect.collidepoint(pos):
-            _followed = not _followed
+            _runtime_state._followed = not _runtime_state._followed
             state.career_leaderboard_page = 0
             return
 
@@ -661,7 +662,7 @@ def handle_event(event):
                     )
 
                     from solitaireplus.career import leaderboard_bio_screen
-                    leaderboard_bio_screen.return_to_pr = False
+                    leaderboard_bio_screen.set_return_to_pr(False)
                     state.current_state = state_names.STATE_CAREER_LEADERBOARD_BIO
 
                     bio_clicked = True

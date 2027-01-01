@@ -4,12 +4,15 @@ from datetime import datetime
 from time import perf_counter
 import csv
 from contextlib import contextmanager
-_active = None
+from types import SimpleNamespace as _RuntimeNamespace
+
+_runtime_state = _RuntimeNamespace()
+_runtime_state._active = None
 DETAILS = ('press', 'month_baseline', 'npc_ratings', 'correspondence', 'sponsors', 'news', 'schedule', 'autosave', 'save_build', 'save_total', 'backup', 'encode_write', 'flush', 'fsync', 'replace')
 
 @contextmanager
 def measure(name):
-    p = _active
+    p = _runtime_state._active
     if p is None or not p.enabled or p.start is None:
         yield
         return
@@ -34,7 +37,6 @@ class Profiler:
         self.start = None
 
     def toggle(self):
-        global _active
         if self.enabled:
             self.stop()
         else:
@@ -43,7 +45,7 @@ class Profiler:
             self.lines = []
             self.last_refresh = 0
             self.enabled = True
-            _active = self
+            _runtime_state._active = self
             self.start = None  # skip the partial toggle frame
             print("Performance capture started (F9 to save)")
 

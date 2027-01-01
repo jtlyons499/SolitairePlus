@@ -141,32 +141,34 @@ def current(state):
     return capture(getattr(state, "career_records", {}), career, {"level": state.player_level})
 
 TABS = ("Overview", "Games", "Finances", "Milestones", "Playtime")
-_tab = "Overview"
-_milestone_page = 0
+from types import SimpleNamespace as _RuntimeNamespace
+
+_runtime_state = _RuntimeNamespace()
+_runtime_state._tab = "Overview"
+_runtime_state._milestone_page = 0
 _PAGE_SIZE = 9
 
 
 def handle_event(event, position):
     import pygame
-    global _tab, _milestone_page
     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-        _tab = "Overview"
-        _milestone_page = 0
+        _runtime_state._tab = "Overview"
+        _runtime_state._milestone_page = 0
         return True
     if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and position is not None:
         if pygame.Rect(533, 665, 300, 48).collidepoint(position):
-            _tab = "Overview"
-            _milestone_page = 0
+            _runtime_state._tab = "Overview"
+            _runtime_state._milestone_page = 0
             return True
-        if _tab == "Milestones":
+        if _runtime_state._tab == "Milestones":
             if pygame.Rect(390, 600, 100, 40).collidepoint(position):
-                _milestone_page = max(0, _milestone_page - 1)
+                _runtime_state._milestone_page = max(0, _runtime_state._milestone_page - 1)
             elif pygame.Rect(876, 600, 100, 40).collidepoint(position):
-                _milestone_page += 1
+                _runtime_state._milestone_page += 1
         for i, tab in enumerate(TABS):
             if pygame.Rect(103 + i*232, 113, 222, 42).collidepoint(position):
-                _tab = tab
-                _milestone_page = 0
+                _runtime_state._tab = tab
+                _runtime_state._milestone_page = 0
                 break
     return False
 
@@ -181,9 +183,9 @@ def draw(surface, state, get_font):
     text("CAREER RECORDS", 44, 683, 55)
     for i, tab in enumerate(TABS):
         rect = pygame.Rect(103+i*232,113,222,42)
-        pygame.draw.rect(surface,(75,105,78) if tab == _tab else (32,55,45),rect,border_radius=6)
+        pygame.draw.rect(surface,(75,105,78) if tab == _runtime_state._tab else (32,55,45),rect,border_radius=6)
         text(tab,25,rect.centerx,rect.centery)
-    if _tab != "Overview":
+    if _runtime_state._tab != "Overview":
         draw_detail(surface, state, records, text)
         rect=pygame.Rect(533,665,300,48)
         pygame.draw.rect(surface,(75,105,78),rect,border_radius=7)
@@ -204,7 +206,7 @@ def draw(surface, state, get_font):
 
 def draw_detail(surface, state, records, text):
     import pygame
-    if _tab == "Playtime":
+    if _runtime_state._tab == "Playtime":
         from solitaireplus.career import playtime
         p = records["playtime"]
         summary = [("Total active career time", playtime.duration(playtime.total(p))), ("Game time", playtime.duration(sum(p["games"].values()))), ("Menu time", playtime.duration(p["menus"])), ("Sessions", p["sessions"]), ("Longest session", playtime.duration(p["longest"]))]
@@ -218,7 +220,7 @@ def draw_detail(surface, state, records, text):
             text(key.replace("_"," ").title(),20,x,y,align="left")
             text(playtime.duration(value),20,x+285,y,align="right")
         return
-    if _tab == "Games":
+    if _runtime_state._tab == "Games":
         games = (("solitaire_head_to_head", "Solitaire (Head-to-Head)"), ("score_four", "Score-Four"), ("texas_holdem", "Texas Hold'em"), ("five_card_draw", "Five Card Draw"), ("seven_card_stud", "Seven Card Stud"), ("five_o_poker", "Five-O Poker"), ("blackjack", "Blackjack"), ("roulette", "Roulette"), ("faro", "Faro"))
         text("Recorded rated results | Poker counts rated sessions, not hands",22,683,181)
         cols=(290,600,745,880,1010,1160)
@@ -233,7 +235,7 @@ def draw_detail(surface, state, records, text):
             for x,v in zip(cols,(label,played,wins,draws,losses,f"{100*wins/played:.1f}%" if played else "--")):
                 text(v,23,x,y)
         text("Unrated games and unrecorded historical results are not included.",21,683,626)
-    elif _tab == "Finances":
+    elif _runtime_state._tab == "Finances":
         f=records["finance"]
         text("Tracked game settlements only | Not total career income",24,683,185)
         items=(("Current cash",number(state.career_cash)),("Highest cash balance",records["cash"]),("Positive settlement totals",f["gains"]),("Negative settlement totals",f["losses"]),("Net tracked results",f["gains"]-f["losses"]),("Largest positive settlement",f["largest_gain"]),("Largest negative settlement",f["largest_loss"]))
@@ -243,20 +245,19 @@ def draw_detail(surface, state, records, text):
             text(f"${v:,}",27,1000,y,align="right")
         text(f"Recorded settlements: {f['settlements']:,}",22,683,608)
     else:
-        global _milestone_page
         m = records["milestones"]
         events = sorted(m["events"], key=lambda e: e["day"], reverse=True)
         pages = max(1, (len(events) + _PAGE_SIZE - 1) // _PAGE_SIZE)
-        _milestone_page = min(_milestone_page, pages - 1)
+        _runtime_state._milestone_page = min(_runtime_state._milestone_page, pages - 1)
         text("Milestones | Newest first", 23, 683, 185)
         if not events:
             text("No new milestones recorded yet.", 30, 683, 360)
-        for i, entry in enumerate(events[_milestone_page * _PAGE_SIZE:(_milestone_page + 1) * _PAGE_SIZE]):
+        for i, entry in enumerate(events[_runtime_state._milestone_page * _PAGE_SIZE:(_runtime_state._milestone_page + 1) * _PAGE_SIZE]):
             y = 255 + i * 37
             pygame.draw.rect(surface, (32,55,45), pygame.Rect(205,y-16,956,33), border_radius=4)
             text(entry["label"], 24, 230, y, align="left")
             text(f"Career day {entry['day']:,}", 23, 1135, y, align="right")
-        for x, label, enabled in ((390,"Previous",_milestone_page > 0),(876,"Next",_milestone_page + 1 < pages)):
+        for x, label, enabled in ((390,"Previous",_runtime_state._milestone_page > 0),(876,"Next",_runtime_state._milestone_page + 1 < pages)):
             pygame.draw.rect(surface,(75,105,78) if enabled else (32,55,45),pygame.Rect(x,600,100,40),border_radius=5)
             text(label,22,x+50,620)
-        text(f"Page {_milestone_page + 1} / {pages} | {len(events)} milestones",22,683,620)
+        text(f"Page {_runtime_state._milestone_page + 1} / {pages} | {len(events)} milestones",22,683,620)

@@ -170,7 +170,7 @@ class LayoutTests(unittest.TestCase):
                  get_country_flag_surface=lambda *a:None,personality_summary=personality_summary,render_fitted=record_fit)
         from solitaireplus.career import leaderboards_screen, watchlist
         env.update(filtered_rows=lambda key:watchlist.filter_rows(entries, ""),
-                   _query="", _focus=False, _followed=False,
+                   _runtime_state=SimpleNamespace(_query="", _focus=False, _followed=False),
                    **{name:getattr(leaderboards_screen,name) for name in ("_search_rect","_clear_rect","_watch_rect")})
         exec(compile(ast.Module(body=[node],type_ignores=[]),str(source),"exec"),env)
         env["draw_career_leaderboards"]()

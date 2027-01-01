@@ -277,9 +277,11 @@ class MainIntegrationTests(unittest.TestCase):
                                       "ratings": dict.fromkeys(GAME_RATING_KEYS, 2100)}})
         game = SimpleNamespace(deal_mode="random")
         game.set_deal_mode = lambda mode: setattr(game, "deal_mode", mode)
+        from solitaireplus.career import career_records
+        from solitaireplus.profile.save_data import _copy_save_tree
         env = main_functions(("apply_profile_save_data", "build_profile_save_data",
                               "sync_career_npc_runtime_state"), dict(
-            copy=copy, poker_playoffs=poker_playoffs, holdem_preferences_store=career_holdem_preferences, normalize_story=normalize_story, reconcile_story_cosmetics=reconcile_story_cosmetics, game=game, score_four_game=SimpleNamespace(layout="compact"), store_event_progress=store_event_progress, make_default_profile=profiles.make_default_profile,
+            copy=copy, _copy_save_tree=_copy_save_tree, career_records=career_records, poker_playoffs=poker_playoffs, holdem_preferences_store=career_holdem_preferences, normalize_story=normalize_story, reconcile_story_cosmetics=reconcile_story_cosmetics, game=game, score_four_game=SimpleNamespace(layout="compact"), store_event_progress=store_event_progress, make_default_profile=profiles.make_default_profile,
             avatar_bases=["base_01"], avatar_eyes=["eyes_01"], avatar_hair=["hair_01"],
             avatar_tops=["top_01"], avatar_glasses=[], favorite_suit_options=["Hearts"],
             cursor_runtime_surfaces={"cursor": None}, cursor_cosmetics={"cursor": {}}, REWARD_CURSOR_IDS=set(), unlocked_cursors={"cursor"},
@@ -291,6 +293,18 @@ class MainIntegrationTests(unittest.TestCase):
             sync_selected_cosmetics=lambda: None, apply_selected_cursor=lambda: None,
             BASE_NPCS=npc_manager.BASE_NPCS, ensure_career_world=ensure_career_world,
             sync_npc_runtime_state=npc_manager.sync_npc_runtime_state))
+        # The real state module and the imported career_records module are
+        # separate namespaces. The extraction helper ordinarily flattens them;
+        # preserve the records field separately so loading cannot replace the
+        # imported module with the saved dict.
+        class RecordState(locate.EnvModule):
+            def __setattr__(self, name, value):
+                if name == "career_records":
+                    object.__setattr__(self, name, value)
+                else:
+                    super().__setattr__(name, value)
+
+        env["state"] = RecordState(env)
         with patch.object(career_holdem_preferences, "state", env["state"]):
             env["apply_profile_save_data"](profile)
         self.assertEqual(env["career_poker_playoffs"], poker_playoffs.normalize_progress(profile["career"].get("poker_playoffs")))
@@ -340,7 +354,7 @@ class MainIntegrationTests(unittest.TestCase):
         env = main_functions(("debug_start_next_career_month", "debug_advance_career_year"), dict(
             current_game_mode="free", current_state="free", STATE_CAREER_HUB="hub",
             career_year=2026, career_month=11, career_day=1, career_day_of_month=1,
-            career_weekday_index=0, career_current_schedule=[None] * 30,
+            career_weekday_index=0, career_current_schedule=[None] * 30, career_fan_trend=[],
             finish_free_play_sandbox=lambda: calls.append("restore"),
             ensure_career_leaderboard=lambda: None, reset_career_hub_runtime=lambda: None,
             update_career_leaderboard_ratings=lambda: calls.append("develop"),

@@ -32,21 +32,23 @@ help_expanded_categories = {
 import sys
 import subprocess
 from solitaireplus.app import paths
-custom_npc_process = None
-custom_npc_error = ""
+from types import SimpleNamespace as _RuntimeNamespace
+
+_runtime_state = _RuntimeNamespace()
+_runtime_state.custom_npc_process = None
+_runtime_state.custom_npc_error = ""
 
 def launch_custom_npcs():
-    global custom_npc_process, custom_npc_error
     if getattr(sys, "frozen", False):
-        custom_npc_error = "NPC Editor is available in source builds only."
+        _runtime_state.custom_npc_error = "NPC Editor is available in source builds only."
         return
-    if custom_npc_process is not None and custom_npc_process.poll() is None:
+    if _runtime_state.custom_npc_process is not None and _runtime_state.custom_npc_process.poll() is None:
         return
     try:
-        custom_npc_process = subprocess.Popen([sys.executable, "-m", "tools.player_npc_creator"], cwd=str(paths.root()))
-        custom_npc_error = ""
+        _runtime_state.custom_npc_process = subprocess.Popen([sys.executable, "-m", "tools.player_npc_creator"], cwd=str(paths.root()))
+        _runtime_state.custom_npc_error = ""
     except OSError:
-        custom_npc_error = "Could not open Custom NPC Creator."
+        _runtime_state.custom_npc_error = "Could not open Custom NPC Creator."
 
 
 
@@ -633,8 +635,8 @@ def draw_how_to_play():
     if state.help_current_page == "solitaire_basics":
         draw_solitaire_help_diagram(content_rect)
 
-    if custom_npc_error:
-        message = fonts.ui_small_font.render(custom_npc_error, True, (255, 180, 140))
+    if _runtime_state.custom_npc_error:
+        message = fonts.ui_small_font.render(_runtime_state.custom_npc_error, True, (255, 180, 140))
         window.game_surface.blit(message, message.get_rect(center=(1000, 715)))
 
     buttons.draw_menu_button(

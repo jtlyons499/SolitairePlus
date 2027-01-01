@@ -39,27 +39,28 @@ fonts = lazy("solitaireplus.app.fonts")
 blind_mans_bluff_game = BlindMansBluffGame()
 
 
-_setup = None
-_setup_count = 3
+from types import SimpleNamespace as _RuntimeNamespace
+
+_runtime_state = _RuntimeNamespace()
+_runtime_state._setup = None
+_runtime_state._setup_count = 3
 _SETUP_CHOICES = [pygame.Rect(383 + i * 124, 315, 112, 58) for i in range(5)]
 _SETUP_START = pygame.Rect(700, 430, 260, 52)
 _SETUP_CANCEL = pygame.Rect(406, 430, 260, 52)
 
 
 def open_bluff_setup():
-    global _setup, _setup_count
     stack = min(state.career_cash, table_stakes.get_niche_poker_starting_stack(table_stakes.BLIND_MANS_BLUFF_MIN_BUY_IN))
     if stack < table_stakes.BLIND_MANS_BLUFF_MIN_BUY_IN:
         return False
-    _setup = {"stack": stack, "error": ""}
-    _setup_count = 3
+    _runtime_state._setup = {"stack": stack, "error": ""}
+    _runtime_state._setup_count = 3
     state.current_state = state_names.STATE_BLIND_MANS_BLUFF
     return True
 
 
 def _cancel_setup():
-    global _setup
-    _setup = None
+    _runtime_state._setup = None
     if state.current_game_mode == "free":
         free_play_select.finish_free_play_sandbox()
         state.current_state = state_names.STATE_FREE_PLAY_SELECT
@@ -80,12 +81,12 @@ def _draw_setup():
     line("BLIND MAN'S BLUFF", fonts.options_title_font, 220)
     line("Choose AI opponents", fonts.option_label_font, 275)
     for i, rect in enumerate(_SETUP_CHOICES, 1):
-        _draw_button(surface, rect, str(i), state.game_mouse_pos, fonts.option_label_font, accent=i == _setup_count)
-    line(f"Buy-in: ${_setup['stack']:,} per seat", fonts.difficulty_detail_font, 400)
+        _draw_button(surface, rect, str(i), state.game_mouse_pos, fonts.option_label_font, accent=i == _runtime_state._setup_count)
+    line(f"Buy-in: ${_runtime_state._setup['stack']:,} per seat", fonts.difficulty_detail_font, 400)
     _draw_button(surface, _SETUP_CANCEL, "BACK", state.game_mouse_pos, fonts.option_label_font)
     _draw_button(surface, _SETUP_START, "START TABLE", state.game_mouse_pos, fonts.option_label_font, accent=True)
-    if _setup['error']:
-        line(_setup['error'], fonts.difficulty_detail_font, 505)
+    if _runtime_state._setup['error']:
+        line(_runtime_state._setup['error'], fonts.difficulty_detail_font, 505)
 
 
 def start_blind_mans_bluff_session(starting_stack=None, opponent_count=3):
@@ -197,8 +198,7 @@ def finish_blind_mans_bluff_session():
 
 def handle_event(event):
     """Old main-loop event branch for STATE_BLIND_MANS_BLUFF."""
-    global _setup, _setup_count
-    if _setup is not None:
+    if _runtime_state._setup is not None:
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             _cancel_setup()
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and state.game_mouse_pos is not None:
@@ -206,16 +206,16 @@ def handle_event(event):
             for i, rect in enumerate(_SETUP_CHOICES, 1):
                 if rect.collidepoint(pos):
                     sounds.audio.play_sound("button_click")
-                    _setup_count = i
+                    _runtime_state._setup_count = i
             if _SETUP_CANCEL.collidepoint(pos):
                 sounds.audio.play_sound("button_click")
                 _cancel_setup()
             elif _SETUP_START.collidepoint(pos):
                 sounds.audio.play_sound("button_click")
-                if start_blind_mans_bluff_session(_setup['stack'], _setup_count):
-                    _setup = None
+                if start_blind_mans_bluff_session(_runtime_state._setup['stack'], _runtime_state._setup_count):
+                    _runtime_state._setup = None
                 else:
-                    _setup['error'] = "Not enough cash or available opponents."
+                    _runtime_state._setup['error'] = "Not enough cash or available opponents."
         return
 
     if event.type == pygame.MOUSEWHEEL:
@@ -273,7 +273,7 @@ def sync_npc_delay(game):
 def draw():
     """Old draw-chain branch for STATE_BLIND_MANS_BLUFF."""
 
-    if _setup is not None:
+    if _runtime_state._setup is not None:
         _draw_setup()
         return
 

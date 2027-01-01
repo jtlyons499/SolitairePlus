@@ -236,10 +236,16 @@ class TableTextTests(unittest.TestCase):
         game = BMB.new_game(random.Random("table-talk-bmb"))
         BMB.force_open_round(game, list(stacks))
         if current_bet:
+            # Low public cards make the short all-in call rational; the real
+            # forehead-odds refinement remains enabled and the chat RNG isolated.
+            game.cards = cards("2c Ah 3d 4s")
             game._act(0, "bet", current_bet)
         BMB.give_turn(game, 1)
         game.rng = FixedRandom(value)
         BMB.npc_turn(game, 1, action)
+        if current_bet:
+            self.assertEqual(game.npc_ai_last_decisions[0]["action"], "call")
+            self.assertEqual(game._stack_for(1), 0)
         return bool(game.last_chat[1])
 
     def test_blind_mans_bluff_npcs_talk_as_often_as_at_hold_em(self):
@@ -458,8 +464,8 @@ class PolishTableTextTests(unittest.TestCase):
 
     def test_five_o_fold_result_stays_clear_of_the_chat_strip(self):
         # P1 follow-up: every Five-O fold now returns the winner's uncalled bet. The result
-        # says so briefly, keeps to two rows and grows upward, so the chat strip (y 618) never
-        # covers it. A one-row result stays where it was (y 594).
+        # says so briefly, keeps to two rows and grows upward, so the chat strip (y 588) never
+        # covers it. A one-row result uses the new anchor (y 564).
         controller_for("five_o_poker").reset_session()
         self.addCleanup(reset_variant_quick_chat, "five_o_poker")
         controller_for("five_o_poker").add_history_line("Inshallah", "Big bet, small pot.")
@@ -472,14 +478,14 @@ class PolishTableTextTests(unittest.TestCase):
                 rows = self.five_o_result_rows(game)
                 self.assertEqual(" ".join(text for text, _rect in rows), game.result_text)
                 self.assertEqual(len(rows), 2)
-                self.assertEqual([rect.y for _text, rect in rows], [571, 594])
+                self.assertEqual([rect.y for _text, rect in rows], [541, 564])
                 for _text, rect in rows:
-                    self.assertLessEqual(rect.bottom, 618)
+                    self.assertLessEqual(rect.bottom, controller_for("five_o_poker").history_rect.top)
                     self.assertLessEqual(rect.width, 296)
         game = FIVE_O.force_showdown(FIVE_O.new_game(random.Random("five-o-fold-rows")), [40, 40],
                                      [True, True], [14, 3], 1)
         rows = self.five_o_result_rows(game)
-        self.assertEqual([(text, rect.y) for text, rect in rows], [(game.result_text, 594)])
+        self.assertEqual([(text, rect.y) for text, rect in rows], [(game.result_text, 564)])
 
     # ------------------------------------------------------------------ P7 BMB status panel
 

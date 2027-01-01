@@ -323,7 +323,10 @@ class ScreenEnterAndLeaveHooks(unittest.TestCase):
         env = loop_env(frames, None, {state_names.STATE_OPTIONS: OPTIONS_MODULE,
                                       state_names.STATE_DEBUG_MENU: "debug_menu"},
                        state_names.STATE_OPTIONS)
+        from solitaireplus.menus import options_screen
+        from solitaireplus.ui.typefaces import STYLES
         env.update(
+            ui_font_rects=options_screen.ui_font_rects, STYLES=STYLES,
             music_slider_dragging=False,
             sfx_slider_dragging=False,
             music_instrumental_rect=pygame.Rect(0, 0, 10, 10),

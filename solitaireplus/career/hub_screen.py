@@ -726,19 +726,21 @@ def handle_playoffs_result(event):
 
 # Completed-day history is append-only during play and replaced on save load.
 # Retain the list itself so a replacement cannot reuse its identity.
-_history_source = None
-_history_key = None
-_history_month = {}
+from types import SimpleNamespace as _RuntimeNamespace
+
+_runtime_state = _RuntimeNamespace()
+_runtime_state._history_source = None
+_runtime_state._history_key = None
+_runtime_state._history_month = {}
 
 
 def _hub_completed_days(history, year, month):
-    global _history_source, _history_key, _history_month
     key = (len(history), year, month)
-    if history is not _history_source or key != _history_key:
-        _history_month = calendar.completed_days_for_month(history, year, month)
-        _history_source = history
-        _history_key = key
-    return _history_month
+    if history is not _runtime_state._history_source or key != _runtime_state._history_key:
+        _runtime_state._history_month = calendar.completed_days_for_month(history, year, month)
+        _runtime_state._history_source = history
+        _runtime_state._history_key = key
+    return _runtime_state._history_month
 
 
 def draw_career_hub():

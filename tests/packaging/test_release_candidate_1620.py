@@ -29,7 +29,14 @@ class ReleaseContentTests(unittest.TestCase):
         included={Path(dest,Path(source).name).as_posix() for source,dest in env['content_files'](env['CONTENT_ROOTS'])}
         self.assertTrue({f'{DIALOGUE}/wild_west_dialogue.json',f'{DIALOGUE}/wild_west_interface.json','data/wild_west_dialogue_recovery.json','data/wild_west_npcs.json','assets/wild_west/sfx/rocket_shot.wav','assets/wild_west/sfx/rocket_kill.wav'}<=included)
         self.assertNotIn(f'{DIALOGUE}/wild_west_dialogue_review.json',included)
-        self.assertTrue((ROOT/DIALOGUE/'wild_west_dialogue_review.json').is_file())
+        # The private authoring file is intentionally absent in clean CI checkouts.
+        # Test exclusion using a disposable representative file instead.
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d)/DIALOGUE; folder.mkdir(parents=True)
+            for name in ("wild_west_dialogue.json", "wild_west_interface.json", "wild_west_dialogue_review.json"):
+                (folder/name).write_text("{}")
+            selected={Path(dest,Path(source).name).as_posix() for source,dest in env["content_files"]([(str(folder),DIALOGUE)])}
+            self.assertEqual(selected,{f"{DIALOGUE}/wild_west_dialogue.json",f"{DIALOGUE}/wild_west_interface.json"})
 
     def test_private_and_development_files_not_packaged(self):
         env=spec_data()
@@ -61,8 +68,8 @@ class ReleaseContentTests(unittest.TestCase):
 
     def test_bundle_paths_resolve_independently_of_working_directory(self):
         with tempfile.TemporaryDirectory() as d:
-            root=Path(d)
-            with patch.object(paths.sys,'_MEIPASS',str(root),create=True):
+            root=Path(d).resolve()
+            with patch.object(paths.sys,'_MEIPASS',d,create=True):
                 self.assertEqual(paths.asset('wild_west','sfx','rocket_shot.wav'),root/'assets/wild_west/sfx/rocket_shot.wav')
                 self.assertEqual(paths.data('wild_west_dialogue_recovery.json'),root/'data/wild_west_dialogue_recovery.json')
 

@@ -4,7 +4,10 @@ from collections import deque
 from solitaireplus.games.solitaire import race_deals
 
 _recent = deque(maxlen=128)
-_cache = None
+from types import SimpleNamespace as _RuntimeNamespace
+
+_runtime_state = _RuntimeNamespace()
+_runtime_state._cache = None
 
 def required_passes(deck, solution, draw=1):
     stock, waste, passes = list(deck[28:]), [], 1
@@ -27,12 +30,11 @@ def required_passes(deck, solution, draw=1):
     return passes
 
 def build_deal(limit):
-    global _cache
     from solitaireplus.games.solitaire.card import Card
-    if _cache is None:
-        _cache = [(entry, required_passes(entry["deck"], entry["solution"]))
+    if _runtime_state._cache is None:
+        _runtime_state._cache = [(entry, required_passes(entry["deck"], entry["solution"]))
                   for entry in _expanded_pool()]
-    eligible = [i for i, (_, passes) in enumerate(_cache)
+    eligible = [i for i, (_, passes) in enumerate(_runtime_state._cache)
                 if passes is not None and (limit is None or passes <= limit)]
     if not eligible:
         raise ValueError("No verified deals for this stock-pass limit")
@@ -43,7 +45,7 @@ def build_deal(limit):
     rng = random.SystemRandom()
     index = rng.choice(candidates)
     _recent.append(index)
-    entry, passes = _cache[index]
+    entry, passes = _runtime_state._cache[index]
     black, red = rng.sample([0, 3], 2), rng.sample([1, 2], 2)
     if rng.randrange(2):
         black, red = red, black
